@@ -226,6 +226,7 @@ Useful options:
 | `node tools/render.js <slug> --fps 60` | Smoother motion (twice as slow to render) |
 | `node tools/render.js <slug> --width 1080 --height 1920` | Vertical, for Shorts/Reels |
 | `node tools/render.js <slug> --lyrics` | Lyrics burned in |
+| `node tools/render.js <slug> --crf 14` | Higher quality, much bigger file (default 18; lower = better) |
 
 A full 1080p render takes roughly 30 to 60 minutes.
 

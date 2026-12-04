@@ -70,7 +70,7 @@ async function main() {
     ...(part ? ['-ss', String(songStart)] : []), '-i', path.join(songDir, 'audio.mp3'),
     '-filter_complex', `[1:a]adelay=${Math.round(audioDelay * 1000)}:all=1,apad[a]`,
     '-map', '0:v', '-map', '[a]',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p', '-r', String(FPS),
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(arg('crf', 18)), '-pix_fmt', 'yuv420p', '-r', String(FPS),
     '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart',
     out,
   ], { stdio: ['pipe', 'inherit', 'inherit'] });
