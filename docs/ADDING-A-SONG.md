@@ -62,6 +62,10 @@ The worked examples are the songs already on the site. Open their
   biscuit", and tuba and accordion scenes for the instrumental bridge.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
+- `public/songs/the-only-constant-is-change/`: reflective folk-pop song about
+  change, earthy greens and river blues, lots of morphing (`reshape` turns one
+  shape into the next), and a final chorus that warms into fire orange with
+  `"warm"`.
 - `public/songs/trust-your-gut/`: emotional, building song about an inner
   voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
   chest, a compass and a lantern, with a palette that runs from deep blue to
@@ -187,6 +191,11 @@ sung line and looks for it in the audio.
 words (`Leader: Did we get there?` becomes `Did we get there?`). Delete emoji
 too (`Wrong way… right time 🍻` becomes `Wrong way… right time`).
 
+
+**Notes on a line of their own.** A line that is only a note in round
+brackets, such as `(quiet, close mic)` or `(quiet)`, is not sung: put square
+brackets around it too (`[(quiet, close mic)]`). Delete lines that are only an
+emoji or a music sign such as `🎶`.
 **Musical-theatre lyrics with character names.** Lyrics for a song with
 characters often look like `Planner: But what if I fall?!`, or put a name on a
 line of its own (`Narrator (spoken):`, `Both:`, `Ensemble (laughing):`), and
@@ -270,6 +279,12 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    them a scene. Other **words heard in the silence at the end** ("Thanks for watching!") are
    made up by the listening model. Ignore them.
    This happens even on `ok` lines, often at a soft outro: "It don't
+
+3. **Words heard in the silence at the end** ("Thanks for watching!") are
+   made up by the listening model. Ignore them. The same happens in long
+   "oh, oh" ad-lib sections: the model may print words nobody sings (even rude
+   ones). Ignore those too; only the lines in `lyrics.txt` end up on screen.
+   Misheard words happen even on `ok` lines, often at a soft outro: "It don't
    shout" was heard as "You don't shout" at 260.85, but the line got 261.33.
 4. **A `~` line was not heard at all.** Short shouted hooks ("Coco—CO—NOVA!")
    are often missed. The line is sung in the gap between the heard words
@@ -413,6 +428,7 @@ Fill it in like this:
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
    | Outback, Aussie pub, road trip (Wrong Way Right Time) | `#120904 #5a2412 #3f7a5a #b84a22 #e08a2e #f5c04a #fff1d6` |
+   | Reflective, nature, change, warming to fire (The Only Constant Is Change) | `#06120c #16452e #2f8a55 #2a8fb8 #8fd6cf #f2852e #fff1d8` |
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Oompah beer hall, Bavarian blue and white, golden biscuits (Risk It for the Biscuit) | `#0a0f1e #143f7a #2e7cd6 #8a4a18 #d98d2b #f5c158 #fff8ea` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
@@ -545,6 +561,21 @@ Go through `lyrics.lrc` line by line and make a scene list:
    hand"/"together" → `handhold`, "nowhere"/"sunrise"/"red soil"/"gold" or an
    ending → `outback` (`sky`: `dawn`, `sun`, `noon` or `stars`).
 
+
+   Change and life-journey words: "road"/"plans"/"the way ahead" → `road`
+   (`wind` 0 neat and straight, 1 winding wildly; `"sun": true` for "better
+   days"), "river"/"flowing"/"never the same" → `river`, "wind"/"carried away"/
+   "slips away" → `leaves` (`"fall": true` for "falling"), "held on tight"/
+   "let go"/"break"/"control" → `grip` (set `openAt` and `breakAt` to the
+   seconds from the scene start to those words), "lost"/"found"/"off track" →
+   `path` (set `walk` to the scene length), "climb"/"reach the top"/"you'll be
+   fine" → `climber` (set `climb` to the scene length minus a second),
+   "seasons"/"world turning"/"nothing lasts" → `yearturn` (smaller `every` is
+   faster; `seasons` is a stage version), "fire"/"flame"/"spark" → `fire` (`"path": true` for "a brand new
+   way"), "change"/"rearranges"/"changing shape"/"who you were" → `reshape`
+   (pick `shapes`; `every` 2 for a chorus line, 3 or more for a slow part).
+   These scenes all take `"warm"` (0 to 1): that share of the pixels turns the 6th
+   palette colour (put an orange there), so a last chorus can warm up (0.5 to 0.8).
    Party and winning words: "fireworks"/"celebrate"/"crowd gone wild"/"grand
    finale" → `fireworks` (`bursts` 6 to 7 for the loudest parts), "cherry on
    top"/"sweet"/"treat" → `cherry` (set `dropAt` to the seconds from the scene
