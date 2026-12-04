@@ -94,6 +94,10 @@ The worked examples are the songs already on the site. Open their
   sprouting, a parade, a hill climb, a hat tip, a handshake, a door swinging
   open, clouds painted bright, a toast, a sunset turning to dawn), the `horn`
   on every "Oom pa pa!", and a `bandstand` tuba and clarinet for the dance break.
+- `public/songs/meet-me-at-the-coconut-lounge/`: lively calypso with call and
+  response, a story from a morning office rush (`office` with a boss, a paper
+  pile and a ringing phone) to a moonlit night at the lounge (`bamboobar`,
+  `mangotree`, `troubles`). Each chorus starts and ends at the `lounge`.
 - `public/songs/escape-to-the-coconut-lounge/`: a story that changes place
   halfway: hectic neon city pictures first (`traffic`, an `alarmclock`, a
   buzzing `phone`), then the lounge at night (`bamboo` with lanterns, `velvet`
@@ -463,6 +467,7 @@ Fill it in like this:
    | Reflective, nature, change, warming to fire (The Only Constant Is Change) | `#06120c #16452e #2f8a55 #2a8fb8 #8fd6cf #f2852e #fff1d8` |
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Oompah beer hall, Bavarian blue and white, golden biscuits (Risk It for the Biscuit) | `#0a0f1e #143f7a #2e7cd6 #8a4a18 #d98d2b #f5c158 #fff8ea` |
+   | Sunny calypso, morning to moonlight (Meet Me at the Coconut Lounge) | `#0b0a24 #22306e #0f8a8a #e2553b #ff9a3c #ffd25e #fff6e0` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
@@ -722,6 +727,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    chanting" → `hands` with `"count": 5` and `"text"` set to a short word or
    number ("11") to write above the crowd, "dance moves" → `dancers` with
    `"count": 1`. Quick changes on a chant are fine, but never flash on the beat.
+   Office and night-out words: "boss"/"run"/"hurry" → `office` with
+   `"boss": true` (a "RUN!" bubble), "paper pile"/"paperwork"/"heavy day" →
+   `office` with `pile` 0 to 1 (`grow` makes it climb while you watch),
+   "phone"/"ringing" → `office` with `"ring": true`, "why?"/"I ask" → `office`
+   with `"ask": true`. Use `office` again later for "what you leaving all that
+   for?" or "day so heavy": the same picture coming back tells the story.
+   "somebody at the bar"/"bamboo bar" with a person in it → `bamboobar`
+   (`"laugh": true` for "somebody laughing"; `bamboo` is a bar without a
+   person), "moon"/"mango tree"/"you and me" →
+   `mangotree`, "trouble"/"worry"/"shrink"/"feeling well" → `troubles` (give it
+   about `shrink` + 3 seconds, so it can cover the next line too), "sand in my
+   shoes" → `shoe` with `"gas": false, "sand": true`, "easy chair" → `chair`
+   with `"gas": false`.
    Everyday chores, boring versus joyful: these scenes take `"joy": false` (a
    dim, tired version) or `"joy": true` (a bright, playful version). When a
    lyric says "you can do it the dull way / or the fun way", use the same scene
@@ -830,6 +848,11 @@ Example (from Breathe Like the Breeze):
 { "at": 40.5, "scene": "waves",  "intensity": 1.4, "note": "Flow like the waves upon the sea" }
 ```
 
+**Scenes with a timed action** (a cloud that shrinks, a person who turns
+around, a sip): nothing shows clearly while the pixels are still swirling in,
+which takes the scene's `morph` seconds. Start the action after the morph
+(for example `turnAt` 2 with `morph` 1.3), or the action happens unseen.
+
 ## Step 6. Add the song to the site list
 
 Edit `public/songs/index.json` and add the slug **at the top** of the list.
@@ -871,7 +894,8 @@ node tools/snapshot.js <slug> --scenes
 ```
 
 It saves `renders/snapshots/<slug>-<time>.png` and prints which scene each one
-is. To look at many at once, put 4 of them on one picture:
+is. The file name drops a trailing zero: `node tools/snapshot.js <slug> 83.0`
+saves `<slug>-83.png`, not `<slug>-83.0.png`. To look at many at once, put 4 of them on one picture:
 `ffmpeg -i a.png -i b.png -i c.png -i d.png -filter_complex "xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0" sheet.png`. A picture taken in the middle of a swirl looks like a cloud of dots; that is
 normal, take another one a second later. Open the pictures and check that each one shows what the lyric is about,
 that nothing is cut off at the edges, and that text is readable. You can also

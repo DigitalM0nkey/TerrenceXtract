@@ -1656,8 +1656,8 @@ export const SCENES = {
   },
 
   shoe: {
-    describe: 'A cartoon sneaker tapping its toe, with stinky gas rising out of it (gas:false to remove it). Shoes, feet, socks, "blame the shoe".',
-    params: { size: 1, gas: true },
+    describe: 'A cartoon sneaker tapping its toe, with stinky gas rising out of it (gas:false to remove it). sand:true instead tips it gently so a trickle of sand pours out of it onto a little pile, with dreamy sparkles around (use with gas:false). Shoes, feet, socks, "blame the shoe", "sand in my shoes".',
+    params: { size: 1, gas: true, sand: false },
     fill(o, n, { lt, r, p }) {
       let parts = [
         { k: 'rect', x: 0, y: -0.2, w: 0.84, h: 0.07, c: 1, b: 0.9, fill: 0.3 },
@@ -1669,6 +1669,19 @@ export const SCENES = {
       ];
       for (let k = 0; k < 3; k++) parts.push({ k: 'line', x1: -0.02 + k * 0.08, y1: 0.0 - k * 0.03, x2: 0.05 + k * 0.08, y2: 0.08 - k * 0.03, w: 0.02, c: 1 });
       if (p.gas) parts = parts.concat(gasPuff(-0.2, 0.25, 1.1, lt));
+      if (p.sand) { // tip the shoe toe-down and let sand trickle out of the heel onto a pile
+        const S = 1.2 * p.size, R = 0.45 + 0.05 * sin(lt * 0.9), cr = cos(R), sr = sin(R);
+        const ex = (-0.32 * cr - 0.06 * sr) * S + 0.15, ey = (-0.32 * sr + 0.06 * cr) * S + 0.1;
+        const out = place(parts, { x: 0.15, y: 0.1, s: S, rot: R });
+        out.push({ k: 'circ', half: true, x: ex - 0.2, y: -0.72, rx: 0.3, ry: 0.12, c: 0.83, b: 0.8, fill: 0.6, wt: 0.6 });
+        for (let j = 0; j < 18; j++) {
+          const f = fract(lt * 0.7 + j / 18), y = ey + 0.03 * sin(PI * min(1, f * 4)) - f * f * (ey + 0.68);
+          out.push({ k: 'circ', x: ex - 0.2 * sqrt(f) + 0.015 * sin(j * 2.3), y, rx: 0.012, c: 0.83, b: 1, fill: 0.6, wt: 0.03 });
+        }
+        for (let j = 0; j < 5; j++) out.push(...sparkle(-0.75 + j * 0.38, 0.55 + 0.12 * sin(j * 1.9), 0.04, lt, 1, j));
+        drawParts(o, n, r, out);
+        return;
+      }
       const tap = 0.12 * pow(max(0, sin(lt * 5)), 2);
       drawParts(o, n, r, place(parts, { y: -0.05, s: 1.2 * p.size, rot: tap }));
     },
@@ -8677,6 +8690,208 @@ const SHAPES = {
   } },
   spiral: { c: K4, at: (u) => { const a = u * TAU * 3, R = 0.05 + 0.42 * u; return [R * sin(a), R * cos(a)]; } },
 };
+
+// ---------- Coconut Lounge night out (added for Meet Me at the Coconut Lounge) ----------
+// office: the morning rush. bamboobar: the lounge bar under lanterns. mangotree: moon and mango
+// tree. troubles: a storm cloud of worry shrinking down small. Kept in their own block at the
+// end of the file so songs added at the same time do not clash.
+Object.assign(SCENES, {
+  office: {
+    describe: 'A busy morning office: a worker at a desk with a pile of paper and a telephone, the sun coming up in the window behind. pile (0..1) is how high the paper stack is and grow makes it climb (pile per second); boss:true puts a boss in a tie on the right pointing at the worker with "RUN!" in a speech bubble; ring:true makes the phone rattle with sound rings and music notes floating out (like a steel pan); ask:true puts a big "?" over the worker, who leans back. Work, bosses, deadlines, paperwork, "the phone keeps ringing", the daily rush.',
+    params: { pile: 0.5, grow: 0, boss: false, ring: false, ask: false, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const G = -0.6, S = p.size;
+      const parts = [];
+      // window with the sun rising inside it
+      const wx = -0.55, wy = 0.42, ww = 0.5, wh = 0.42;
+      const rise = smooth(0, 5, lt);
+      parts.push(Rb(wx, wy - wh / 2, ww, wh, 0.33, { b: 0.7, fill: 0.15, wt: 0.9 }),
+        Ln(wx, wy - wh / 2, wx, wy + wh / 2, 0.012, 0.33, { b: 0.6, wt: 0.12 }), Ln(wx - ww / 2, wy, wx + ww / 2, wy, 0.012, 0.33, { b: 0.6, wt: 0.12 }),
+        Ci(wx + 0.1, wy - 0.12 + 0.1 * rise, 0.07, 0.07, 0.83, { b: 1.1, fill: 0.7, wt: 0.3 }));
+      for (let k = 0; k < 6; k++) { const a = k / 6 * PI + 0.15 * sin(lt * 0.3); const cx = wx + 0.1, cy = wy - 0.12 + 0.1 * rise; parts.push(Ln(cx + cos(a) * 0.09, cy + sin(a) * 0.09, cx + cos(a) * 0.13, cy + sin(a) * 0.13, 0.01, 0.8, { b: 0.8, wt: 0.03 })); }
+      // floor, desk, chair
+      parts.push(Ln(-A * 1.05, G, A * 1.05, G, 0.012, 0.33, { b: 0.5, wt: 0.4 }),
+        Rb(0.18, G + 0.4, 0.86, 0.04, 0.5, { b: 0.9, fill: 0.6 }),
+        Ln(-0.2, G + 0.4, -0.2, G, 0.025, 0.45, { b: 0.8 }), Ln(0.56, G + 0.4, 0.56, G, 0.025, 0.45, { b: 0.8 }),
+        Ln(-0.58, G + 0.24, -0.36, G + 0.24, 0.025, 0.45, { b: 0.7, wt: 0.12 }), Ln(-0.47, G + 0.24, -0.47, G, 0.02, 0.45, { b: 0.7, wt: 0.1 }),
+        Ln(-0.58, G + 0.24, -0.6, G + 0.55, 0.02, 0.45, { b: 0.7, wt: 0.12 }));
+      // the worker sitting at the desk (facing right)
+      const ask = p.ask ? smooth(0.2, 1.2, lt) : 0, ring = p.ring ? 1 : 0;
+      const type = sin(lt * 4) * (1 - ask) * 0.08;
+      const fig = figParts({ c: 0.5, y: -0.2, lean: 0.12 - 0.35 * ask, tilt: ring ? -0.15 : 0.1 - 0.2 * ask,
+        legs: [[1.5, -1.5], [1.45, -1.45]], smile: p.ask,
+        armF: ask > 0.5 ? [2.6, 2.4] : [1.3 + type, -0.2], armB: [1.15 - type, -0.1] });
+      parts.push(...place(fig.parts, { x: -0.45, y: G, s: S * 0.95 }));
+      // the paper pile: always 18 sheets, closer together when the pile is low
+      const h = clamp01((p.pile + p.grow * lt) / 1.2) * 1.2, top0 = G + 0.43;
+      for (let k = 0; k < 18; k++) {
+        const u = k / 17, sw = 0.035 * h * u * u * sin(lt * 1.1);
+        parts.push(Rb(0.32 + sw + 0.012 * sin(k * 2.7), top0 + k * 0.042 * h, 0.26, 0.022, k % 3 ? 0.95 : 0.83, { b: 0.85, fill: 0.3, wt: 0.06 }));
+      }
+      // the phone
+      const wob = ring ? 0.12 * sin(lt * 7) : 0, lift = ring ? 0.02 * (0.5 + 0.5 * sin(lt * 7 + 1)) : 0;
+      const ph = [Rb(0, 0, 0.16, 0.07, 0.75, { fill: 0.5 }), Ln(-0.07, 0.1, 0.07, 0.1, 0.035, 0.75), Ln(-0.07, 0.1, -0.06, 0.06, 0.03, 0.75, { wt: 0.04 }), Ln(0.07, 0.1, 0.06, 0.06, 0.03, 0.75, { wt: 0.04 })];
+      parts.push(...place(ph, { x: 0.02, y: G + 0.42 + lift, rot: wob }));
+      if (ring) for (let k = 0; k < 3; k++) {
+        const f = fract(lt * 0.6 + k / 3), R = 0.1 + 0.3 * f;
+        for (const sd of [-1, 1]) parts.push(Ac(0.02, G + 0.48, R, R * 0.9, sd > 0 ? -0.6 : PI - 0.6, sd > 0 ? 0.6 : PI + 0.6, 0.012, 0.83, { b: 1.1 * sin(PI * f), wt: 0.08 }));
+        const nx = 0.02 + (k - 1) * 0.18 + 0.05 * sin(lt * 1.3 + k), f2 = fract(lt * 0.35 + k / 3);
+        parts.push(...place(noteParts(0, 0, 1, 0.9, 1.1 * sin(PI * f2)), { x: nx, y: G + 0.6 + 0.6 * f2 }));
+      }
+      // the boss, pointing at the worker
+      if (p.boss) {
+        const jab = 0.08 * sin(lt * 2.4);
+        const bf = figParts({ c: 0.67, tilt: -0.05, lean: -0.08, armF: [PI / 2 + 0.05 + jab, 0], armB: [0.3, 0.6] });
+        bf.parts.push(Tr(0, 0.75, 0.035, 0.6, -0.035, 0.6, 0.6, { b: 1.1, fill: 0.8, wt: 0.06 }));
+        parts.push(...place(bf.parts, { x: 0.86, y: G, s: S * 1.1, fx: -1 }));
+        for (let k = 0; k < 3; k++) parts.push(Ln(0.42, 0.1 + (k - 1) * 0.05, 0.36, 0.1 + (k - 1) * 0.07, 0.008, 0.83, { b: 0.7 + 0.3 * sin(lt * 3 + k), wt: 0.03 }));
+        parts.push(Ci(0.62, 0.66, 0.3, 0.16, 0.95, { b: 0.6, fill: 0.04, wt: 0.5 }), Tr(0.7, 0.52, 0.78, 0.53, 0.8, 0.44, 0.95, { b: 0.6, fill: 0.2, wt: 0.06 }));
+      }
+      const nT = p.boss || p.ask ? floor(n * 0.08) : 0, nP = floor(n * 0.8) - nT;
+      drawParts(o, nP, r, parts);
+      if (p.boss) textAt(o, nP, nT, r, sampleText('RUN!'), 0.62, 0.66, 0.2, 1, 1.15);
+      else if (p.ask) textAt(o, nP, nT, r, sampleText('?'), -0.12, 0.42, 0.55 * (0.4 + 0.6 * ask), 1, 1.1);
+      // warm morning light slanting in from the window
+      for (let i = nP + nT; i < n; i++) {
+        const u = r1[i], v = r2[i];
+        const x = wx - 0.2 + u * 0.5 + v * 0.9, y = wy + 0.1 - v * 1.1;
+        const tw = 0.5 + 0.5 * sin(t * (0.3 + r3[i]) + r0[i] * 30);
+        o.x[i] = x + 0.02 * sin(t * 0.4 + r3[i] * 9); o.y[i] = max(G + 0.01, y);
+        o.c[i] = 0.75 + 0.15 * r4[i]; o.b[i] = (0.05 + 0.12 * tw) * (1 - 0.6 * v) * rise * (0.9 + 0.1 * intensity); o.s[i] = 0.5 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  bamboobar: {
+    describe: 'A little bamboo beach bar at night: a counter made of bamboo poles under a thatched roof, a string of glowing lanterns swaying gently along the front, two coconut cups on the counter and a person standing at the bar under the stars. laugh:true makes them throw their head back laughing with "HA HA" floating up. Lanterns, bars, the lounge at night, "lantern glow", "somebody laughing".',
+    params: { laugh: false, lanterns: 6, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const G = -0.62, S = p.size, parts = [];
+      const L = max(2, min(9, floor(p.lanterns)));
+      parts.push(Ln(-A * 1.05, G, A * 1.05, G, 0.012, 0.83, { b: 0.45, wt: 0.4 }));
+      // posts and thatched roof
+      for (const sd of [-1, 1]) parts.push(Ln(sd * 0.62, G, sd * 0.6, 0.3, 0.04, 0.72, { b: 0.85 }));
+      parts.push(Tr(-0.82, 0.3, 0.82, 0.3, 0, 0.62, 0.62, { b: 0.65, fill: 0.55, wt: 1.3 }));
+      for (let k = 0; k < 16; k++) { const x = -0.8 + k * 0.107, sw = 0.012 * sin(lt * 1.3 + k * 0.8); parts.push(Ln(x, 0.3, x + sw, 0.22 + 0.02 * (k % 2), 0.02, 0.67, { b: 0.7, wt: 0.04 })); }
+      // bamboo counter
+      for (let k = 0; k < 9; k++) {
+        const x = -0.44 + k * 0.11;
+        parts.push(Ln(x, G, x, G + 0.4, 0.05, 0.75, { b: 0.8, fill: 0.3, wt: 0.2 }));
+        for (const yy of [0.13, 0.28]) parts.push(Ln(x - 0.03, G + yy + 0.01 * (k % 2), x + 0.03, G + yy + 0.01 * (k % 2), 0.012, 0.9, { b: 0.7, wt: 0.02 }));
+      }
+      parts.push(Ln(-0.52, G + 0.43, 0.52, G + 0.43, 0.04, 0.83, { b: 0.95 }));
+      // coconut cups with straws
+      for (const [x, k] of [[-0.25, 0], [0.12, 1]]) parts.push(Ci(x, G + 0.5, 0.05, 0.045, 0.62, { fill: 0.6, wt: 0.12 }), Ln(x + 0.01, G + 0.53, x + 0.05, G + 0.62 + 0.01 * k, 0.008, 1, { wt: 0.03 }));
+      // string of lanterns along the front of the roof
+      const lan = [];
+      for (let k = 0; k < L; k++) {
+        const u = (k + 0.5) / L, x = -0.6 + 1.2 * u, ys = 0.24 - 0.09 * sin(PI * u);
+        const sw = 0.12 * sin(lt * 1.1 + k * 1.3);
+        const lx = x + 0.08 * sin(sw), ly = ys - 0.08 * cos(sw);
+        lan.push([lx, ly]);
+        parts.push(Ln(x, ys, lx, ly + 0.02, 0.006, 0.83, { b: 0.6, wt: 0.02 }), Ci(lx, ly - 0.02, 0.035, 0.045, k % 2 ? 0.75 : 0.65, { b: 1.2, fill: 0.7, wt: 0.12 }));
+      }
+      for (let k = 0; k <= 16; k++) { const u1 = k / 16, u2 = (k + 1) / 16; if (k < 16) parts.push(Ln(-0.6 + 1.2 * u1, 0.24 - 0.09 * sin(PI * u1), -0.6 + 1.2 * u2, 0.24 - 0.09 * sin(PI * u2), 0.006, 0.83, { b: 0.55, wt: 0.03 })); }
+      // the person at the bar (right side, facing the bar)
+      const la = p.laugh ? smooth(0.1, 0.9, lt) : 0;
+      const shake = la * 0.04 * sin(lt * 4.5);
+      const fig = figParts({ c: 0.45, lean: -0.1 - 0.12 * la + shake, tilt: -0.5 * la, smile: true,
+        armF: la > 0.5 ? [0.6, 1.4] : [1.1, 0.5], armB: [0.4 + 0.5 * la, 0.9 * la] });
+      parts.push(...place(fig.parts, { x: 0.92, y: G, s: S * 0.95, fx: -1 }));
+      const nT = p.laugh ? floor(n * 0.05) : 0, nG = floor(n * 0.12), nS = floor(n * 0.1);
+      const nP = n - nT - nG - nS;
+      drawParts(o, nP, r, place(parts, { s: S }));
+      if (nT) { const f = fract(lt * 0.35); textAt(o, nP, nT, r, sampleText('HA HA'), 0.72 + 0.05 * sin(lt), 0.15 + 0.45 * f, 0.2, 1, 1.1 * sin(PI * f) * la); }
+      for (let i = nP + nT; i < nP + nT + nG; i++) { // warm glow around each lantern
+        const [lx, ly] = lan[floor(r1[i] * L)];
+        const u = pow(r2[i], 1.5), th = r3[i] * TAU, R = 0.05 + 0.22 * u;
+        o.x[i] = lx * S + cos(th) * R; o.y[i] = (ly - 0.02) * S + sin(th) * R * 0.9;
+        o.c[i] = 0.72; o.b[i] = (0.35 * (1 - u) + 0.05) * (0.9 + 0.1 * intensity); o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+      nightStars(o, nP + nT + nG, nS, r, { t, A, floor: 0.35 });
+    },
+  },
+
+  mangotree: {
+    describe: 'A big round mango tree on a little hill under a full moon, ripe mangoes swaying on their stems, fireflies drifting and two people sitting together under the branches looking up at the moon (two:false leaves the hill empty). Moonlight, "under moon and mango tree", "time slows down for you and me", warm island nights.',
+    params: { two: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, parts = [];
+      parts.push(Ci(-0.1, -0.98, 1.4, 0.36, 0.33, { half: true, b: 0.55, fill: 0.35, wt: 2.2 }));
+      // trunk and branches
+      const tx = -0.2, sway = 0.015 * sin(lt * 0.7);
+      parts.push(Ln(tx, -0.64, tx + 0.03, -0.12, 0.08, 0.55, { b: 0.7 }),
+        Ln(tx + 0.03, -0.2, tx - 0.25, 0.08, 0.04, 0.55, { b: 0.65 }), Ln(tx + 0.03, -0.2, tx + 0.3, 0.06, 0.04, 0.55, { b: 0.65 }));
+      // leafy crown: overlapping rounds
+      const crown = [[-0.2, 0.18, 0.34], [-0.5, 0.06, 0.22], [0.1, 0.06, 0.24], [-0.38, 0.3, 0.2], [0.0, 0.32, 0.2], [-0.2, 0.42, 0.17]];
+      crown.forEach(([x, y, R], k) => parts.push(Ci(x + sway * (1 + y), y, R, R * 0.85, 0.3 + 0.04 * (k % 3), { b: 0.75, fill: 0.55, wt: R * 3 })));
+      // mangoes hanging on stems
+      for (let k = 0; k < 9; k++) {
+        const x = -0.6 + 0.09 * k + 0.05 * hash(k), y = -0.08 - 0.06 * hash(k + 3) + 0.05 * (k % 2);
+        const a = 0.18 * sin(lt * 0.9 + k * 1.7), mx = x + 0.06 * sin(a), my = y - 0.06 * cos(a);
+        parts.push(Ln(x, y, mx, my, 0.006, 0.4, { wt: 0.015 }), Ci(mx, my - 0.04, 0.04, 0.055, 0.68 + 0.06 * (k % 3), { b: 1.2, fill: 0.7, wt: 0.12, rot: a }));
+      }
+      // two people sitting together under the tree, facing the moon
+      if (p.two) {
+        for (const [x, c, lean] of [[0.2, 0.5, -0.12], [0.36, 0.62, -0.05]]) {
+          const f = figParts({ c, y: -0.43, lean, tilt: -0.35 + 0.05 * sin(lt * 0.5 + x * 9), legs: [[1.45, 0.25], [1.35, 0.35]], armF: [0.9, 0.5], armB: [0.3, 0.3] });
+          parts.push(...place(f.parts, { x, y: -0.6, s: 0.8 * S }));
+        }
+      }
+      // the moon
+      parts.push(Ci(0.66, 0.6, 0.13, 0.13, 1, { b: 1.1, fill: 0.7, wt: 0.6 }));
+      const nP = floor(n * 0.66), nG = floor(n * 0.12), nF = floor(n * 0.04);
+      drawParts(o, nP, r, place(parts, { s: S }));
+      softGlow(o, nP, nG, r, { lt, x: 0.66 * S, y: 0.6 * S, R: 0.14 * S, c: 0.95, b: 0.6, halo: 2.2 });
+      for (let i = nP + nG; i < nP + nG + nF; i++) { // fireflies drifting slowly
+        const ph = r3[i] * TAU, sp = 0.15 + 0.15 * r4[i];
+        o.x[i] = (-0.9 + 1.4 * r1[i]) * S + 0.12 * sin(t * sp + ph); o.y[i] = (-0.55 + 0.9 * r2[i]) * S + 0.08 * sin(t * sp * 1.3 + ph * 2);
+        const tw = 0.5 + 0.5 * sin(t * (0.8 + r0[i]) + ph * 5);
+        o.c[i] = 0.85; o.b[i] = (0.15 + 0.9 * tw * tw) * (0.9 + 0.1 * intensity); o.s[i] = 0.8 + 0.8 * r4[i];
+      }
+      nightStars(o, nP + nG + nF, n - nP - nG - nF, r, { t, A, floor: -0.1 });
+    },
+  },
+
+  troubles: {
+    describe: 'A worried person under a dark little storm cloud (rain and a zigzag of lightning). About a second in, the cloud shrinks down small, small size over shrink seconds until it sits in the palm of their hand, then it pops into sparkles and they stand tall, smiling and swaying with both arms up in a warm glow. Give it about shrink + 3 seconds. Trouble shrinking, worries fading, "shake it off", feeling well again.',
+    params: { shrink: 3.5, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const G = -0.6, S = p.size, k = smooth(0.9, 0.9 + p.shrink, lt), pop = smooth(p.shrink + 1.1, p.shrink + 2, lt), dance = pop * sin(lt * 2.2);
+      const fig = figParts({ c: 0.5, lean: 0.22 * (1 - k) + 0.08 * dance, tilt: 0.45 * (1 - k) - 0.1 * k - 0.1 * dance, smile: k > 0.6,
+        armF: [0.15 + 1.35 * k + 0.9 * pop, 0.1 + 0.4 * k - 0.3 * pop + 0.2 * dance], armB: [0.15 + 2.2 * pop - 0.2 * dance, 0.1] });
+      const parts = place(fig.parts, { x: -0.1, y: G, s: 1.05 * S });
+      // the cloud: from above the head to the palm of the front hand, shrinking on the way
+      const hx = -0.1 + fig.hand[0][0] * 1.05 * S, hy = G + fig.hand[0][1] * 1.05 * S;
+      const cx = (-0.05) * (1 - k) + hx * k, cy = 0.55 * (1 - k) + (hy + 0.07) * k + 0.02 * sin(lt * 1.3);
+      const cs = (1 - 0.85 * k) * S, cb = 1 - pop;
+      const cloud = [[-0.16, 0, 0.13], [0.0, 0.06, 0.16], [0.17, 0, 0.12], [0.02, -0.06, 0.15]].map(([x, y, R]) => Ci(cx + x * cs, cy + y * cs, R * cs, R * cs * 0.8, 0.2, { b: 0.95 * cb, fill: 0.55, wt: 0.25 }));
+      for (let j = 0; j < 5; j++) { const f = fract(lt * 1.1 + j * 0.37), x = cx + (j - 2) * 0.07 * cs; cloud.push(Ln(x, cy - (0.12 + 0.25 * f) * cs, x - 0.02 * cs, cy - (0.18 + 0.25 * f) * cs, 0.01 * cs, 0.45, { b: 0.8 * cb * sin(PI * f), wt: 0.03 })); }
+      cloud.push(Ln(cx + 0.05 * cs, cy - 0.1 * cs, cx - 0.02 * cs, cy - 0.22 * cs, 0.02 * cs, 0.83, { b: 1.1 * cb, wt: 0.04 }), Ln(cx - 0.02 * cs, cy - 0.22 * cs, cx + 0.04 * cs, cy - 0.24 * cs, 0.02 * cs, 0.83, { b: 1.1 * cb, wt: 0.02 }), Ln(cx + 0.04 * cs, cy - 0.24 * cs, cx - 0.03 * cs, cy - 0.38 * cs, 0.02 * cs, 0.83, { b: 1.1 * cb, wt: 0.04 }));
+      parts.push(...cloud);
+      // sparkles where the cloud popped, and around the person
+      for (let j = 0; j < 7; j++) {
+        const a = j / 7 * TAU + 0.3, R = 0.08 + 0.35 * pop;
+        const sp = sparkle(hx + cos(a) * R, hy + 0.07 + sin(a) * R * 0.8 + 0.1 * pop, 0.035, lt, j % 2 ? 1 : 0.83, j);
+        sp.forEach((q) => { q.b *= pop; });
+        parts.push(...sp);
+      }
+      parts.push(Ln(-A * 1.05, G, A * 1.05, G, 0.012, 0.4, { b: 0.45, wt: 0.4 }));
+      const nP = floor(n * 0.78);
+      drawParts(o, nP, r, parts);
+      for (let i = nP; i < n; i++) { // a warm glow that opens up behind them as the worry shrinks
+        const th = r1[i] * TAU, u = pow(r2[i], 0.9), R = (0.25 + 0.8 * u) * (0.4 + 0.6 * k);
+        const tw = 0.5 + 0.5 * sin(t * (0.5 + r3[i]) + r0[i] * 20);
+        o.x[i] = -0.1 + cos(th) * R * 1.3; o.y[i] = max(G + 0.01, -0.05 + sin(th) * R);
+        o.c[i] = 0.72 + 0.2 * (1 - u); o.b[i] = (0.03 + 0.2 * (1 - u) * tw) * (0.25 + 0.75 * k) * (0.9 + 0.1 * intensity); o.s[i] = 0.5 + 0.7 * r4[i];
+      }
+    },
+  },
+});
 
 // ---------- helpers for the outback scenes ----------
 
