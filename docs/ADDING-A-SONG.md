@@ -28,6 +28,10 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/being-bonus-is-freaking-awesome/`: high-energy pop-rap party
+  anthem in gold, magenta and electric blue: fireworks, a cherry on top, a
+  trophy, a crown, a "BONUS ROUND" game screen, a replay loop, a quiet whispered
+  bridge that builds, and a huge shouted drop spelled out with `burst`.
 - `public/songs/six-seven-swagger/`: fast pop-rap with a chanted number hook
   ("Six, seven! HEY!", the `chant` scene), a rating `meter` that comes back
   in every chorus, and rap verses with one picture per line (sneakers, a jump
@@ -375,6 +379,7 @@ Fill it in like this:
    | Sunny, warm, whimsical (It's Not What You Do) | `#1a0d1f #3b2a6b #2a9d8f #e8603c #ff9f43 #ffd166 #fff6e0` |
    | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
+   | Party anthem, gold, magenta and electric blue (Being Bonus) | `#0b0420 #2c0d66 #1f5bff #ff2fa8 #ffb21c #ffe27a #fff8e8` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
@@ -487,6 +492,20 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Party and winning words: "fireworks"/"celebrate"/"crowd gone wild"/"grand
+   finale" → `fireworks` (`bursts` 6 to 7 for the loudest parts), "cherry on
+   top"/"sweet"/"treat" → `cherry` (set `dropAt` to the seconds from the scene
+   start to the word "cherry"), "cake"/"icing" → `cake`, "prize"/"victory"/
+   "won"/"champions" → `trophy` (`text` puts a word on its base), "crown"/"king"/"queen"/"gold" → `crown`
+   (`"lift": true` for "lift it up", "walk in"), "bonus round"/"level up"/
+   "game" → `bonusround` (`text` changes its words), "replay"/"play again"/
+   "encore"/"repeat" → `replay`, "victory lap"/"running"/"winning" →
+   `victorylap`, "climb"/"peaked"/"valley" → `mountains`, "after-party"/"lights
+   go down" → `dancers`. The biggest shouted line of a song (a drop like
+   "YOU'RE THE BONUS—YES!") → `burst` with `words` and a short `every` (0.5 to
+   0.6), so the words land on the shout with sparks flying behind them.
+   A whispered or quiet bridge that builds: `dust` with `"brightness": 0.7`
+   and `"morph": 3`, then `text` with the build words, then `burst` on the drop.
    Inner voice and feelings words (simple glowing people at night):
    "quiet voice"/"noise"/"the world gets loud" → `glow` (a light in drifting
    static; `clear` 0.3 to 1.4 is how far the noise opens around it),

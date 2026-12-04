@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 120 scenes
+## The 128 scenes
 
 ### `dust`
 
@@ -869,6 +869,70 @@ A shining gold trophy cup with a star on it rising up into a spotlight, a glint 
 Options: `text` (default ""), `rise` (default 1.6), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "trophy", "text": "" }`
+
+### `fireworks`
+
+Fireworks over a night sky: rockets streak up from the bottom and burst into big round showers of sparks that drift down and fade, several at once in turn, with a faint crowd glow along the bottom. bursts sets how many are in the air, period the seconds each one takes. Fireworks, celebration, "the crowd's gone wild", big moments.
+
+Options: `bursts` (default 5), `period` (default 3.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "fireworks", "bursts": 5 }`
+
+### `cherry`
+
+An ice cream sundae in a tall glass: three scoops, a swirl of whipped cream, sprinkles, and a shiny cherry that drops onto the very top dropAt seconds in and settles with a little bounce, with twinkles around. "The cherry on top", treats, extra sweetness.
+
+Options: `size` (default 1), `dropAt` (default 0.9)
+
+Example: `{ "at": 12.0, "scene": "cherry", "size": 1 }`
+
+### `cake`
+
+A two-tier party cake on a plate with candles flickering on top, and white icing pouring over the edges in slow drips that grow longer over drip seconds. Cake, icing, "here's the icing", birthdays, treats.
+
+Options: `size` (default 1), `drip` (default 3.5), `candles` (default 3)
+
+Example: `{ "at": 12.0, "scene": "cake", "size": 1 }`
+
+### `crown`
+
+A royal gold crown with five points, a pearl on each tip and coloured jewels along its band, surrounded by twinkling four-pointed sparkles. lift:true raises it up slowly from low on the screen starting liftAt seconds in. Crown, king, queen, royalty, sparkle, "own that crown".
+
+Options: `size` (default 1), `lift` (default false), `liftAt` (default 0.4)
+
+Example: `{ "at": 12.0, "scene": "crown", "size": 1 }`
+
+### `bonusround`
+
+A video-game "BONUS ROUND" screen: the words in big pixels inside a frame of chasing marquee lights, with a row of gold coins spinning and bobbing underneath and stars twinkling. text changes the words. Bonus round, games, levelling up, extra lives.
+
+Options: `size` (default 1), `text` (default "BONUS ROUND"), `coins` (default 5)
+
+Example: `{ "at": 12.0, "scene": "bonusround", "size": 1 }`
+
+### `replay`
+
+A big glowing replay loop: a circular arrow going round and round (blue to magenta to gold) with a white play button in the middle and soft echo rings spreading out. Replay, "play again", encore, repeat, coming back around.
+
+Options: `size` (default 1), `spin` (default 0.7)
+
+Example: `{ "at": 12.0, "scene": "replay", "size": 1 }`
+
+### `victorylap`
+
+A victory lap: a little runner with both arms up jogging round an oval running track seen from above at an angle, leaving a glowing trail, with a waving checkered flag at the finish line and confetti falling. Victory lap, winning, running, "climb again".
+
+Options: `size` (default 1), `speed` (default 0.55)
+
+Example: `{ "at": 12.0, "scene": "victorylap", "size": 1 }`
+
+### `burst`
+
+A huge shouted phrase in big pixels at the centre of an explosion: spinning rays and streams of sparks flying out in all directions behind the words. text:"YES!" or words:["YOU'RE","THE","BONUS!"] with every to step through them. For the biggest shouted moment of a song, like a drop.
+
+Options: `text` (default ""), `words` (default null), `every` (default 0.8), `size` (default 1.5), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "burst", "text": "" }`
 
 ### `theatre`
 
