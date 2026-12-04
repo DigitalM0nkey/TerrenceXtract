@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 115 scenes
+## The 128 scenes
 
 ### `dust`
 
@@ -933,4 +933,108 @@ A huge shouted phrase in big pixels at the centre of an explosion: spinning rays
 Options: `text` (default ""), `words` (default null), `every` (default 0.8), `size` (default 1.5), `speed` (default 1)
 
 Example: `{ "at": 12.0, "scene": "burst", "text": "" }`
+
+### `theatre`
+
+A storybook theatre stage in candlelight: red velvet curtains at the sides, a gold-fringed valance, candle footlights and a cosy tavern set behind (beams, a bar with barrels and bottles, two hanging lanterns swinging gently, warm dust in the air). curtain: "open" (default), "reveal" (starts closed and opens over time seconds: "gather round", beginnings) or "close" (closes over time seconds: "the curtain falls", endings). tavern:false leaves an empty stage.
+
+Options: `curtain` (default "open"), `time` (default 4), `tavern` (default true)
+
+Example: `{ "at": 12.0, "scene": "theatre", "curtain": "open" }`
+
+### `checklist`
+
+A clipboard with a neat to-do list on a candlelit stage: ticks appear in the boxes one by one (every seconds), beside a gold pocket watch whose hands turn from the time from to the time to (in hours: 9.25 is 9:15) over turn seconds, starting turnAt seconds in. "I had a list", plans, schedules, "at 9:15", deadlines, being organised.
+
+Options: `every` (default 1.1), `from` (default 9.25), `to` (default 10), `turn` (default 6), `turnAt` (default 0), `items` (default 5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "checklist", "every": 1.1 }`
+
+### `pigeon`
+
+A plump cartoon pigeon struts onto the candlelit stage, pecks at a piece of bread, then snatches it grabAt seconds in and flaps away with it up into the air. "A pigeon stole my bread", birds, mischief, plans going wrong.
+
+Options: `grabAt` (default 2.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "pigeon", "grabAt": 2.6 }`
+
+### `flip`
+
+A tidy little room in a picture-box frame (a table with a vase, a framed picture, a lamp and a neat stack of pages) that tips over and turns upside down flipAt seconds in, over flipTime seconds, while loose pages flutter out. turns: 0.5 ends upside down, 1 spins all the way round. "My world went upside down", "flip the script", chaos.
+
+Options: `flipAt` (default 1), `flipTime` (default 2.5), `turns` (default 0.5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "flip", "flipAt": 1 }`
+
+### `boats`
+
+Folded paper boats bobbing along between rows of painted theatre waves that roll from side to side, drifting slowly away to the right, under a paper moon hung on a string. "Plans are paper boats", floating, drifting away, going with the flow.
+
+Options: `count` (default 3), `drift` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "boats", "count": 3 }`
+
+### `fly`
+
+A little figure with feathered wings for arms learning to fly: a wobbly hop off a ledge, a flutter, then rising higher in a gentle swoop past paper clouds hung on strings, on the candlelit stage. rise is the seconds the climb takes. "Learn to fly", "what if I fall", courage, rising, freedom.
+
+Options: `rise` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "fly", "rise": 6 }`
+
+### `teacup`
+
+A china teacup on its saucer with a spoon and a gold rim, steam curling slowly up out of it in smooth S-shapes, on the candlelit stage. Tea, "same old", comfort, routine, predictability.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "teacup", "size": 1 }`
+
+### `armchair`
+
+A big cosy wingback armchair in red velvet with gold studs, on a round rug on the candlelit stage. wobble (0..1) makes it wobble ominously on a loose leg ("your chair might break one day"); cushion:true drops a plump tasselled cushion onto the seat dropAt seconds in; slide (-1..1) slides it across the stage to a new spot ("rearrange"); text shows a short shout above it, like "MY CHAIR?!". Chairs, comfort, home, "same old chair".
+
+Options: `size` (default 1), `wobble` (default 0), `cushion` (default false), `dropAt` (default 0.8), `slide` (default 0), `text` (default "")
+
+Example: `{ "at": 12.0, "scene": "armchair", "size": 1 }`
+
+### `seasons`
+
+A tree on a little hill on the candlelit stage turning through the seasons, one every period seconds: pale spring blossom, a full golden summer crown, red autumn leaves drifting down, then bare branches in falling snow, and round again. start (0..3) picks the first season (0 spring). "Seasons turn", time passing, change, growing.
+
+Options: `period` (default 3), `start` (default 0), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "seasons", "period": 3 }`
+
+### `oldmap`
+
+An old treasure map on parchment with an island coastline, a compass rose and a dotted route that draws itself across to a red X; every period seconds the route fades and a quill draws a new one a different way. "Redraw the map", plans, "every twist is a clue", new directions.
+
+Options: `period` (default 4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "oldmap", "period": 4 }`
+
+### `crashdoor`
+
+A heavy arched wooden door in a stone frame that bursts open crashAt seconds in, swinging wide on its hinges, with warm golden light pouring out across the floor and dust and splinters flying. "Crash the door", new beginnings, bursting in, big entrances.
+
+Options: `crashAt` (default 0.8), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "crashdoor", "crashAt": 0.8 }`
+
+### `cheers`
+
+Raised tankards and glasses (count 2 to 5) swing up from below, meet in the middle and clink, with foam sloshing and a little burst of gold sparkles at each clink (every period seconds, smoothly), in front of warm tavern candle lights. "Raise a glass", toasts, cheers, ensemble choruses, celebrations.
+
+Options: `count` (default 3), `period` (default 3.2), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "cheers", "count": 3 }`
+
+### `trio`
+
+The three storybook characters on the candlelit stage: the Planner (top hat, clipboard), the Free Spirit (flower crown, flowing scarf, arms up) and the Skeptic (bowler hat, teacup). focus: "all" (default), "planner", "spirit" or "skeptic" puts a spotlight on one and dims the others; dance:true makes them sway and step together (choruses); bow:true makes them all take a bow bowAt seconds in (curtain calls, endings).
+
+Options: `focus` (default "all"), `dance` (default false), `bow` (default false), `bowAt` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "trio", "focus": "all" }`
 
