@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 162 scenes
+## The 168 scenes
 
 ### `dust`
 
@@ -1262,6 +1262,54 @@ Options: `shapes` (default ["seed","leaf","butterfly","heart","flame","star"]), 
 
 Example: `{ "at": 12.0, "scene": "reshape", "shapes": ["seed","leaf","butterfly","heart","flame","star"] }`
 
+### `cocktail`
+
+A margarita glass with a salted rim, a lime wedge, a straw and a little paper umbrella, glowing in a soft neon haze. sun:true sets a sun slowly sinking into the glass and melting into a golden drink over sinkTime seconds. Cocktails, "melting in a glass", salt and lime, umbrella drinks, sipping slow.
+
+Options: `sun` (default false), `sinkTime` (default 8), `umbrella` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "cocktail", "sun": false }`
+
+### `flipflops`
+
+A pair of flip-flops seen from above on golden sand, tapping gently one after the other to a mellow groove, with foamy waves washing in at the top. Flip-flops, sandals, sandy feet, beach, "tapping to a groove".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "flipflops", "speed": 1 }`
+
+### `clock`
+
+A round wall clock whose hands slow down and stop, then the whole clock dissolves into drifting glitter and fades away (from fadeAt seconds after the scene starts). "No clocks on the wall", no hurry, time stands still, letting time go.
+
+Options: `fadeAt` (default 2.5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clock", "fadeAt": 2.5 }`
+
+### `clink`
+
+Two glasses with ice and a lime slice gliding together and clinking, a soft sparkle ring spreading from where they touch, then drifting apart and back again every period seconds. Clinking glasses, cheers, "raise your glass", toasts, friends.
+
+Options: `period` (default 4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clink", "period": 4 }`
+
+### `band`
+
+A little barefoot band on the sand under a string of party lights: a guitar player, a drummer on two hand drums and a maraca player, all swaying gently. Bands, live music, "barefoot band", beach party, playing music.
+
+Options: `size` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "band", "size": 1 }`
+
+### `neonsign`
+
+A glowing neon sign with a little neon palm tree: the words of lines (for example ["COCONUT", "LOUNGE"]) in neon tubes inside a rounded frame, humming softly in a pink and mint haze. Signs, names of places, "welcome to ...", neon, nightlife. Keep each line under about 10 letters.
+
+Options: `lines` (default ["COCONUT","LOUNGE"]), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "neonsign", "lines": ["COCONUT","LOUNGE"] }`
+
 ### `traffic`
 
 A neon city street at night in perspective: headlights racing towards you on the left and red tail lights streaking away on the right, leaving long light trails, dashed lane lines rushing past and tall towers full of lit windows and neon signs on the horizon. Racing, rush hour, city lights, traffic, "the fast world". speed slows it down (0.2) or speeds it up (1.5).
@@ -1278,13 +1326,13 @@ Options: `quiet` (default false), `size` (default 1), `every` (default 0.9)
 
 Example: `{ "at": 12.0, "scene": "phone", "quiet": false }`
 
-### `clock`
+### `alarmclock`
 
-A round clock. fast:true is an alarm clock with bells whose hands race round while pages of a calendar fly past (deadlines, rushing, no time). melt (0..1) makes it melt slowly over the edge of a table like a dream, its hands stopping, with slow drips ("no clocks ticking", time stands still, timeless).
+An alarm clock. fast:true gives it bells, and its hands race round while pages of a calendar fly past (deadlines, rushing, no time). melt (0..1) makes it melt slowly over the edge of a table like a dream, its hands stopping, with slow drips ("no clocks ticking", time stands still, timeless).
 
 Options: `fast` (default false), `melt` (default 0), `size` (default 1)
 
-Example: `{ "at": 12.0, "scene": "clock", "fast": false }`
+Example: `{ "at": 12.0, "scene": "alarmclock", "fast": false }`
 
 ### `bamboo`
 

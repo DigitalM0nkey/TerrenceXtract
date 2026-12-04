@@ -49,6 +49,10 @@ For anything else:
    If a scene with your name already exists and looks right, use it instead of
    adding your own; otherwise pick a different name. Two scenes or helpers with
    the same name break the whole site.
+   Check again right before you merge: while you work, another song can add
+   a scene with your name (a `clock` was added twice in one evening). If that
+   happens, rename yours (for example `alarmclock`) in `scenes.js` and in your
+   `song.json`, and run `node tools/list-scenes.js` again.
 2. Edit `describe` to one sentence saying what it looks like and which lyrics it
    suits. This text appears in `docs/SCENES.md`.
 3. Edit `params` for the options a song can change, with sensible defaults.
