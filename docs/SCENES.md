@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 70 scenes
+## The 97 scenes
 
 ### `dust`
 
@@ -208,9 +208,9 @@ Example: `{ "at": 12.0, "scene": "footprints", "step": 0.55 }`
 
 ### `hands`
 
-Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.
+Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. text:"11" writes a short word or number big above the crowd. Hands up, celebrating, alive, crowd, party, "crowd chanting".
 
-Options: `count` (default 3), `size` (default 1)
+Options: `count` (default 3), `size` (default 1), `text` (default "")
 
 Example: `{ "at": 12.0, "scene": "hands", "count": 3 }`
 
@@ -501,6 +501,222 @@ The meal takes off: a carton of fries rises up with a warm rocket flame under it
 Options: `size` (default 1), `rise` (default 6)
 
 Example: `{ "at": 12.0, "scene": "launch", "size": 1 }`
+
+### `chant`
+
+A big "6" and "7" that burst in one after the other, then a "HEY!" flash below them, with streaks of light flying out on every hit. For chanted number hooks ("Six, seven! HEY!"). every = seconds per chant, start = seconds from the scene start to the first "6", seven and hey = where in each chant (0..1) the "7" and the "HEY!" land. a, b and shout change the words.
+
+Options: `every` (default 1.24), `start` (default 0.6), `seven` (default 0.35), `hey` (default 0.62), `a` (default "6"), `b` (default "7"), `shout` (default "HEY!"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chant", "every": 1.24 }`
+
+### `meter`
+
+A big rating meter: a half-circle gauge from 0 to 10 (purple, then orange, then lime) whose needle swings up, overshoots, wobbles and settles on value. label puts a word under it; pocket:true lights a glowing band around value ("in the pocket"). A value over 10 jams the needle past the end. Ratings, "not a ten on the meter", stuck in the middle, average, "perfectly in the pocket".
+
+Options: `value` (default 6.7), `label` (default ""), `pocket` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "meter", "value": 6.7 }`
+
+### `sneakers`
+
+A pair of legs in baggy thrift-store jeans and big sneakers strutting along a sidewalk that slides past, with a little sparkle on every step. Walking, strutting, swagger, jeans, sneakers, "every step a small victory".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sneakers", "speed": 1 }`
+
+### `hoop`
+
+A basketball player rises for a jump shot on the left; the ball arcs across into the hoop on the right, swishes through the net and bounces back to them. One shot every period seconds; the swish lands about 0.78 of the way through. Basketball, jump shot, "nothing but net", winning, sport.
+
+Options: `period` (default 2.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hoop", "period": 2.6 }`
+
+### `snack`
+
+A cool sprinkled donut wearing sunglasses and a big grin, rocking side to side with swagger. Snacks, treats, "swagger like a snack", fun food, confidence.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "snack", "size": 1 }`
+
+### `stars`
+
+A rating of ten stars in two rows. They light up one after another up to lit (6.7 lights six and most of the seventh); the rest stay as dim outlines. Ratings, "ten stars", superstar, "pretty good", reviews.
+
+Options: `count` (default 10), `lit` (default 6.7), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stars", "count": 10 }`
+
+### `dishes`
+
+Washing up. joy:false: a plate scrubbed slowly round and round in a dim sink under a dripping tap (a chore, punishment). joy:true: the sponge becomes a little pirate ship with a mast, a sail and a skull flag, rocking on foamy waves with soap bubbles rising. Dishes, sponge, pirates, chores turned into play.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "dishes", "joy": false }`
+
+### `walk`
+
+A person walking a dog on a lead. joy:false: head down, slow steps on grey pavement slabs sliding past. joy:true: marching with high knees like an explorer, in a pith helmet with a flag held high, the dog marching too, mountains and a big sun on the horizon. Walking the dog, expeditions, adventures, marching.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "walk", "joy": false }`
+
+### `laundry`
+
+Folding laundry. joy:false: a tired person folding a shirt at a table, a pile of folded shirts and a slow wall clock ticking (clocking in, chores). joy:true: the same person in a hero pose with a flapping cape, holding a folded shirt high, the pile glowing with sparkles. Laundry, shirts, chores, heroes.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "laundry", "joy": false }`
+
+### `pancakes`
+
+Making pancakes. joy:false: a pancake jiggling in a pan like a sleepy machine, a flat stack on a plate and little Zzz floating up. joy:true: a pancake flipped sky high and spinning back into the pan, under a string of carnival bunting, with a tall stack dripping syrup. Pancakes, breakfast, flipping, carnival.
+
+Options: `joy` (default false), `size` (default 1), `every` (default 2.6)
+
+Example: `{ "at": 12.0, "scene": "pancakes", "joy": false }`
+
+### `lawn`
+
+Mowing the lawn. joy:false: a person trudging behind a mower in a dark rut on a dull flat lawn. joy:true: bright racing stripes in the grass, the mower zooming, the person cheering with a checkered flag waving. Lawn, mowing, garden, racing, "first one cut".
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "lawn", "joy": false }`
+
+### `raincoat`
+
+A person in a raincoat and hood out in the rain. joy:false: hunched under a grey cloud, head down, splashing through a puddle (a gloomy day). joy:true: drumming on their raincoat chest, raindrops bouncing off in little splashes, a big smile and sparkles. Rain, rainy days, raincoats, drums, drum solos.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "raincoat", "joy": false }`
+
+### `grocery`
+
+A grocery queue. joy:false: four tired shoppers with carts standing still in a line at the checkout under a slow clock. joy:true: the queue on a stage between red curtains under a spotlight, bouncing and laughing, with a front row of audience heads bobbing with laughter. Shopping, waiting in line, comedy shows, audiences.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "grocery", "joy": false }`
+
+### `astronaut`
+
+A smiling astronaut floating gently over a little planet, planting a flag, with a ringed planet and twinkling stars behind. Space, exploring, discovering, dreams, adventure.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "astronaut", "size": 1 }`
+
+### `chef`
+
+A cheerful chef in a tall puffy hat tossing food high out of a flaming pan with a flourish, sparkles flying. Chefs, cooking with flair, kitchens, secret sauce.
+
+Options: `size` (default 1), `every` (default 2.2)
+
+Example: `{ "at": 12.0, "scene": "chef", "size": 1 }`
+
+### `teacher`
+
+A teacher pointing at a chalkboard whose drawings come alive: a rocket lifting off the board, a star, a heart and 1+1=2, with sparkles floating out into the room. Teachers, school, lessons, learning, bringing ideas to life.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "teacher", "size": 1 }`
+
+### `bedtime`
+
+Bedtime as a quest: a child tucked into bed waving a toy sword, a parent beside them reading from a storybook with the other hand raised like a knight, the shadow of a castle with flags on the wall and a moon in the window. Bedtime, parents, stories, quests, adventures at night.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bedtime", "size": 1 }`
+
+### `moonwalk`
+
+A person in a hat moonwalking smoothly backwards across the stage, holding a bulging trash bag, sliding away from a trash can, with a big full moon and stars behind. Taking out the trash, moonwalking, dancing, a big finish.
+
+Options: `size` (default 1), `slide` (default 12)
+
+Example: `{ "at": 12.0, "scene": "moonwalk", "size": 1 }`
+
+### `notes`
+
+Little music notes drifting and swaying across the screen like whistled tunes, around a whistling cartoon face (face:false for notes only). Whistling, humming, snaps, intros and outros, a happy tune.
+
+Options: `face` (default true), `count` (default 14), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "notes", "face": true }`
+
+### `glow`
+
+A soft glowing light in the middle of a restless field of dim drifting static, which slowly clears away around it. A quiet voice cutting through the noise, intuition, a small hope, "when the world gets loud". warm (0..1) turns the light from pale blue to gold; clear (0..1) is how far the noise opens up around it.
+
+Options: `size` (default 1), `warm` (default 0.3), `clear` (default 1)
+
+Example: `{ "at": 12.0, "scene": "glow", "size": 1 }`
+
+### `crossroads`
+
+A lone figure standing where a road splits in two under a night sky, a signpost pointing both ways beside them, looking left and right. turn:true makes them turn around turnAt seconds in, and a small light starts glowing in their chest. Choices, doubt, "it turns me around", walking the line.
+
+Options: `turn` (default false), `turnAt` (default 1.5), `warm` (default 0.2), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "crossroads", "turn": false }`
+
+### `chest`
+
+A person seen from the chest up in soft outline, with a warm light glowing in their chest that swells slowly like a calm heartbeat, and faint ribs curving around it (ribs:false hides them). Feeling it in your bones and your chest, gut feeling, instinct, the heart. period is the seconds between heartbeats: slow and smooth, never a flash.
+
+Options: `size` (default 1), `warm` (default 0.5), `period` (default 1.8), `ribs` (default true)
+
+Example: `{ "at": 12.0, "scene": "chest", "size": 1 }`
+
+### `compass`
+
+A round compass seen from above: an outer ring with tick marks, a four-pointed star and a glowing needle that swings, slows and settles pointing at point degrees (0 = up, 90 = right). Direction, guidance, "no map, no sign", "a compass buried deep in me", "pointing where I'm meant to be".
+
+Options: `point` (default 25), `swing` (default 70), `settle` (default 2.5), `size` (default 1), `warm` (default 0.5)
+
+Example: `{ "at": 12.0, "scene": "compass", "point": 25 }`
+
+### `leap`
+
+A figure runs to the edge of a cliff and leaps across a dark gap to the other side, landing with arms raised, under a night sky with a warm glow on the far side. leapAt is when the jump starts (seconds into the scene). Leaping, taking a chance, "the moment just before I leap", courage, trust.
+
+Options: `leapAt` (default 1.4), `warm` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "leap", "leapAt": 1.4 }`
+
+### `people`
+
+A person standing in the middle with a soft light in their chest, and other people around them. mode:"close" has the others walk in from the sides and gather close in a warm glow; mode:"away" starts them close and lets them drift apart and fade into the dark. time is how long the walk takes. Friends, "the people that I let come close", "the ones I should have let go", belonging, letting go.
+
+Options: `mode` (default "close"), `count` (default 4), `time` (default 4), `warm` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "people", "mode": "close" }`
+
+### `pathhome`
+
+A winding path leading through dark fields up to a little house on the horizon with a warm light in its window, and a small figure walking up the path towards it (walk:false leaves the path empty). Coming back home, finding the way back, "every time I come back home", "it was there all along".
+
+Options: `warm` (default 0.6), `walk` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "pathhome", "warm": 0.6 }`
+
+### `lantern`
+
+An old lantern standing on the ground in the dark, its flame burning calm and steady, a warm glow around it and on the ground, with a few slow sparks drifting up. A steady light, hope, "a truth in me that don't fade away", "it's always there", quiet endings.
+
+Options: `size` (default 1), `warm` (default 0.8)
+
+Example: `{ "at": 12.0, "scene": "lantern", "size": 1 }`
 
 ### `puzzle`
 

@@ -28,6 +28,14 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/six-seven-swagger/`: fast pop-rap with a chanted number hook
+  ("Six, seven! HEY!", the `chant` scene), a rating `meter` that comes back
+  in every chorus, and rap verses with one picture per line (sneakers, a jump
+  shot, a snack, star ratings).
+- `public/songs/its-not-what-you-do-its-how-you-do-it/`: playful acoustic song
+  where every line pair is "the boring way / the joyful way" to do a chore: the
+  same scene twice, first `"joy": false` then `"joy": true` (dishes, walk,
+  pancakes, lawn, raincoat, grocery, laundry), and a whistling `notes` intro.
 - `public/songs/adapt-and-move-on/`: anthemic pop song about setbacks and
   bouncing back. A glowing stick figure in several scenes (dancing in a
   `storm`, `surf`, `bounce`, climbing `stairs`), story scenes for each verse
@@ -36,6 +44,10 @@ The worked examples are the songs already on the site. Open their
   stormy grey-blue (low `c`) to teal, orange and gold.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
+- `public/songs/trust-your-gut/`: emotional, building song about an inner
+  voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
+  chest, a compass and a lantern, with a palette that runs from deep blue to
+  gold and a `warm` option that climbs from verse to final chorus.
 
 ---
 
@@ -64,7 +76,10 @@ installed browser, and every picture or video then fails with
 
 The first lyrics run downloads two models (from huggingface.co and
 dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
-connection error: ask the person to allow them.
+connection error: ask the person to allow them. If it fails with
+`We had to rate limit your IP`, Hugging Face is busy (often because other
+sessions are downloading at the same time): wait a minute or two and run the
+same command again; it is safe to repeat.
 
 If Step 3 fails with `429 Too Many Requests` from huggingface.co, the site is
 limiting downloads for a moment (often because another session on the same
@@ -139,6 +154,12 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Production tags without brackets.** Some songs come with tags like
+`voice:male_rap`, `voice:female_hook` or `instrumental:pop_rap_bounce` on
+lines of their own. They are not sung: bracket them too (`[voice:male_rap]`).
+`voice:` tags are still useful, because they tell you which parts are rap and
+which are the hook, so you can give the two different kinds of scenes.
+
 **Spoken lines.** Lines that may or may not be in the recording (a spoken
 outro, a tagline) go in too, under a label like `[Spoken outro]`. If
 `align.py` marks them `ok` and the heard words show them, they are in the song
@@ -189,16 +210,24 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    the times with point 1. The scene list in Step 5 must cover the repeat too.
 3. **Words heard in the silence at the end** ("Thanks for watching!") are
    made up by the listening model. Ignore them.
+   This happens even on `ok` lines, often at a soft outro: "It don't
+   shout" was heard as "You don't shout" at 260.85, but the line got 261.33.
 4. **A `~` line was not heard at all.** Short shouted hooks ("Coco—CO—NOVA!")
    are often missed. The line is sung in the gap between the heard words
    before and after it: use the `end` time of the last heard word before the
    gap (see the command below). Example: `know` ends at 35.41 and the next
    heard word is `Taste` at 37.71, so the shout starts at about `[00:35.41]`.
+   (`align.py` turns numbers the listener writes as digits, like "6, 7" or
+   "11", back into words, so a sung number in the lyrics still matches.)
 5. **The same line can be sung faster in a later chorus.** Check every copy of
    a chorus line on its own; do not copy the gaps from the first chorus.
 6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
    Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
    give them a matching scene in Step 5.
+   The same goes for **extra lines at the end of a chorus**: a hook line
+   sung two or three more times with "Oh, oh, oh" between them. Add them to
+   `lyrics.txt` as a section like `[Chorus tag: sung in the audio]` so they
+   get times and scenes.
 7. **A whole section can go unheard.** If a run of lines is marked `~` and
    the heard words show a long gap (for example 15 seconds with nothing but
    "You"), Whisper skipped that part. Listen to just that part again: cut it
@@ -230,6 +259,12 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    the chant. Check that the first line of every section comes after the last
    heard word of the section before it, and that the gap to the next line is
    normal (2 to 5 seconds). If not, use the next heard copy of its first word.
+10. **The first line can be far too early.** A stray word heard in the intro
+   (a lone `you` at 1.93 s over the snaps and whistling) can be matched to the
+   first lyric line even though the line itself is heard much later. If the
+   heard phrases show the first line starting at, say, `[ 10.39] you can wash a
+   dish...`, use that time. Check the first line of the song against the heard
+   phrases every time.
 
 To see the heard words with their exact times, run:
 
@@ -295,10 +330,13 @@ Fill it in like this:
    | Nature, forest, growing | `#03140a #0b4d2a #1f8f4e #7ed957 #d8f5a2 #fffbe0` |
    | Funny, cartoon, kids (I Didn't Fart) | `#14061f #4a1d78 #e0338f #ff8a2b #ffd93d #8cf25a #f6fff0` |
    | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
+   | Sunny, warm, whimsical (It's Not What You Do) | `#1a0d1f #3b2a6b #2a9d8f #e8603c #ff9f43 #ffd166 #fff6e0` |
    | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
+   | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
@@ -388,6 +426,23 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Inner voice and feelings words (simple glowing people at night):
+   "quiet voice"/"noise"/"the world gets loud" → `glow` (a light in drifting
+   static; `clear` 0.3 to 1.4 is how far the noise opens around it),
+   "turns me around"/"choices"/"walk that line"/"every step" → `crossroads`
+   (`"turn": true`, set `turnAt` to the seconds from the scene start to
+   "around"), "chest"/"bones"/"veins"/"I feel it"/"heartbeat" → `chest` (a slow
+   swelling heart in a person's chest; `period` is seconds per heartbeat),
+   "compass"/"no map"/"pointing"/"which way" → `compass` (`point` in degrees;
+   a big `swing` with a long `settle` makes it spin for "overthinking"),
+   "leap"/"jump"/"no fear" → `leap` (`leapAt` = seconds to the word "leap"),
+   "let come close"/"together"/"us" → `people` (`"mode": "close"`), "let go"/
+   "drift apart" → `people` (`"mode": "away"`), "come back home"/"the way back"
+   → `pathhome`, "steady light"/"never lied"/"always there"/"truth" → `lantern`.
+   All of these take `warm` (0 to 1): 0 uses the blues in the middle of the
+   palette, 1 its golds. To make a song warm up as it builds, use a palette
+   that goes dark blue → gold and raise `warm` section by section (verse 0.1 to
+   0.3, first chorus 0.5, second 0.7, final chorus 1).
    Setback and comeback words: "plot twist"/"pieces"/"puzzle"/"mess"/"reset"
    → `puzzle` (`"mode": "spill"` to break it apart, `"both"` to spill it and
    rebuild it `rebuildAt` seconds in, default `"build"`), "wrong turn"/"off the
@@ -404,6 +459,33 @@ Go through `lyrics.lrc` line by line and make a scene list:
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
+   Pop-rap and swagger words: a chanted pair of numbers or words with a
+   shout ("Six, seven! HEY!") → `chant` (set `every` to the seconds between
+   two chants and `start` to the seconds from the scene start to the first
+   word; set them again for every chorus, because the chant is often faster
+   later), "rating"/"meter"/"not a ten"/"average"/"in the middle"/"in the
+   pocket" → `meter` (`value` where the needle settles, `label` a short word
+   under it, `"pocket": true` for "perfectly in the pocket"), "jeans"/
+   "sneakers"/"walk"/"strut"/"every step" → `sneakers`, "jump shot"/
+   "basketball"/"shoot" → `hoop`, "snack"/"treat"/"donut" → `snack`, "ten
+   stars"/"rating"/"superstar" → `stars` (`lit` how many are lit), "crowd
+   chanting" → `hands` with `"count": 5` and `"text"` set to a short word or
+   number ("11") to write above the crowd, "dance moves" → `dancers` with
+   `"count": 1`. Quick changes on a chant are fine, but never flash on the beat.
+   Everyday chores, boring versus joyful: these scenes take `"joy": false` (a
+   dim, tired version) or `"joy": true` (a bright, playful version). When a
+   lyric says "you can do it the dull way / or the fun way", use the same scene
+   twice in a row, `false` on the first line and `true` on the second, and the
+   pixels swirl from one into the other. "dish"/"sponge"/"washing up"/"pirate"
+   → `dishes`, "walk the dog"/"march"/"expedition" → `walk`, "laundry"/
+   "folding shirts"/"clocking in"/"hero" → `laundry`, "pancakes"/"flip"/
+   "breakfast" → `pancakes`, "mow the lawn"/"racing stripes" → `lawn`,
+   "rain"/"raincoat"/"drum solo" → `raincoat`, "grocery line"/"queue"/
+   "comedy show" → `grocery`. Other everyday scenes: "space"/"explorer"/
+   "astronaut" → `astronaut`, "chef"/"cooking"/"secret sauce" → `chef`,
+   "teacher"/"lesson"/"school" → `teacher`, "bedtime"/"parent"/"quest" →
+   `bedtime`, "trash"/"moonwalk" → `moonwalk`, "whistle"/"hum"/a whistled
+   intro → `notes` (`"face": false` for notes only).
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
@@ -489,7 +571,8 @@ node tools/snapshot.js <slug> --scenes
 ```
 
 It saves `renders/snapshots/<slug>-<time>.png` and prints which scene each one
-is. A picture taken in the middle of a swirl looks like a cloud of dots; that is
+is. To look at many at once, put 4 of them on one picture:
+`ffmpeg -i a.png -i b.png -i c.png -i d.png -filter_complex "xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0" sheet.png`. A picture taken in the middle of a swirl looks like a cloud of dots; that is
 normal, take another one a second later. Open the pictures and check that each one shows what the lyric is about,
 that nothing is cut off at the edges, and that text is readable. You can also
 give exact times: `node tools/snapshot.js <slug> 41 42.5`.
