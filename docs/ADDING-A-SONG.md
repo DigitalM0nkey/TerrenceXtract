@@ -28,6 +28,10 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/wrong-way-right-time/`: rowdy Aussie pub singalong about a
+  road trip gone wrong, in an outback ochre/eucalyptus/amber palette (car on
+  a dirt road, upside-down map, servo, pies, mates singing, clinking beers,
+  a spinning GPS), with a fast call-and-response breakdown shown as `text`.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 
@@ -133,6 +137,12 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Labels and emoji inside lines.** Speaker labels such as `Leader:` or
+`Crowd:` at the start of a line are not sung: delete the label and keep the
+words (`Leader: Did we get there?` becomes `Did we get there?`). Delete emoji
+too (`Wrong way… right time 🍻` becomes `Wrong way… right time`); the
+aligner cannot hear them.
+
 **Spoken lines.** Lines that may or may not be in the recording (a spoken
 outro, a tagline) go in too, under a label like `[Spoken outro]`. If
 `align.py` marks them `ok` and the heard words show them, they are in the song
@@ -181,7 +191,10 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    repeat to `lyrics.txt` as its own section (for example
    `[Chorus again: sung twice in the audio]`), run `align.py` again, then check
    the times with point 1. The scene list in Step 5 must cover the repeat too.
-3. **Words heard in the silence at the end** ("Thanks for watching!") are
+3. **Words heard in the silence at the end** (ad-libs repeating the hook
+   after the last written line, like "Wrong way, right time!" sung once more)
+   can be real: if the heard words show them before the music stops, give
+   them a scene. Other **words heard in the silence at the end** ("Thanks for watching!") are
    made up by the listening model. Ignore them.
 4. **A `~` line was not heard at all.** Short shouted hooks ("Coco—CO—NOVA!")
    are often missed. The line is sung in the gap between the heard words
@@ -268,6 +281,7 @@ Fill it in like this:
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Outback, Aussie pub, road trip (Wrong Way Right Time) | `#120904 #5a2412 #3f7a5a #b84a22 #e08a2e #f5c04a #fff1d6` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -356,6 +370,25 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Outback, road-trip and pub words (these scenes share a red-dirt outback
+   backdrop and are drawn for the outback palette above: dark red-brown,
+   eucalyptus green, ochre, amber, gold, cream): "set off"/"the journey"/
+   "driving"/"road" → `roadtrip` (`"sky": "dawn"` for "early", `"stars"` for
+   night, `"goat": true` for a bumpy track, `"sign": "20 KM"` for a roadside
+   sign), "map"/"upside-down"/"topsy-turvy" → `map` (`"flip": true`),
+   "snacks"/"chips" → `chips`, "the view"/"scenic"/"lookout" → `lookout`,
+   "fuel"/"petrol"/"servo" → `servo`, "pie"/"food"/"well fed" → `pie`
+   (`count` 1 to 3), "shed"/"a bloke"/"come on in" → `shed` (`notes` for
+   music coming out), "mates"/"crew"/"singing"/"crowd" → `mates` (`count`,
+   `"glasses": true` for beers raised, `"wrong": 2` turns the 2nd one around),
+   "raise your glass"/"cheers"/"beers" or the title hook → `cheers` (set
+   `clinkAt` so the glasses meet on the shouted word), "GPS"/"lost"/"no clue
+   where we are" → `gps`, "stories"/"yarns"/"fire at night"/"a laugh" →
+   `campfire`, "chairs"/"camping"/"billy" → `campchair`, "boots"/"walking"/
+   "dust" → `boots`, "gum tree"/"the bush" → `gumtree` (`dance` 0 to 1),
+   "town"/"a sign" → `town` (`text` on its cracked sign), "friends"/"hand in
+   hand"/"together" → `handhold`, "nowhere"/"sunrise"/"red soil"/"gold" or an
+   ending → `outback` (`sky`: `dawn`, `sun`, `noon` or `stars`).
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
@@ -363,6 +396,12 @@ Go through `lyrics.lrc` line by line and make a scene list:
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
    under about 12 letters; use `words` to show a long phrase in pieces.
+   **Call and response** (a leader sings a short question, the crowd shouts
+   back, about one line a second, as in Wrong Way Right Time's breakdown):
+   give every line its own `text` scene with `"morph": 0.8`, starting 0.5 s
+   before the line, and shorten the question to a word or two
+   (`"Did we get there?"` → `"GET THERE?"`). `check-song.js` then warns that
+   these scenes are shorter than their morph; that is fine.
    For a shouted hook, spell it out in time with the shout: in Coconova,
    `"words": ["COCO", "CO", "NOVA!"]` with `"every": 0.85` and `"morph": 1`,
    starting 0.6 s before the shout (use a smaller `every` when a later chorus
