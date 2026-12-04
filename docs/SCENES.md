@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 21 scenes
+## The 29 scenes
 
 ### `dust`
 
@@ -181,4 +181,68 @@ A cartoon sneaker tapping its toe, with stinky gas rising out of it (gas:false t
 Options: `size` (default 1), `gas` (default true)
 
 Example: `{ "at": 12.0, "scene": "shoe", "size": 1 }`
+
+### `sun`
+
+A big glowing sun with slowly turning rays. sea:true sets it low over a calm sea with a shimmering gold path on the water. Sun, summer, gold light, glow, warm days.
+
+Options: `size` (default 1), `y` (default 0.12), `rays` (default 18), `sea` (default false)
+
+Example: `{ "at": 12.0, "scene": "sun", "size": 1 }`
+
+### `palms`
+
+Palm trees swaying on a little sandy island, with a low sunset sun behind them (sun:false to hide it). Palm trees, beach, island, tropical, holidays.
+
+Options: `count` (default 2), `wind` (default 1), `sun` (default true)
+
+Example: `{ "at": 12.0, "scene": "palms", "count": 2 }`
+
+### `footprints`
+
+A beach seen from above: footprints appear one by one walking up the golden sand while the tide rolls in and out beside them. Barefoot, walking, running, beach, tide, footsteps.
+
+Options: `step` (default 0.55), `tide` (default 1)
+
+Example: `{ "at": 12.0, "scene": "footprints", "step": 0.55 }`
+
+### `hands`
+
+Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.
+
+Options: `count` (default 3), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hands", "count": 3 }`
+
+### `radio`
+
+A cartoon boombox radio rocking gently, with music notes floating up out of its speakers. Radio, music, turn it up, good vibes, songs, party.
+
+Options: `size` (default 1), `notes` (default 6)
+
+Example: `{ "at": 12.0, "scene": "radio", "size": 1 }`
+
+### `dancers`
+
+Three dancing figures with long shadows stretching across the ground, moving smoothly to the music. Dancing, shadows, party, freedom, letting go.
+
+Options: `count` (default 3), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "dancers", "count": 3 }`
+
+### `plane`
+
+A little cartoon plane flying along above clouds that stream past underneath. Planes, travel, flying away, holidays, leaving worries behind.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "plane", "size": 1 }`
+
+### `sunburst`
+
+An energetic spinning sunburst: a bright core, rays turning in both directions and streams of light flying outwards in spirals. For instrumental drops and big moments with no words. Fast but smooth, no flashing on the beat.
+
+Options: `speed` (default 1), `rays` (default 12), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sunburst", "speed": 1 }`
 

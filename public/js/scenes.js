@@ -787,4 +787,373 @@ export const SCENES = {
       drawParts(o, n, r, place(parts, { y: -0.05, s: 1.2 * p.size, rot: tap }));
     },
   },
+
+  // ---------- summer / tropical scenes (added for Sun on Repeat) ----------
+  sun: {
+    describe: 'A big glowing sun with slowly turning rays. sea:true sets it low over a calm sea with a shimmering gold path on the water. Sun, summer, gold light, glow, warm days.',
+    params: { size: 1, y: 0.12, rays: 18, sea: false },
+    fill(o, n, { t, lt, A, r, p, intensity, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.2; // horizon when sea:true
+      const R = 0.3 * p.size * (1 + 0.05 * (audio.energy - 0.5));
+      const cx = 0, cy = p.sea ? H + R * 0.7 : p.y;
+      const seaShare = p.sea ? 0.32 : 0;
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        if (v < seaShare) { // sea with a shimmering path of sunlight
+          const d = pow(r2[i], 1.7);
+          const y = H - 0.02 - d * (1 + H);
+          const row = floor(d * 46);
+          const x = (r1[i] * 2 - 1) * A * 1.05 + 0.015 * sin(t * 0.8 + row * 1.7);
+          const pathW = R * (0.5 + 2.2 * (H - y));
+          const inPath = abs(x - cx) < pathW * (0.7 + 0.3 * sin(row * 2.3 + t * 0.6));
+          const sh = 0.5 + 0.5 * sin(row * 3.1 + x * 9 - t * 1.6);
+          o.x[i] = x; o.y[i] = y;
+          if (inPath) { o.c[i] = 0.78 + 0.22 * r3[i]; o.b[i] = (0.55 + 0.9 * sh * sh) * (1 - 0.5 * abs(x - cx) / pathW); }
+          else { o.c[i] = 0.25 + 0.2 * r3[i]; o.b[i] = 0.25 + 0.5 * sh * sh * (1 - d * 0.4); }
+          o.s[i] = 0.5 + 0.8 * (1 - d) + 0.2 * r4[i];
+          continue;
+        }
+        const u = (v - seaShare) / (1 - seaShare);
+        let x, y, b, c;
+        if (u < 0.42) { // the disc, brighter rim, slowly swirling texture
+          const rim = r2[i] > 0.7;
+          const rho = rim ? 1 + (r3[i] - 0.5) * 0.03 : sqrt(r3[i]);
+          const th = r1[i] * TAU + lt * 0.05 * (1 - rho);
+          x = cx + R * rho * cos(th); y = cy + R * rho * sin(th);
+          c = 1 - 0.22 * rho; b = rim ? 1.1 : 0.55 + 0.4 * (1 - rho) + 0.15 * sin(th * 5 + rho * 9 - lt * 0.7);
+        } else if (u < 0.82) { // rays
+          const k = floor(r1[i] * p.rays);
+          const len = 0.55 + 0.2 * sin(lt * 0.7 + k * 1.9);
+          const q = r2[i];
+          const a = (k / p.rays) * TAU + lt * 0.07 * intensity + (r3[i] - 0.5) * 0.11 * (1 - q * 0.7);
+          const d = R * (1.15 + q * len * 2.2);
+          x = cx + d * cos(a); y = cy + d * sin(a);
+          c = 0.68 + 0.22 * (1 - q) + (k % 2) * 0.08; b = 0.25 + 0.8 * (1 - q);
+        } else { // soft glow around it
+          const th = r1[i] * TAU, d = R * (1.05 + 0.8 * pow(r2[i], 1.5));
+          x = cx + d * cos(th); y = cy + d * sin(th);
+          c = 0.75; b = 0.1 + 0.25 * (1 - r2[i]);
+        }
+        if (p.sea && y < H) { y = H - (H - y) * 0.35; b *= 0.45; } // squashed reflection below the horizon
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+    },
+  },
+
+  palms: {
+    describe: 'Palm trees swaying on a little sandy island, with a low sunset sun behind them (sun:false to hide it). Palm trees, beach, island, tropical, holidays.',
+    params: { count: 2, wind: 1, sun: true },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const N = max(1, min(3, floor(p.count)));
+      const trees = [[-0.42, 1.0, -1], [0.45, 0.82, 1], [0.05, 0.62, -1]].slice(0, N);
+      if (N === 1) trees[0] = [0, 1.0, 1];
+      const W = p.wind * (0.85 + 0.15 * intensity);
+      const FR = [-0.35, 0.1, 0.55, 1.2, 1.95, 2.6, 3.05, 3.5];
+      const sunShare = p.sun ? 0.14 : 0, sand = 0.12;
+      for (let i = 0; i < n; i++) {
+        let v = r0[i];
+        let x, y, c, b, s = 0.6 + 0.7 * r4[i];
+        if (v < sunShare) {
+          const rho = sqrt(r2[i]), th = r1[i] * TAU;
+          x = 0.05 + 0.42 * rho * cos(th); y = -0.38 + 0.42 * rho * sin(th);
+          if (y < -0.62) y = -0.62 - (y + 0.62) * 0.2;
+          c = 0.55 + 0.3 * (1 - rho); b = 0.35 + 0.35 * (1 - rho);
+        } else if (v < sunShare + sand) { // island and a strip of sea
+          const q = r1[i];
+          if (r2[i] < 0.65) {
+            x = (q * 2 - 1) * 1.15; const top = -0.7 - 0.12 * x * x;
+            y = top - r3[i] * (1 + top) * 0.9;
+            c = 0.78 + 0.1 * r4[i]; b = r3[i] < 0.08 ? 0.7 : 0.18 + 0.15 * r4[i];
+          } else {
+            x = (q * 2 - 1) * A * 1.05; y = -0.62 - r3[i] * 0.4 + 0.01 * sin(x * 12 + t * 1.2);
+            c = 0.25 + 0.15 * r4[i]; b = 0.12 + 0.18 * (0.5 + 0.5 * sin(x * 20 - t * 1.5));
+            if (abs(x) < 1.15 + 0.1 && y > -0.7 - 0.12 * x * x) { y = -0.62 - r3[i] * 0.05; }
+          }
+        } else {
+          v = (v - sunShare - sand) / (1 - sunShare - sand);
+          const ti = min(N - 1, floor(v * N));
+          const [bx, h, lean] = trees[ti];
+          const w = (v * N) - ti; // 0..1 inside this tree
+          const ph = ti * 2.1;
+          const sway = 0.05 * W * sin(lt * 1.1 + ph) + 0.02 * W * sin(lt * 2.3 + ph * 1.7);
+          const by = -0.72 - 0.12 * bx * bx;
+          const tx = bx + lean * 0.22 * h + sway, ty = by + 1.15 * h;
+          const kx = bx + lean * 0.02, ky = by + 0.6 * h;
+          if (w < 0.24) { // trunk: curved, ringed
+            const u = r1[i];
+            const px = (1 - u) * (1 - u) * bx + 2 * u * (1 - u) * kx + u * u * tx;
+            const py = (1 - u) * (1 - u) * by + 2 * u * (1 - u) * ky + u * u * ty;
+            const wd = 0.05 * h * (1 - 0.45 * u);
+            x = px + (r2[i] - 0.5) * wd; y = py;
+            c = 0.6 + 0.08 * r3[i]; b = 0.35 + 0.45 * pow(abs(sin(u * 28 * h)), 0.5);
+          } else if (w < 0.95) { // fronds
+            const k = floor(r1[i] * FR.length);
+            const L = 0.4 * h * (0.85 + 0.15 * ((k * 5) % 3));
+            const a = FR[k] + 0.12 * W * sin(lt * 1.4 + k * 0.9 + ph) + sway * 1.5;
+            const q = r2[i];
+            const droop = 0.5 + 0.25 * abs(cos(FR[k]));
+            const mx = tx + L * q * cos(a), my = ty + L * q * sin(a) - droop * q * q * L;
+            const dx = cos(a), dy = sin(a) - 2 * droop * q, dl = Math.hypot(dx, dy) || 1;
+            if (r3[i] < 0.3) { x = mx; y = my; c = 0.36; b = 0.75; }
+            else {
+              const side = r3[i] < 0.65 ? -1 : 1;
+              const lf = 0.11 * h * sin(PI * min(1, q * 1.15)) * r4[i];
+              const nx = -dy / dl * side, ny = dx / dl * side;
+              x = mx + (nx * 0.8 - dx / dl * 0.35) * lf; y = my + (ny * 0.8 - dy / dl * 0.35 - 0.3) * lf;
+              c = 0.28 + 0.1 * q; b = 0.45 + 0.35 * (1 - r4[i]);
+            }
+          } else { // coconuts
+            const k = floor(r1[i] * 3), th = r2[i] * TAU, rho = sqrt(r3[i]) * 0.035 * h;
+            x = tx + (k - 1) * 0.04 * h + rho * cos(th); y = ty - 0.04 * h + rho * sin(th);
+            c = 0.62; b = 0.6;
+          }
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  footprints: {
+    describe: 'A beach seen from above: footprints appear one by one walking up the golden sand while the tide rolls in and out beside them. Barefoot, walking, running, beach, tide, footsteps.',
+    params: { step: 0.55, tide: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const NS = 12, stepLen = 0.24;
+      const tideX = (y) => 0.3 * A + 0.1 * sin(y * 2.4 + t * 0.35) + 0.16 * p.tide * sin(lt * 0.75);
+      const pathX = (y) => -0.1 + 0.12 * sin(y * 1.1);
+      const sNow = lt / p.step, s0 = floor(sNow);
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.6 * r4[i];
+        if (v < 0.36) { // sand with soft ripples
+          y = r2[i] * 2.1 - 1.05; x = -A * 1.05 + r1[i] * (tideX(y) + A * 1.05);
+          c = 0.74 + 0.14 * r3[i]; b = 0.4 + 0.35 * (0.5 + 0.5 * sin(x * 26 + y * 9 + sin(y * 3) * 3));
+        } else if (v < 0.54) { // water
+          y = r2[i] * 2.1 - 1.05; const tx = tideX(y);
+          x = tx + r1[i] * (A * 1.05 - tx + 0.05);
+          const sp = 0.5 + 0.5 * sin(x * 14 - t * 1.4 + y * 6 + r3[i] * 6);
+          c = 0.28 + 0.12 * (1 - r1[i]); b = 0.3 + 0.55 * sp * sp;
+        } else if (v < 0.62) { // foam on the edge of the tide
+          y = r2[i] * 2.1 - 1.05; x = tideX(y) + (r3[i] - 0.3) * 0.06 + 0.02 * sin(y * 20 + t * 2);
+          c = 0.95 + 0.05 * r4[i]; b = 0.5 + 0.5 * r3[i];
+        } else { // footprints
+          const k = floor(r1[i] * NS);
+          const m = s0 - ((((s0 - k) % NS) + NS) % NS);
+          const age = sNow - m;
+          const side = (m & 1) ? 1 : -1;
+          const py = 0.5 - age * stepLen;
+          const px = pathX(py) + side * 0.075;
+          // a foot: heel, ball and five toes (mirrored for the left foot)
+          let lx, ly, part = r2[i];
+          const toe = part < 0.34;
+          if (toe) {
+            const j = floor(r3[i] * 5);
+            const tr = 0.021 - j * 0.0028, th = r4[i] * TAU, rho = sqrt(fract(r3[i] * 5)) * tr;
+            lx = -0.04 + j * 0.021 + rho * cos(th); ly = 0.108 - j * j * 0.0035 + rho * sin(th);
+          } else {
+            const heel = part < 0.6, th = r3[i] * TAU, rim = r4[i] > 0.5;
+            const rho = rim ? 1 : sqrt(r4[i] / 0.5);
+            const rx = heel ? 0.027 : 0.042, ry = heel ? 0.03 : 0.045, oy = heel ? -0.055 : 0.025;
+            lx = rx * rho * cos(th) + (heel ? 0 : 0.004); ly = oy + ry * rho * sin(th);
+          }
+          lx *= -side; // right foot: big toe on the left
+          const S2 = 1.15; lx *= S2; ly *= S2;
+          const rot = side * 0.12;
+          x = px + lx * cos(rot) - ly * sin(rot); y = py + lx * sin(rot) + ly * cos(rot);
+          const washed = clamp01((x - tideX(y) + 0.08) / 0.08);
+          c = 0.48 + 0.08 * r4[i];
+          b = (toe ? 1 : 0.5 + (r4[i] > 0.5 ? 0.45 : 0)) * smooth(0, 0.35, age) * (1 - 0.8 * washed) * (age > NS - 1.5 ? clamp01(NS - 0.5 - age) : 1);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  hands: {
+    describe: 'Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.',
+    params: { count: 3, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const N = max(1, min(5, floor(p.count)));
+      const nArms = floor(n * 0.9);
+      let parts = [];
+      for (let k = 0; k < N; k++) {
+        const bx = N === 1 ? 0 : (k / (N - 1) - 0.5) * min(1.6, 0.55 * N);
+        const base = [bx * 1.1, -1.2];
+        const L = (1.15 + 0.12 * ((k * 3) % 2)) * p.size;
+        const ang = PI / 2 - bx * 0.2 + 0.2 * (0.8 + 0.2 * intensity) * sin(lt * 1.9 + k * 0.45);
+        const wx = base[0] + L * cos(ang), wy = base[1] + L * sin(ang);
+        parts.push({ k: 'line', x1: base[0], y1: base[1], x2: wx, y2: wy, w: 0.1 * p.size, c: 0.6, b: 0.75, wt: 0.6 });
+        const hand = [{ k: 'circ', x: 0, y: 0, rx: 0.13, ry: 0.15, c: 0.64, fill: 0.45 }];
+        for (let f = 0; f < 4; f++) {
+          const fa = PI / 2 + (1.5 - f) * 0.24 + 0.06 * sin(lt * 2.5 + f + k);
+          const fl = [0.17, 0.2, 0.19, 0.15][f], fx0 = (f - 1.5) * 0.065;
+          hand.push({ k: 'line', x1: fx0, y1: 0.11, x2: fx0 + cos(fa) * fl, y2: 0.11 + sin(fa) * fl, w: 0.045, c: 0.66 });
+        }
+        hand.push({ k: 'line', x1: 0.1, y1: -0.03, x2: 0.24, y2: 0.1, w: 0.05, c: 0.66 });
+        parts = parts.concat(place(hand, { x: wx, y: wy + 0.1, s: 1.0 * p.size, rot: ang - PI / 2, fx: k % 2 ? -1 : 1 }));
+      }
+      drawParts(o, nArms, r, parts);
+      for (let i = nArms; i < n; i++) {
+        o.x[i] = (r1[i] * 2 - 1) * A; o.y[i] = 0.2 + r2[i] * 0.85;
+        o.b[i] = 0.15 + 0.6 * pow(0.5 + 0.5 * sin(t * (0.8 + r3[i] * 1.5) + r4[i] * 40), 3);
+        o.c[i] = 0.85 + 0.15 * r3[i]; o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  radio: {
+    describe: 'A cartoon boombox radio rocking gently, with music notes floating up out of its speakers. Radio, music, turn it up, good vibes, songs, party.',
+    params: { size: 1, notes: 6 },
+    fill(o, n, { lt, r, p, audio }) {
+      let parts = [
+        { k: 'rect', x: 0, y: 0, w: 1.1, h: 0.56, c: 0.33, fill: 0.35 },
+        { k: 'arc', x: 0, y: 0.28, rx: 0.36, ry: 0.16, a0: 0.15, a1: PI - 0.15, w: 0.03, c: 0.4 },
+        { k: 'line', x1: 0.4, y1: 0.28, x2: 0.66, y2: 0.62, w: 0.018, c: 0.5 },
+        { k: 'circ', x: 0.66, y: 0.62, rx: 0.02, c: 1, fill: 0.8, wt: 0.03 },
+        { k: 'rect', x: 0, y: 0.13, w: 0.26, h: 0.14, c: 0.83, fill: 0.5, b: 1.1 },
+        { k: 'line', x1: -0.08, y1: 0.13, x2: 0.08, y2: 0.13, w: 0.015, c: 0.5, wt: 0.03 },
+        { k: 'rect', x: 0, y: -0.12, w: 0.2, h: 0.08, c: 0.66, fill: 0.5 },
+      ];
+      for (let k = 0; k < 4; k++) parts.push({ k: 'rect', x: -0.3 + k * 0.2 + (k > 1 ? 0.2 : 0), y: 0.31, w: 0.07, h: 0.035, c: 0.66, fill: 0.6, wt: 0.03 });
+      const cone = 1 + 0.06 * audio.energy;
+      for (const sx of [-1, 1]) {
+        parts.push({ k: 'circ', x: sx * 0.33, y: -0.02, rx: 0.19, c: 0.5, fill: 0.25 });
+        parts.push({ k: 'circ', x: sx * 0.33, y: -0.02, rx: 0.1 * cone, c: 0.66, fill: 0.4 });
+        parts.push({ k: 'circ', x: sx * 0.33, y: -0.02, rx: 0.035, c: 1, fill: 0.8, b: 1.2, wt: 0.05 });
+      }
+      const NN = max(0, floor(p.notes));
+      for (let k = 0; k < NN; k++) {
+        const f = fract(lt * 0.28 + k / NN);
+        const sx = k % 2 ? 1 : -1;
+        const x = sx * (0.38 + 0.25 * f) + 0.06 * sin(f * TAU * 1.5 + k);
+        const y = 0.3 + f * 0.75;
+        const b = sin(PI * f) * 1.1, c = [1, 0.5, 0.83][k % 3];
+        const tilt = 0.25 * sin(f * TAU + k);
+        parts = parts.concat(place([
+          { k: 'circ', x: 0, y: 0, rx: 0.035, ry: 0.026, c, b, fill: 0.85, rot: 0.4, wt: 0.05 },
+          { k: 'line', x1: 0.03, y1: 0.005, x2: 0.03, y2: 0.13, w: 0.012, c, b, wt: 0.04 },
+          { k: 'line', x1: 0.03, y1: 0.13, x2: 0.08, y2: 0.09, w: 0.012, c, b, wt: 0.025 },
+        ], { x, y, s: 1.2, rot: tilt }));
+      }
+      drawParts(o, n, r, place(parts, { y: -0.15 + 0.015 * sin(lt * 2.2), s: 1.05 * p.size, rot: 0.035 * sin(lt * 1.1) }));
+    },
+  },
+
+  dancers: {
+    describe: 'Three dancing figures with long shadows stretching across the ground, moving smoothly to the music. Dancing, shadows, party, freedom, letting go.',
+    params: { count: 3, speed: 1 },
+    fill(o, n, { lt, A, r, p, intensity }) {
+      const N = max(1, min(4, floor(p.count)));
+      const parts = [];
+      const G = -0.5;
+      for (let k = 0; k < N; k++) {
+        const gx = N === 1 ? 0 : (k / (N - 1) - 0.5) * 1.3;
+        const S = 0.85 - 0.06 * (k % 2);
+        const ph = lt * 3.2 * p.speed * (0.9 + 0.1 * intensity) + k * 2.3;
+        const hip = [0.05 * sin(ph), 0.46 + 0.025 * sin(2 * ph)];
+        const neck = [hip[0] + 0.06 * sin(ph + 0.6), hip[1] + 0.33];
+        const head = [neck[0] + 0.025 * sin(ph + 1), neck[1] + 0.1];
+        const segs = [[hip, neck, 0.07]];
+        for (const sd of [-1, 1]) {
+          const sh = [neck[0] + sd * 0.04, neck[1] - 0.03];
+          const a1 = PI / 2 + sd * (0.55 + 0.45 * sin(ph + sd * 1.3 + k)) * -1;
+          const el = [sh[0] + 0.17 * cos(a1), sh[1] + 0.17 * sin(a1)];
+          const a2 = a1 + sd * 0.7 * sin(ph * 1 + sd);
+          const hd = [el[0] + 0.16 * cos(a2), el[1] + 0.16 * sin(a2)];
+          segs.push([sh, el, 0.045], [el, hd, 0.04]);
+          const lift = 0.06 * max(0, sin(ph + (sd > 0 ? 0 : PI)));
+          const ft = [sd * 0.13 + 0.03 * sin(ph + sd), lift];
+          const kn = [(hip[0] + ft[0]) / 2 + sd * 0.06, (hip[1] + ft[1]) / 2 + 0.02 + lift * 0.5];
+          segs.push([[hip[0] + sd * 0.03, hip[1]], kn, 0.055], [kn, ft, 0.05]);
+        }
+        const fig = ([x, y]) => [gx + x * S, G + y * S];
+        const shd = ([x, y]) => [gx + (x + y * 0.9) * S, G - y * S * 0.42];
+        for (const [a, b2, w] of segs) {
+          const [x1, y1] = fig(a), [x2, y2] = fig(b2);
+          parts.push({ k: 'line', x1, y1, x2, y2, w: w * S, c: 0.5 + 0.08 * (k % 2), b: 1 });
+          const [u1, v1] = shd(a), [u2, v2] = shd(b2);
+          parts.push({ k: 'line', x1: u1, y1: v1, x2: u2, y2: v2, w: w * S * 0.8, c: 0.17, b: 0.45, wt: Math.hypot(u2 - u1, v2 - v1) * 0.9 });
+        }
+        const [hx, hy] = fig(head), [sx, sy] = shd(head);
+        parts.push({ k: 'circ', x: hx, y: hy, rx: 0.075 * S, c: 0.55, fill: 0.6 });
+        parts.push({ k: 'circ', x: sx, y: sy, rx: 0.07 * S, ry: 0.035 * S, c: 0.17, b: 0.45, fill: 0.6, rot: -0.3 });
+      }
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G - 0.005, x2: A * 1.05, y2: G - 0.005, w: 0.01, c: 0.8, b: 0.6, wt: 0.4 });
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  plane: {
+    describe: 'A little cartoon plane flying along above clouds that stream past underneath. Planes, travel, flying away, holidays, leaving worries behind.',
+    params: { size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nPlane = floor(n * 0.6);
+      const parts = [
+        { k: 'circ', x: 0, y: 0, rx: 0.45, ry: 0.11, c: 0.95, fill: 0.4 },
+        { k: 'circ', x: 0.33, y: 0.04, rx: 0.07, ry: 0.04, c: 0.33, fill: 0.7 },
+        { k: 'line', x1: 0.06, y1: -0.05, x2: -0.16, y2: -0.32, w: 0.06, c: 0.66 },
+        { k: 'line', x1: 0.02, y1: 0.06, x2: -0.1, y2: 0.2, w: 0.045, c: 0.55, b: 0.6 },
+        { k: 'line', x1: -0.36, y1: 0.06, x2: -0.46, y2: 0.26, w: 0.06, c: 0.5 },
+        { k: 'line', x1: -0.38, y1: -0.02, x2: -0.5, y2: -0.1, w: 0.05, c: 0.66 },
+      ];
+      for (let k = 0; k < 4; k++) parts.push({ k: 'circ', x: 0.17 - k * 0.12, y: 0.02, rx: 0.022, c: 0.33, fill: 0.7, wt: 0.05 });
+      for (let k = 0; k < 2; k++) parts.push({ k: 'line', x1: -0.52, y1: 0.0 + k * 0.05, x2: -0.85, y2: 0.0 + k * 0.05, w: 0.01, c: 1, b: 0.4, wt: 0.12 });
+      drawParts(o, nPlane, r, place(parts, { x: -0.05 + 0.06 * sin(lt * 0.45), y: 0.22 + 0.04 * sin(lt * 0.9), s: 1.1 * p.size, rot: 0.06 * sin(lt * 0.9 + 0.5) }));
+      const span = 2 * A + 1.2;
+      for (let i = nPlane; i < n; i++) { // clouds streaming past below
+        const j = floor(r1[i] * 6);
+        const cx = span / 2 - fract(j / 6 + lt * 0.07 * (0.8 + 0.2 * (j % 2))) * span;
+        const cy = -0.45 - 0.22 * ((j * 5) % 3) / 2;
+        const kb = floor(r2[i] * 4), off = [-0.18, -0.05, 0.08, 0.2][kb], rr = [0.11, 0.16, 0.14, 0.1][kb];
+        const rho = sqrt(r3[i]) * rr, th = r4[i] * TAU;
+        let py = rho * sin(th); if (py < -0.03) py = -0.03 + (py + 0.03) * 0.2;
+        o.x[i] = cx + off + rho * cos(th); o.y[i] = cy + py;
+        const e = rho / rr;
+        o.b[i] = 0.2 + 0.6 * e * e; o.c[i] = 0.85 + 0.15 * r0[i]; o.s[i] = 0.6 + 0.6 * r0[i];
+      }
+    },
+  },
+
+  sunburst: {
+    describe: 'An energetic spinning sunburst: a bright core, rays turning in both directions and streams of light flying outwards in spirals. For instrumental drops and big moments with no words. Fast but smooth, no flashing on the beat.',
+    params: { speed: 1, rays: 12, size: 1 },
+    fill(o, n, { lt, A, r, p, intensity, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const sp = p.speed * (0.75 + 0.25 * intensity), S = p.size * (1 + 0.06 * (audio.energy - 0.5));
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.6 + 0.8 * r4[i];
+        if (v < 0.1) {
+          const rho = sqrt(r2[i]), th = r1[i] * TAU;
+          x = 0.13 * S * rho * cos(th); y = 0.13 * S * rho * sin(th);
+          c = 1 - 0.15 * rho; b = 1.2 - 0.3 * rho;
+        } else if (v < 0.42) {
+          const k = floor(r1[i] * p.rays);
+          const dir = k % 2 ? 1 : -0.6;
+          const q = r2[i];
+          const a = (k / p.rays) * TAU + lt * 0.45 * sp * dir + (r3[i] - 0.5) * 0.12 * (1 - 0.6 * q);
+          const d = (0.16 + q * 1.5) * S;
+          x = d * cos(a); y = d * sin(a);
+          c = k % 2 ? 0.83 : 0.5; b = 0.25 + 0.95 * (1 - q);
+        } else if (v < 0.9) {
+          const f = fract(r1[i] + lt * 0.22 * sp);
+          const d = (0.12 + pow(f, 1.5) * 2.0) * S;
+          const a = r2[i] * TAU + d * 1.8 + lt * 0.6 * sp;
+          x = d * cos(a); y = d * sin(a);
+          c = 0.33 + 0.67 * r3[i]; b = 1.15 * sin(PI * f); s *= 0.7 + 0.8 * f;
+        } else {
+          const j = floor(r1[i] * 3);
+          const f = fract(lt * 0.16 * sp + j / 3);
+          const d = (0.2 + f * 1.7) * S, a = r2[i] * TAU;
+          x = d * cos(a); y = d * sin(a);
+          c = 0.4; b = 0.55 * (1 - f) * smooth(0, 0.1, f);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
 };
