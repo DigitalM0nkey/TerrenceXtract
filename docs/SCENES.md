@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 157 scenes
+## The 164 scenes
 
 ### `dust`
 
@@ -1133,6 +1133,62 @@ Three happy dancers hop-skipping on the spot in a row, knees high and arms wavin
 Options: `size` (default 1), `speed` (default 1), `count` (default 3)
 
 Example: `{ "at": 12.0, "scene": "hopskip", "size": 1 }`
+
+### `biscuit`
+
+A giant golden biscuit with a scalloped edge and little baked dots, slowly turning and hovering in a cosy beer hall under blue and white bunting, with soft light rays turning behind it. count 2 to 7 shows that many smaller biscuits floating up into the air instead. Biscuits, cookies, the prize, "golden biscuit", "risk it for the biscuit", "rise high in the air".
+
+Options: `size` (default 1), `count` (default 1), `rays` (default 12)
+
+Example: `{ "at": 12.0, "scene": "biscuit", "size": 1 }`
+
+### `stein`
+
+Big glass beer mugs with white foam raised high by arms from below, swaying in and gently clinking together (a little sparkle when they meet) under blue and white bunting in a beer hall. count 2 or 3 mugs. Raise your mugs, cheers, a toast, "toasted the day", beer hall, singing along.
+
+Options: `size` (default 1), `count` (default 2), `every` (default 3.2)
+
+Example: `{ "at": 12.0, "scene": "stein", "size": 1 }`
+
+### `tuba`
+
+A big golden tuba standing upright, bell to the sky, swaying slowly while music notes drift up out of the bell, in a beer hall. Tuba, oompah, "oom-pa-pa", brass band, bass, the band playing.
+
+Options: `size` (default 1), `notes` (default 6)
+
+Example: `{ "at": 12.0, "scene": "tuba", "size": 1 }`
+
+### `accordion`
+
+An accordion with blue and white bellows slowly squeezing in and out between two wooden ends with gold trim, buttons and a little keyboard, music notes drifting up, in a beer hall. Accordion, squeezebox, polka, "accordion solo", folk dance.
+
+Options: `size` (default 1), `notes` (default 5), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "accordion", "size": 1 }`
+
+### `jar`
+
+A glass biscuit jar full of golden cookies on a wooden shelf in a beer hall. twist:true spins its blue lid (starting twistAt seconds in) and open:true then lifts it off; shake 0..1 wobbles the jar; spill:3 makes that many cookies pop out of the open jar and tumble onto the shelf (starting spillAt; use it with open:true). Biscuit jar, "twist it", "the jar shook", "cookies fell free", "if the jar should fall".
+
+Options: `size` (default 1), `twist` (default true), `twistAt` (default 0.4), `open` (default false), `shake` (default 0), `spill` (default 0), `spillAt` (default 1)
+
+Example: `{ "at": 12.0, "scene": "jar", "size": 1 }`
+
+### `ladder`
+
+Gretel, a girl in a blue dirndl with white apron and two braids, with a spark in her eye, walks to a wooden ladder leaning on a high shelf with a biscuit jar and climbs it (starting climbAt seconds in, taking climbTime seconds). Climbing, ladder, "give it a try", courage, "started to climb", "climb the shelf".
+
+Options: `size` (default 1), `climbAt` (default 1.5), `climbTime` (default 6), `sparkle` (default true)
+
+Example: `{ "at": 12.0, "scene": "ladder", "size": 1 }`
+
+### `fellow`
+
+A cartoon fellow with a moustache, a little feathered hat and lederhosen, sitting in a blue armchair in a beer hall, gazing up at golden biscuits floating in the air. mouth "flat", "o" or "smile"; leap:true makes him jump up out of the chair with his arms up (leapAt seconds in). Sitting in a chair, watching, wishing, "leap from your seat", the man who never tries.
+
+Options: `size` (default 1), `mouth` (default "flat"), `leap` (default false), `leapAt` (default 1), `biscuits` (default 4)
+
+Example: `{ "at": 12.0, "scene": "fellow", "size": 1 }`
 
 ### `outback`
 
