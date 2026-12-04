@@ -35,7 +35,7 @@
     {"at": 70.4, "scene": "hopskip", "speed": 1.3, "intensity": 1.6, "morph": 1.3, "note": "dance break"},
     {"at": 72.59, "scene": "boots", "morph": 1.2, "note": "VERSE 2: Step right up to a brand-new street"},
     {"at": 74.55, "scene": "handshake", "morph": 1.2, "note": "Shake a stranger's hand that you happen to meet"},
-    {"at": 76.53, "scene": "door", "open": 1.6, "morph": 1.2, "note": "Every hello is a door swung wide / To a world of wonders on the other side"},
+    {"at": 76.53, "scene": "opendoor", "open": 1.6, "morph": 1.2, "note": "Every hello is a door swung wide / To a world of wonders on the other side"},
     {"at": 80.27, "scene": "climb", "climb": 3.5, "morph": 1.2, "note": "Climb that hill, take that ride / Let curiosity be your guide"},
     {"at": 83.99, "scene": "notes", "count": 18, "morph": 1.3, "note": "If you stumble, dust your knees / Turn mistakes to melodies!"},
     {"at": 87.35, "scene": "paintclouds", "start": 2.0, "paint": 2.0, "morph": 1.3, "note": "PRE-CHORUS 2: When the clouds roll in and block your view / Paint them bright with a different hue"},
