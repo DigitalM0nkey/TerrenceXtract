@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 191.16,
   "tagline": "Add a little sparkle",
+  "mood": "Feel-good",
   "palette": ["#1a0d1f", "#3b2a6b", "#2a9d8f", "#e8603c", "#ff9f43", "#ffd166", "#fff6e0"],
   "background": "#0a0510",
   "particles": 18000,

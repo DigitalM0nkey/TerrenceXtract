@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 194.92,
   "tagline": "Bend, don't break",
+  "mood": "Feel-good",
   "palette": ["#0a1220", "#2b3a52", "#5d7690", "#17a6a0", "#ff8a3d", "#ffc84a", "#fff4dc"],
   "background": "#04070d",
   "particles": 18000,

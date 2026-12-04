@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 114.8,
   "tagline": "Perfectly in the pocket",
+  "mood": "Funny",
   "palette": ["#0c0618", "#2b0f57", "#6a1fd6", "#b14cff", "#ff6a1f", "#c6ff3d", "#f6ffe6"],
   "background": "#05020c",
   "particles": 18000,

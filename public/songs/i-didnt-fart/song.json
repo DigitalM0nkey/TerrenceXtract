@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 117.2,
   "tagline": "Not me!",
+  "mood": "Funny",
   "palette": ["#14061f", "#4a1d78", "#e0338f", "#ff8a2b", "#ffd93d", "#8cf25a", "#f6fff0"],
   "background": "#07020c",
   "particles": 18000,
