@@ -54,6 +54,10 @@ The worked examples are the songs already on the site. Open their
   open and close, candle footlights, a tavern set), with a pigeon stealing
   bread, paper boats, a wobbly armchair with a "MY CHAIR?!" shout, a door
   crashing open, a map being redrawn and raised glasses for the chorus.
+- `public/songs/risk-it-for-the-biscuit/`: Bavarian oompah beer-hall singalong
+  with a story (a fellow in his chair, Gretel climbing a ladder to a biscuit
+  jar), a giant golden `biscuit` that returns on every "risk it for the
+  biscuit", and tuba and accordion scenes for the instrumental bridge.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 - `public/songs/trust-your-gut/`: emotional, building song about an inner
@@ -306,6 +310,10 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    at the end of the song do not match any lyric, they are the shout: use
    their time. The same goes for a first line heard wrongly ("Tad around!"
    for "Gather 'round!"): use the time of the misheard words.
+   Short shouts repeated in an outro ("Risk it! / For the biscuit!" twice,
+   heard as "brisket for the bisket" and "R.I.S.T.") can be pushed many
+   seconds late **even when marked `ok`**: give each shout the start of the
+   heard word that sounds like it.
 10. **An `ok` line can still be early.** When a song's hook is also sung just
    before a section (a breakdown chanting "Coco Nova" right before the final
    chorus "Coconova, take me over"), the aligner may match the chorus line to
@@ -396,6 +404,7 @@ Fill it in like this:
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
+   | Oompah beer hall, Bavarian blue and white, golden biscuits (Risk It for the Biscuit) | `#0a0f1e #143f7a #2e7cd6 #8a4a18 #d98d2b #f5c158 #fff8ea` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
@@ -579,6 +588,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
+   Beer hall and oompah words (these scenes all stand in a beer hall with
+   blue and white bunting; they want blues at palette spots 0.17 to 0.33 and a
+   brown, amber, gold, cream run from 0.5 to 1, like the oompah palette above):
+   "biscuit"/"cookie"/"golden"/the prize → `biscuit` (one giant one; `"count": 6`
+   for several floating up, "rise high in the air"), "mugs"/"cheers"/"toast"/
+   "raise your glass" → `stein` (`"count": 3`), "tuba"/"oom-pa-pa"/"the band"
+   → `tuba`, "accordion"/"polka"/a solo → `accordion`, "jar"/"twist it" → `jar`
+   (`"open": true` lifts the lid; `"shake"` wobbles it; `"spill": 4` with
+   `"open": true` tips cookies out onto the shelf), "ladder"/"climb"/"shelf"/a
+   brave girl → `ladder` (Gretel; set `climbAt` to the seconds from the scene
+   start to "climb" minus 1), "sat in his chair"/"wishing"/"leap from your
+   seat" → `fellow` (`"mouth": "o"` for "oh my goodness", `"leap": true` to
+   jump up). A chanted "Oom-pa-pa!" reads well as `text`.
    Pop-rap and swagger words: a chanted pair of numbers or words with a
    shout ("Six, seven! HEY!") → `chant` (set `every` to the seconds between
    two chants and `start` to the seconds from the scene start to the first
