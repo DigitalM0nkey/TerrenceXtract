@@ -28,6 +28,11 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/change-is-constant/`: musical-theatre comedy with three
+  characters and a narrator, on a storybook stage (red velvet curtains that
+  open and close, candle footlights, a tavern set), with a pigeon stealing
+  bread, paper boats, a wobbly armchair with a "MY CHAIR?!" shout, a door
+  crashing open, a map being redrawn and raised glasses for the chorus.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 
@@ -133,6 +138,15 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Musical-theatre lyrics with character names.** Lyrics for a song with
+characters often look like `Planner: But what if I fall?!`, or put a name on a
+line of its own (`Narrator (spoken):`, `Both:`, `Ensemble (laughing):`), and
+have stage directions like `(wink)` and emoji lines like `🎶`. None of these
+are sung. Put names on their own line in brackets (`[Narrator, spoken]`),
+delete a name in front of a sung line (`Planner: But what if I fall?!` becomes
+`But what if I fall?!`), delete `(wink)`-style directions inside a line, and
+delete lines that are only emoji.
+
 **Spoken lines.** Lines that may or may not be in the recording (a spoken
 outro, a tagline) go in too, under a label like `[Spoken outro]`. If
 `align.py` marks them `ok` and the heard words show them, they are in the song
@@ -193,7 +207,13 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
 6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
    Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
    give them a matching scene in Step 5.
-7. **An `ok` line can still be early.** When a song's hook is also sung just
+7. **A shouted last line heard as other words.** A big ensemble shout at
+   the very end ("CHANGE IS CONSTANT!") can be heard as nonsense ("Belgium's
+   at your side") and get marked `~` with a guessed time. If the heard words
+   at the end of the song do not match any lyric, they are the shout: use
+   their time. The same goes for a first line heard wrongly ("Tad around!"
+   for "Gather 'round!"): use the time of the misheard words.
+8. **An `ok` line can still be early.** When a song's hook is also sung just
    before a section (a breakdown chanting "Coco Nova" right before the final
    chorus "Coconova, take me over"), the aligner may match the chorus line to
    the chant. Check that the first line of every section comes after the last
@@ -268,6 +288,7 @@ Fill it in like this:
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -356,6 +377,23 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Theatre and storybook words (all on a candlelit stage with curtains):
+   "gather round"/an opening/"once upon a time" → `stage` with
+   `"curtain": "reveal"`, "the curtain falls"/"the end" → `stage` with
+   `"curtain": "close"` (`"tavern": false` for an empty stage), the characters
+   or "all"/"both"/"ensemble" → `trio` (`"focus"` puts a spotlight on one,
+   `"dance": true` for choruses, `"bow": true` for a curtain call), "list"/
+   "plan"/"schedule"/a clock time → `checklist` (set `from`, `to`, `turnAt` so
+   the watch shows the sung time), "pigeon"/"bird stole" → `pigeon` (set
+   `grabAt` to the word "stole" or "bread"), "upside down"/"flip"/"chaos" →
+   `flip` (`"turns": 1` for a full spin), "paper boats"/"float"/"drift away"
+   → `boats`, "fly"/"fall"/"learn to try" → `fly`, "tea"/"routine" →
+   `teacup`, "chair"/"cushion"/"rearrange"/a shout about the chair →
+   `armchair` (`wobble`, `cushion`, `slide`, `text`), "seasons"/"phase"/
+   "time passing" → `seasons` (a small `period` like 1.3 shows all four in
+   one line), "map"/"clue"/"wrong turn"/"redraw" → `map`, "crash the door"/
+   "burst in" → `door` (`crashAt` on the word "door"), "raise a glass"/
+   "cheers"/"toast" → `cheers`.
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
