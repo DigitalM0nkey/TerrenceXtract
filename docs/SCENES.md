@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 97 scenes
+## The 103 scenes
 
 ### `dust`
 
@@ -789,4 +789,52 @@ An empire rising: a city of towers grows up out of the ground one building after
 Options: `rise` (default 5), `size` (default 1), `crown` (default true)
 
 Example: `{ "at": 12.0, "scene": "empire", "rise": 5 }`
+
+### `goldstreet`
+
+A sunny street seen down its length, glowing gold in the late sun, with palm trees along both sides and their long shadows swaying across the road, and a low sun and a far-off town at the end. Palm shadows, a golden street, a hot afternoon in town, "city noise".
+
+Options: `wind` (default 1)
+
+Example: `{ "at": 12.0, "scene": "goldstreet", "wind": 1 }`
+
+### `phone`
+
+A smartphone buzzing with notification bubbles, with rings of noise spreading around it. At muteAt seconds it goes silent: the bubbles float up and fade, a crossed-out bell appears, the screen dims and the noise settles into calm drifting dots. "Phone on silent", "world on mute", switching off, no more noise.
+
+Options: `muteAt` (default 1.5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "phone", "muteAt": 1.5 }`
+
+### `neonsunset`
+
+A neon sunset: a huge striped sun half sunk at the horizon, shading from magenta to gold, over a glowing grid of electric blue lines gliding slowly towards you, with palm silhouettes on both sides and stars above. Neon sunset, "sky so loud", a beach rave, synth and dance songs. speed sets how fast the grid glides.
+
+Options: `size` (default 1), `speed` (default 1), `palms` (default true)
+
+Example: `{ "at": 12.0, "scene": "neonsunset", "size": 1 }`
+
+### `glowsticks`
+
+A beach at night: dark waves glittering, foam rolling in and out over the sand, and glow sticks in electric colours swinging slow arcs through the air, each leaving a soft trail of light. Glow sticks, a beach party, "by the shore", a night rave on the sand.
+
+Options: `count` (default 7), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "glowsticks", "count": 7 }`
+
+### `moondance`
+
+A big moon over the night sea with a silver path of moonlight on the water, where glints of light twirl and dance, and two figures dancing slowly on the beach in its glow. Moonlight, "moonlight dancing over you", midnight, a night by the sea.
+
+Options: `size` (default 1), `dancers` (default 2)
+
+Example: `{ "at": 12.0, "scene": "moondance", "size": 1 }`
+
+### `rave`
+
+The Coconut Lounge as a beach rave: a big neon sign reading COCONUT LOUNGE over the stage, laser fans sweeping smoothly across the night sky in electric colours, palm silhouettes at the sides and a crowd with hands up in front. For the drop and the biggest choruses of a dance song. text sets the sign ("|" starts a second line); lasers is how many beams.
+
+Options: `text` (default "COCONUT|LOUNGE"), `lasers` (default 10), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "rave", "text": "COCONUT|LOUNGE" }`
 

@@ -48,6 +48,12 @@ The worked examples are the songs already on the site. Open their
   voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
   chest, a compass and a lantern, with a palette that runs from deep blue to
   gold and a `warm` option that climbs from verse to final chorus.
+- `public/songs/still-in-the-coconut-lounge/`: tropical EDM / dance track with a
+  build and a drop. A beach rave at night in electric blue, magenta and gold:
+  a golden street with palm shadows (`goldstreet`), a phone going silent
+  (`phone`), a striped neon sun over a glowing grid for every chorus
+  (`neonsunset`), glow sticks on the shore, a moonlit dance, and a big neon
+  `rave` scene with the words COCONUT LOUNGE for the drop. It ends on a sunrise.
 
 ---
 
@@ -338,6 +344,7 @@ Fill it in like this:
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
+   | Beach rave, neon sunset, dance (Still in the Coconut Lounge) | `#06021a #24105e #1450ff #00c8ff #ff2fa0 #ffb21e #fff3d0` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -456,6 +463,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    → `bounce`, "bend, don't break"/"strong wind" → `tree` with `"bend": 1`,
    "climb"/"higher"/"every step" → `stairs`, "empire"/"build it big"/"level up"
    /"victory" → `empire` (`rise` is seconds to finish rising).
+   Dance, EDM and beach rave words (these scenes look best with a night palette
+   of electric blue, cyan, magenta and gold, like Still in the Coconut Lounge):
+   "street"/"town"/"palm shadows"/"golden" → `goldstreet`, "phone"/"silent"/
+   "mute"/"offline"/"switch off" → `phone` (set `muteAt` to the seconds from
+   the scene start to the word "silent" or "mute"), "neon"/"sunset"/"sky so
+   loud"/"rhythm" or any chorus of a dance song → `neonsunset`, "glow sticks"/
+   "lights"/"by the shore"/"party on the beach" → `glowsticks`, "moonlight"/
+   "midnight"/"dancing over you" → `moondance`, the drop of a dance song, or a
+   chanted club or song name → `rave` (`text` is the sign; `|` starts a second
+   line, as in `"COCONUT|LOUNGE"`), "hands up"/"crowd" → `hands` with
+   `"count": 5`. In a dance song, keep the chorus on one or two scenes
+   (`neonsunset`, then `rave`) and raise `intensity` and `speed` instead of
+   cutting faster: the drop is where `intensity` 1.7 to 1.8 belongs.
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
