@@ -18,6 +18,9 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/back-to-the-coconut-lounge/`: warm world-travel song, one
   city landmark per line (`skyline`), two cities per line side by side, and
   every chorus ending at home in the `lounge`.
+- `public/songs/coconut-lounge/`: mellow lounge song with a neon sign that
+  opens every chorus, drinks (a sun melting into a cocktail, clinking glasses),
+  and the `lounge` scene for "tide rolls in" and the instrumental breaks.
 - `public/songs/coconova/`: bright, jingle-like song about a drink (coconut,
   glass with a sip, splash, floating ring), a shouted hook spelled out with
   `text`, and a dreamy bridge by the water.
@@ -423,6 +426,7 @@ Fill it in like this:
    | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
    | Sunny, warm, whimsical (It's Not What You Do) | `#1a0d1f #3b2a6b #2a9d8f #e8603c #ff9f43 #ffd166 #fff6e0` |
    | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
+   | Mellow neon haze, cocktail lounge (Coconut Lounge) | `#0b0820 #2e1a5e #39c6a0 #ff4f9a #ff9b45 #ffd45e #fff5e3` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Party anthem, gold, magenta and electric blue (Being Bonus) | `#0b0420 #2c0d66 #1f5bff #ff2fa8 #ffb21c #ffe27a #fff8e8` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
@@ -506,6 +510,15 @@ Go through `lyrics.lrc` line by line and make a scene list:
    "generic"`, or add it (see `docs/NEW-SCENE.md`).
    A song that keeps returning home (like Back to the Coconut Lounge) should
    come back to the same home scene at the end of every chorus.
+   Mellow lounge words: "melting in a glass"/"salt on the rim"/"lime"/
+   "cocktail" → `cocktail` (`"sun": true` sinks a sun into the glass over
+   `sinkTime` seconds; `"umbrella": false` removes the paper umbrella),
+   "flip-flops"/"sandals"/"tapping" → `flipflops`, "no clocks"/"no hurry"/"time
+   stands still" → `clock` (set `fadeAt` to the seconds before it dissolves),
+   "glass clinks"/"cheers"/"raise your glass" → `clink` (`"size": 1.5`),
+   "band"/"live music"/"barefoot band" → `band`, "welcome to (a place)"/a place
+   name/"neon" → `neonsign` with `"lines"` set to the words, one short line
+   each (`["COCONUT", "LOUNGE"]`, or `["YOU"]` for a one-word hook).
    Food, spice and space words: "space"/"stars"/"cosmic"/"magic" → `cosmos`,
    "sprinkle"/"shake"/"dash"/"spice"/"salt"/"dust" or a shaking sound like
    `(shhh!)` → `shaker`, "fries"/"dish"/"bakin'"/"food" → `fries`
@@ -552,7 +565,7 @@ Go through `lyrics.lrc` line by line and make a scene list:
    (`count` 1 to 3), "shed"/"a bloke"/"come on in" → `shed` (`notes` for
    music coming out), "mates"/"crew"/"singing"/"crowd" → `mates` (`count`,
    `"glasses": true` for beers raised, `"wrong": 2` turns the 2nd one around),
-   "raise your glass"/"cheers"/"beers" or the title hook → `clink` (set
+   "raise your glass"/"cheers"/"beers" or the title hook → `pintclink` (set
    `clinkAt` so the glasses meet on the shouted word), "GPS"/"lost"/"no clue
    where we are" → `gps`, "stories"/"yarns"/"fire at night"/"a laugh" →
    `campfire`, "chairs"/"camping"/"billy" → `campchair`, "boots"/"walking"/

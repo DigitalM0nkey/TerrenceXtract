@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 173 scenes
+## The 179 scenes
 
 ### `dust`
 
@@ -1262,6 +1262,54 @@ Options: `shapes` (default ["seed","leaf","butterfly","heart","flame","star"]), 
 
 Example: `{ "at": 12.0, "scene": "reshape", "shapes": ["seed","leaf","butterfly","heart","flame","star"] }`
 
+### `cocktail`
+
+A margarita glass with a salted rim, a lime wedge, a straw and a little paper umbrella, glowing in a soft neon haze. sun:true sets a sun slowly sinking into the glass and melting into a golden drink over sinkTime seconds. Cocktails, "melting in a glass", salt and lime, umbrella drinks, sipping slow.
+
+Options: `sun` (default false), `sinkTime` (default 8), `umbrella` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "cocktail", "sun": false }`
+
+### `flipflops`
+
+A pair of flip-flops seen from above on golden sand, tapping gently one after the other to a mellow groove, with foamy waves washing in at the top. Flip-flops, sandals, sandy feet, beach, "tapping to a groove".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "flipflops", "speed": 1 }`
+
+### `clock`
+
+A round wall clock whose hands slow down and stop, then the whole clock dissolves into drifting glitter and fades away (from fadeAt seconds after the scene starts). "No clocks on the wall", no hurry, time stands still, letting time go.
+
+Options: `fadeAt` (default 2.5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clock", "fadeAt": 2.5 }`
+
+### `clink`
+
+Two glasses with ice and a lime slice gliding together and clinking, a soft sparkle ring spreading from where they touch, then drifting apart and back again every period seconds. Clinking glasses, cheers, "raise your glass", toasts, friends.
+
+Options: `period` (default 4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clink", "period": 4 }`
+
+### `band`
+
+A little barefoot band on the sand under a string of party lights: a guitar player, a drummer on two hand drums and a maraca player, all swaying gently. Bands, live music, "barefoot band", beach party, playing music.
+
+Options: `size` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "band", "size": 1 }`
+
+### `neonsign`
+
+A glowing neon sign with a little neon palm tree: the words of lines (for example ["COCONUT", "LOUNGE"]) in neon tubes inside a rounded frame, humming softly in a pink and mint haze. Signs, names of places, "welcome to ...", neon, nightlife. Keep each line under about 10 letters.
+
+Options: `lines` (default ["COCONUT","LOUNGE"]), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "neonsign", "lines": ["COCONUT","LOUNGE"] }`
+
 ### `outback`
 
 A wide outback landscape: red soil plains with spinifex tufts, flat-topped mesas on the horizon and a big sky. sky: "dawn" (the sun rises slowly; sunrise, new days, "set off early"), "sun" (a low golden sun), "noon" (sun high overhead) or "stars" (a starry night with the Milky Way). Red soil, open road, wide open spaces, "nowhere", calm endings.
@@ -1334,13 +1382,13 @@ Options: `count` (default 4), `glasses` (default false), `size` (default 1), `no
 
 Example: `{ "at": 12.0, "scene": "mates", "count": 4 }`
 
-### `clink`
+### `pintclink`
 
 Frothy pint glasses swinging in from the sides and clinking together in the middle (clinkAt seconds in), foam splashing up, bubbles rising, under warm pub fairy lights. count 2 or 3. Raise your glass, cheers, beers, "still cold", toasts, celebrations.
 
 Options: `size` (default 1), `clinkAt` (default 1.2), `count` (default 3)
 
-Example: `{ "at": 12.0, "scene": "clink", "size": 1 }`
+Example: `{ "at": 12.0, "scene": "pintclink", "size": 1 }`
 
 ### `gps`
 
