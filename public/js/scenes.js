@@ -2312,11 +2312,12 @@ export const SCENES = {
   },
 
   tree: {
-    describe: 'A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. Trees, strength, roots, swaying, nature, calm.',
-    params: { size: 1, wind: 1 },
+    describe: 'A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. bend (0..1) adds a strong wind that bends the whole tree far over and lets it spring back, again and again, without breaking. Trees, strength, roots, swaying, nature, calm, "bend, don\'t break".',
+    params: { size: 1, wind: 1, bend: 0 },
     fill(o, n, { t, lt, A, r, p }) {
       const [r0, r1, r2, r3, r4] = r;
-      const S = p.size * 1.2, sway = 0.035 * p.wind * sin(lt * 0.9) + 0.012 * p.wind * sin(lt * 2.1);
+      const S = p.size * 1.2, sway = 0.035 * p.wind * sin(lt * 0.9) + 0.012 * p.wind * sin(lt * 2.1)
+        + (p.bend ? p.bend * (0.2 + 0.14 * sin(lt * 1.1 - PI / 2)) : 0);
       const crown = [[0, 0.32, 0.36], [-0.3, 0.2, 0.26], [0.3, 0.22, 0.27], [-0.15, 0.5, 0.24], [0.17, 0.5, 0.24]];
       for (let i = 0; i < n; i++) {
         const v = r0[i];
@@ -2342,7 +2343,7 @@ export const SCENES = {
           c = 0.3 + 0.22 * rho * r4[i] + (r4[i] > 0.93 ? 0.5 : 0);
           b = 0.25 + 0.6 * pow(rho, 2.5) + (r4[i] > 0.93 ? 0.4 : 0);
         } else { // leaves blowing past
-          const f = fract(r1[i] + lt * 0.08 * p.wind);
+          const f = fract(r1[i] + lt * 0.08 * (p.wind + 3 * p.bend));
           x = -A - 0.1 + f * (2 * A + 0.2); y = (r2[i] - 0.3) * 1.2 + 0.08 * sin(f * 12 + r3[i] * 6);
           c = 0.33 + 0.4 * r3[i]; b = 0.5 * sin(PI * f);
         }
@@ -4137,4 +4138,441 @@ export const SCENES = {
       }
     },
   },
+
+  // ---------- resilience scenes (Adapt and Move On) ----------
+
+  puzzle: {
+    describe: 'A jigsaw puzzle made of glowing pieces. mode "build" (default) flies scattered pieces into place one by one; "spill" breaks a finished puzzle apart into drifting pieces; "both" spills it, then rebuilds it rebuildAt seconds in. Puzzles, pieces, a mess, plans, fixing things, "reset", rebuilding.',
+    params: { mode: 'build', build: 3, rebuildAt: 3, cols: 4, rows: 3, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nb = floor(n * 0.1);
+      sparkles(o, 0, nb, r, { t, A });
+      soften(o, 0, nb, 0.5);
+      const C = max(2, floor(p.cols)), R = max(2, floor(p.rows)), S = p.size;
+      const W = 1.5 * S, H = 1.05 * S, pw = W / C, ph = H / R, kr = min(pw, ph) * 0.15;
+      const parts = [];
+      for (let k = 0; k < C * R; k++) {
+        const cx = (k % C), cy = floor(k / C);
+        const hx = -W / 2 + (cx + 0.5) * pw, hy = -H / 2 + (cy + 0.5) * ph;
+        const st = hash(k * 7 + 1) * 0.9;
+        let e;
+        if (p.mode === 'spill') e = 1 - smooth(0.2, 1.6, lt - st * 0.4);
+        else if (p.mode === 'both') e = lt < p.rebuildAt ? 1 - smooth(0.2, 1.6, lt - st * 0.4) : smooth(0, p.build, lt - p.rebuildAt - st);
+        else e = smooth(0, p.build, lt - st);
+        const sx = (hash(k * 3 + 1) * 2 - 1) * min(A, 1.6) * 0.8 + 0.05 * sin(lt * 0.6 + k);
+        const sy = (hash(k * 3 + 2) * 2 - 1) * 0.7 + 0.05 * cos(lt * 0.5 + k * 1.3);
+        const sr = (hash(k * 3 + 3) - 0.5) * 3 + 0.2 * sin(lt * 0.4 + k);
+        const x = sx + (hx - sx) * e, y = sy + (hy - sy) * e, rot = sr * (1 - e);
+        const c = 0.5 + 0.35 * hash(k * 5 + 4), b = 0.75 + 0.35 * e;
+        const piece = [{ k: 'rect', x: 0, y: 0, w: pw * 0.94, h: ph * 0.94, c, b, fill: 0.55, wt: 1 }];
+        if (cx < C - 1) piece.push({ k: 'circ', x: pw * 0.47 + kr * 0.7, y: 0, rx: kr, c, b, fill: 0.5, wt: 0.18 });
+        if (cy < R - 1) piece.push({ k: 'circ', x: 0, y: ph * 0.47 + kr * 0.7, rx: kr, c, b, fill: 0.5, wt: 0.18 });
+        parts.push(...place(piece, { x, y, rot }));
+      }
+      drawParts(o, n - nb, r, parts, nb);
+    },
+  },
+
+  map: {
+    describe: 'A folded paper map seen from above, with roads, a lake and a gold X. A dotted trail walks across it in walk seconds, takes a wrong turn at a crossroads and wanders right off the edge of the map (wrong:false heads to the X instead). Maps, wrong turns, detours, journeys, "off the map", "different road".',
+    params: { walk: 4.5, wrong: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, rot = -0.06 + 0.02 * sin(lt * 0.3);
+      const g = { x: -0.1 * S, y: 0.02, s: S, rot };
+      const parts = [
+        { k: 'rect', x: 0, y: 0, w: 1.5, h: 1.0, c: 0.2, b: 0.55, fill: 0.55, wt: 4 },
+      ];
+      for (const fx of [-0.375, 0, 0.375]) parts.push({ k: 'line', x1: fx, y1: -0.5, x2: fx, y2: 0.5, w: 0.006, c: 0.3, b: 0.4, wt: 0.25 });
+      parts.push({ k: 'line', x1: -0.75, y1: 0, x2: 0.75, y2: 0, w: 0.006, c: 0.3, b: 0.4, wt: 0.3 });
+      const road = [[-0.75, -0.3], [-0.4, -0.22], [-0.1, -0.3], [0.15, -0.08], [0.3, 0.2], [0.75, 0.3]];
+      for (let j = 0; j < road.length - 1; j++) parts.push({ k: 'line', x1: road[j][0], y1: road[j][1], x2: road[j + 1][0], y2: road[j + 1][1], w: 0.03, c: 0.33, b: 0.6, wt: 0.35 });
+      parts.push({ k: 'line', x1: 0.15, y1: -0.08, x2: 0.75, y2: -0.38, w: 0.03, c: 0.33, b: 0.6, wt: 0.4 });
+      parts.push({ k: 'circ', x: -0.45, y: 0.22, rx: 0.17, ry: 0.1, c: 0.5, b: 0.6, fill: 0.7, wt: 0.6 });
+      for (let j = 0; j < 5; j++) { const tx = -0.05 + j * 0.08, ty = 0.28 + 0.05 * (j % 2); parts.push({ k: 'tri', x1: tx - 0.035, y1: ty - 0.04, x2: tx + 0.035, y2: ty - 0.04, x3: tx, y3: ty + 0.05, c: 0.5, b: 0.7, wt: 0.08 }); }
+      parts.push({ k: 'line', x1: 0.42, y1: 0.24, x2: 0.54, y2: 0.36, w: 0.025, c: 0.83, b: 1.1, wt: 0.2 });
+      parts.push({ k: 'line', x1: 0.42, y1: 0.36, x2: 0.54, y2: 0.24, w: 0.025, c: 0.83, b: 1.1, wt: 0.2 });
+      const nMap = floor(n * 0.6);
+      drawParts(o, nMap, r, place(parts, g));
+      // the trail: dashes appear one after another along a path, then a glowing walker at its head
+      const path = p.wrong
+        ? [[-0.62, -0.36], [-0.4, -0.18], [-0.12, -0.24], [0.15, -0.06], [0.42, -0.16], [0.7, -0.36], [1.0, -0.5], [1.5, -0.62]]
+        : [[-0.62, -0.36], [-0.4, -0.18], [-0.12, -0.24], [0.15, -0.06], [0.3, 0.12], [0.48, 0.3]];
+      const L = [0];
+      for (let j = 1; j < path.length; j++) L.push(L[j - 1] + Math.hypot(path[j][0] - path[j - 1][0], path[j][1] - path[j - 1][1]));
+      const tot = L[L.length - 1];
+      const at = (d) => {
+        let j = 1; while (j < path.length - 1 && L[j] < d) j++;
+        const u = clamp01((d - L[j - 1]) / (L[j] - L[j - 1] || 1));
+        return [path[j - 1][0] + (path[j][0] - path[j - 1][0]) * u, path[j - 1][1] + (path[j][1] - path[j - 1][1]) * u];
+      };
+      const prog = smooth(0, p.walk, lt) * tot;
+      const cr = cos(rot), sr = sin(rot);
+      const tw = (x, y) => [g.x + (x * cr - y * sr) * S, g.y + (x * sr + y * cr) * S];
+      const head = at(prog);
+      const ND = 34;
+      for (let i = nMap; i < n; i++) {
+        let x, y, c, b, s = 0.6 + 0.7 * r4[i];
+        if (r0[i] < 0.8) {
+          const j = floor(r1[i] * ND), d = (j + r2[i] * 0.5) / ND * tot;
+          [x, y] = at(min(d, prog));
+          x += (r3[i] - 0.5) * 0.018; y += (r4[i] - 0.5) * 0.018;
+          c = 0.67 + 0.15 * (d / tot); b = d <= prog ? 1.0 : 0;
+        } else {
+          const th = r1[i] * TAU, rho = sqrt(r2[i]) * 0.045 * (1 + 0.15 * sin(t * 2));
+          x = head[0] + rho * cos(th); y = head[1] + rho * sin(th); c = 0.83; b = 0.6 + 0.6 * (1 - rho / 0.05);
+        }
+        [x, y] = tw(x, y);
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  door: {
+    describe: 'A plain door in a grey wall slams shut slamAt seconds in (with a little shudder), then window:true builds a bright window beside it from buildAt seconds, its frame drawing itself in and warm light pouring through onto the floor. "A door slammed in my face", closed doors, new openings, "built a window".',
+    params: { slamAt: 0.6, window: true, buildAt: 2.2, build: 2, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, G = -0.55;
+      const close = smooth(p.slamAt - 0.45, p.slamAt, lt);
+      const after = lt - p.slamAt;
+      const shud = after > 0 ? 0.012 * sin(after * 28) * Math.exp(-after * 5) : 0;
+      const ang = (1 - close) * 1.25;
+      const dx = -0.42, DW = 0.4, DH = 0.92;
+      const vis = max(0.06, cos(ang));
+      const parts = [
+        { k: 'line', x1: -A * 1.1, y1: G, x2: A * 1.1, y2: G, w: 0.012, c: 0.33, b: 0.6, wt: 0.6 },
+        { k: 'rect', x: dx, y: G + DH / 2 + 0.03, w: DW + 0.08, h: DH + 0.06, c: 0.2, b: 0.5, fill: 0.1, wt: 0.7 }, // frame
+        { k: 'rect', x: dx - DW / 2 + (DW * vis) / 2 + shud, y: G + DH / 2 + sin(ang) * 0.03, w: DW * vis, h: DH + sin(ang) * 0.06, c: 0.27, b: 0.85, fill: 0.5, wt: 1.6 }, // door panel
+        { k: 'circ', x: dx - DW / 2 + DW * vis * 0.86 + shud, y: G + DH * 0.48, rx: 0.022, c: 0.83, b: 1.1, fill: 0.5, wt: 0.06 },
+        { k: 'rect', x: dx - DW / 2 + DW * vis * 0.5 + shud, y: G + DH * 0.72, w: DW * vis * 0.6, h: DH * 0.25, c: 0.2, b: 0.5, fill: 0, wt: 0.25 },
+        { k: 'rect', x: dx - DW / 2 + DW * vis * 0.5 + shud, y: G + DH * 0.28, w: DW * vis * 0.6, h: DH * 0.3, c: 0.2, b: 0.5, fill: 0, wt: 0.25 },
+      ];
+      const slamFade = after > 0 ? Math.exp(-after * 1.5) * smooth(0, 0.1, after) : 0;
+      for (let j = 0; j < 3; j++) { // slam lines
+        const R0 = 0.1 + j * 0.06 + after * 0.15;
+        parts.push({ k: 'arc', x: dx + DW / 2 + 0.02, y: G + DH * 0.55, rx: R0, ry: R0 * 1.6, a0: -0.7, a1: 0.7, w: 0.01, c: 0.5, b: 1.2 * slamFade, wt: 0.12 });
+      }
+      if (p.window) {
+        const wx = 0.38, wy = 0.02, WW = 0.56, WH = 0.5;
+        const pr = (k) => smooth(p.buildAt + k * p.build * 0.15, p.buildAt + k * p.build * 0.15 + p.build * 0.4, lt);
+        const glow = smooth(p.buildAt + p.build * 0.6, p.buildAt + p.build * 1.2, lt);
+        const ln = (k, x1, y1, x2, y2, w, wt) => { const e = pr(k); parts.push({ k: 'line', x1, y1, x2: x1 + (x2 - x1) * e, y2: y1 + (y2 - y1) * e, w, c: 0.83, b: e > 0.01 ? 1.1 : 0, wt }); };
+        const L = wx - WW / 2, R = wx + WW / 2, B = wy - WH / 2, T = wy + WH / 2;
+        ln(0, L, B, R, B, 0.035, 0.5); ln(1, R, B, R, T, 0.035, 0.45); ln(2, R, T, L, T, 0.035, 0.5); ln(3, L, T, L, B, 0.035, 0.45);
+        ln(4, wx, B, wx, T, 0.022, 0.3); ln(5, L, wy, R, wy, 0.022, 0.3);
+        ln(4, L - 0.05, B - 0.03, R + 0.05, B - 0.03, 0.03, 0.4); // sill
+        parts.push({ k: 'rect', x: wx, y: wy, w: WW * 0.92, h: WH * 0.9, c: 0.5, b: 0.5 * glow, fill: 1, wt: 1.2 }); // sky through the glass
+        parts.push({ k: 'circ', x: wx + 0.13, y: wy + 0.1, rx: 0.07, c: 0.85, b: 1.1 * glow, fill: 0.7, wt: 0.3 }); // sun
+        parts.push({ k: 'tri', x1: L, y1: B, x2: R, y2: B, x3: R + 0.35, y3: G - 0.02, c: 0.8, b: 0.35 * glow, fill: 1, wt: 0.6 }); // light on the floor
+        parts.push({ k: 'tri', x1: L, y1: B, x2: R + 0.35, y2: G - 0.02, x3: L + 0.1, y3: G - 0.02, c: 0.8, b: 0.35 * glow, fill: 1, wt: 0.6 });
+      }
+      drawParts(o, n, r, place(parts, { s: S, y: (1 - S) * G }));
+    },
+  },
+
+  blueprint: {
+    describe: 'A blueprint: a faint grid on which crisp white lines draw themselves one stroke at a time (every seconds per stroke) into the plan of a house with windows, a door, measurements and a compass, a glowing pen tip leading the way. Plans, design, redesign, "a new blueprint line", building something new.',
+    params: { every: 0.18, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, segs = [];
+      let k = 0;
+      const add = (x1, y1, x2, y2) => segs.push([x1, y1, x2, y2, k++]);
+      const box = (x, y, w, h) => { add(x, y, x + w, y); add(x + w, y, x + w, y + h); add(x + w, y + h, x, y + h); add(x, y + h, x, y); };
+      add(-0.75, -0.5, 0.75, -0.5); // ground
+      add(-0.5, -0.5, -0.5, 0.1); add(0.5, -0.5, 0.5, 0.1); // walls
+      add(-0.6, 0.1, 0, 0.55); add(0, 0.55, 0.6, 0.1); add(-0.6, 0.1, 0.6, 0.1); // roof
+      box(-0.1, -0.5, 0.2, 0.36); // door
+      box(-0.4, -0.25, 0.2, 0.2); add(-0.3, -0.25, -0.3, -0.05); // window 1
+      box(0.2, -0.25, 0.2, 0.2); add(0.3, -0.25, 0.3, -0.05); // window 2
+      add(0.25, 0.3, 0.25, 0.48); add(0.25, 0.48, 0.35, 0.48); add(0.35, 0.48, 0.35, 0.2); // chimney
+      add(-0.5, -0.62, 0.5, -0.62); add(-0.5, -0.66, -0.5, -0.58); add(0.5, -0.66, 0.5, -0.58); // measurement
+      add(0.68, -0.5, 0.68, 0.55); add(0.64, -0.5, 0.72, -0.5); add(0.64, 0.55, 0.72, 0.55);
+      const cmp = k; // compass circle, drawn as one stroke of 16 pieces
+      for (let j = 0; j < 16; j++) { const a0 = j * TAU / 16, a1 = (j + 1) * TAU / 16; segs.push([-0.72 + 0.1 * cos(a0), 0.5 + 0.1 * sin(a0), -0.72 + 0.1 * cos(a1), 0.5 + 0.1 * sin(a1), cmp + j / 16]); }
+      k = cmp + 1;
+      add(-0.72, 0.38, -0.72, 0.66); add(-0.72, 0.66, -0.75, 0.6);
+      const NS = segs.length, dur = p.every * 1.6;
+      const pr = (s) => clamp01((lt - s[4] * p.every) / dur);
+      let pen = segs[0], pk = -1;
+      for (const s of segs) if (lt >= s[4] * p.every && s[4] > pk) { pen = s; pk = s[4]; }
+      const pe = pr(pen), penX = pen[0] + (pen[2] - pen[0]) * pe, penY = pen[1] + (pen[3] - pen[1]) * pe;
+      const done = lt > (k + 1) * p.every + dur;
+      const ng = floor(n * 0.3), np = floor(n * 0.05);
+      for (let i = 0; i < n; i++) {
+        let x, y, c, b, s = 0.55 + 0.6 * r4[i];
+        if (i < ng) { // grid
+          const G = 0.125, horiz = r0[i] < 0.5;
+          const line = floor(r1[i] * 24) - 12, u = (r2[i] * 2 - 1) * 1.8;
+          x = horiz ? u : line * G; y = horiz ? line * G * 0.999 : u * 0.6;
+          c = 0.33; b = 0.12 + 0.08 * (line % 4 === 0 ? 1 : 0); s *= 0.8;
+          x /= S; y /= S;
+        } else if (i < ng + np) { // pen tip
+          const th = r1[i] * TAU, rho = sqrt(r2[i]) * 0.03;
+          x = penX + rho * cos(th); y = penY + rho * sin(th); c = 0.83; b = done ? 0 : 1.2 - rho * 20;
+        } else {
+          const sg = segs[floor(r1[i] * NS)], e = pr(sg), u = r2[i] * e;
+          const dx = sg[2] - sg[0], dy = sg[3] - sg[1], Ls = Math.hypot(dx, dy) || 1, w = (r3[i] - 0.5) * 0.012;
+          x = sg[0] + dx * u - dy / Ls * w; y = sg[1] + dy * u + dx / Ls * w;
+          c = 1; b = e > 0 ? 0.85 + 0.25 * r0[i] : 0;
+        }
+        o.x[i] = x * S; o.y[i] = y * S; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  storm: {
+    describe: 'A storm: dark rolling clouds, slanting rain and rippling puddles, and in the middle a glowing figure dancing happily in the rain. sun (0..1) lets golden light break through the clouds over the first few seconds. Storms, rain, "dancing in the rain", chaos, keeping your light.',
+    params: { sun: 0, rain: 1, speed: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const G = -0.58;
+      const ph = lt * 3 * p.speed;
+      const fig = riserParts({
+        arms: [[2.3 + 0.45 * sin(ph), 0.5 * sin(ph + 1)], [2.3 + 0.45 * sin(ph + PI), 0.5 * sin(ph + 2)]],
+        legs: [[0.15 + 0.35 * max(0, sin(ph)), 0.5 * max(0, sin(ph))], [0.15 + 0.35 * max(0, -sin(ph)), 0.5 * max(0, -sin(ph))]],
+        lean: 0.12 * sin(ph * 0.5), c: 0.74, b: 0.8,
+      });
+      const nf = floor(n * 0.24);
+      drawParts(o, nf, r, place(fig, { x: 0.25 * sin(lt * 0.35), y: G + 0.03 * abs(sin(ph)), s: 0.85 }));
+      const sunE = p.sun * smooth(0, 3, lt);
+      for (let i = nf; i < n; i++) {
+        let x, y, c, b, s = 0.55 + 0.6 * r4[i];
+        const v = r0[i];
+        if (v < 0.42) { // clouds
+          const k = floor(r1[i] * 9), cx = ((hash(k) * 2 - 1) * 1.1 + lt * 0.03 * (0.5 + hash(k + 1))) , wrap = cx - 2.4 * floor((cx + 1.2) / 2.4);
+          const th = r2[i] * TAU, rho = sqrt(r3[i]);
+          x = wrap * A + 0.42 * rho * cos(th) * (0.8 + 0.4 * hash(k + 2)); y = 0.7 + 0.1 * hash(k + 3) + 0.17 * rho * sin(th) + 0.015 * sin(t * 0.5 + k); s *= 1.5;
+          c = 0.22 + 0.15 * (1 - rho) + 0.45 * sunE * smooth(0.3, 1, sin(th)); b = 0.3 + 0.45 * (1 - rho) * r4[i] + (rho > 0.92 ? 0.25 : 0) + 0.4 * sunE * (sin(th) > 0.5 ? 1 : 0);
+        } else if (v < 0.42 + 0.32 * p.rain) { // rain
+          const f = fract(r3[i] + lt * (0.9 + 0.4 * r2[i]) * p.speed);
+          y = 0.75 - f * 1.4; x = (r1[i] * 2 - 1) * A * 1.1 + (1 - f) * 0.18 + r4[i] * 0.012;
+          c = 0.45 + 0.2 * r2[i]; b = 0.5 + 0.5 * r2[i] * intensity; s *= 1.1; x += r3[i] * 0.03; y += r4[i] * 0.06;
+          if (y < G) { b = 0; }
+        } else if (v < 0.86) { // ground and puddle ripples
+          if (r1[i] < 0.5) { x = (r2[i] * 2 - 1) * A * 1.1; y = G - pow(r3[i], 2) * 0.35; c = 0.2; b = 0.12 + 0.25 * (1 - r3[i]) * (r3[i] < 0.03 ? 3 : 1); }
+          else { const k = floor(r2[i] * 12), f = fract(lt * 0.7 + hash(k + 20)), px = (hash(k + 30) * 2 - 1) * A * 0.9, th = r3[i] * TAU, R = 0.02 + 0.13 * f;
+            x = px + R * cos(th); y = G - 0.06 - 0.1 * hash(k + 40) + R * 0.25 * sin(th); c = 0.5; b = 0.5 * (1 - f); }
+        } else { // sun breaking through, upper right
+          const k = floor(r1[i] * 10), a = -PI / 2 - 0.9 + k * 0.18 + 0.03 * sin(lt * 0.4 + k), u = r2[i];
+          const sx = 0.55 * min(A, 1.6), sy = 0.9;
+          x = sx + cos(a) * u * 1.6 + (r3[i] - 0.5) * 0.02 * u; y = sy + sin(a) * u * 1.6;
+          c = 0.83; b = sunE * 0.8 * (1 - u) * (k % 2 ? 0.6 : 1);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  surf: {
+    describe: 'A big curling wave rolling in, its lip spilling foam and spray, with a surfer riding along its face on a board, arms out for balance. Waves, surfing, "learn how to ride", riding the tide, going with the flow.',
+    params: { speed: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const X0 = 0.5, base = -0.62, top = 0.3, left = -A * 1.1;
+      const surf = (x) => x <= X0 ? base + (top - base) * pow(clamp01((x - left) / (X0 - left)), 2.2) : max(base, top - (x - X0) * (x - X0) * 3);
+      const sx = -0.15 + 0.17 * sin(lt * 0.45 * p.speed), sy = surf(sx);
+      const slope = (surf(sx + 0.02) - surf(sx - 0.02)) / 0.04;
+      const ph = lt * 1.6;
+      const fig = riserParts({ arms: [[1.5 + 0.25 * sin(ph), 0.2], [1.6 + 0.25 * sin(ph + 1), -0.2]], legs: [[0.4, 0.6], [0.4, 0.6]], lean: -0.15 + 0.05 * sin(ph), c: 0.74, b: 0.8 });
+      fig.push({ k: 'circ', x: 0, y: -0.02, rx: 0.32, ry: 0.035, c: 0.67, b: 1, fill: 0.6, wt: 0.5 }); // board
+      const nf = floor(n * 0.16);
+      drawParts(o, nf, r, place(fig, { x: sx, y: sy + 0.01, s: 0.5 * p.size, rot: Math.atan(slope) * 0.7 }));
+      const cx = X0 - 0.26, cy = top - 0.03;
+      for (let i = nf; i < n; i++) {
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        const v = r0[i];
+        if (v < 0.5) { // the water body, brightest near the surface
+          x = left + r1[i] * (A * 1.1 - left);
+          const d = pow(r2[i], 1.6), sy0 = surf(x);
+          y = sy0 - d * (sy0 + 1.05);
+          const streak = 0.5 + 0.5 * sin(x * 8 - t * 1.4 * p.speed + d * 25 + 3 * sin(d * 6 + x));
+          c = 0.42 + 0.12 * (1 - d) + 0.1 * streak; b = (0.14 + 0.45 * pow(1 - d, 4) + 0.18 * streak * (1 - d)) * (0.85 + 0.15 * intensity);
+        } else if (v < 0.62) { // foam line along the face
+          x = left + r1[i] * (X0 + 0.12 - left); y = surf(x) + (r2[i] - 0.5) * 0.02 + 0.006 * sin(x * 30 - t * 3);
+          c = 0.95; b = 0.45 + 0.4 * r3[i];
+        } else if (v < 0.8) { // the curling lip
+          const u = r1[i], a = 0.1 + u * 3.8, R = 0.28 * (1 - u * 0.55), th = (r2[i] - 0.5) * 0.07 * (1 - u * 0.5);
+          x = cx + (R + th) * cos(a) * 1.1; y = cy + (R + th) * sin(a);
+          c = 0.5 + 0.45 * (1 - u); b = 0.4 + 0.6 * (1 - u) + (r3[i] > 0.85 ? 0.3 : 0);
+        } else if (v < 0.88) { // spray off the lip
+          const f = fract(r1[i] + lt * 0.6 * p.speed), a = 0.5 + 1.8 * r2[i];
+          x = X0 + cos(a) * f * 0.45 - f * 0.15; y = top + 0.12 + sin(a) * f * 0.4 - f * f * 0.45;
+          c = 0.95; b = 0.75 * (1 - f); s *= 0.8;
+        } else { // sky sparkle
+          x = (r1[i] * 2 - 1) * A * 1.05; y = 0.45 + r2[i] * 0.6;
+          c = r3[i] < 0.5 ? 0.83 : 1; b = 0.05 + 0.3 * pow(0.5 + 0.5 * sin(t * (0.6 + r3[i]) + r4[i] * 50), 3);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  bounce: {
+    describe: 'A figure tumbles down from the top, lands on a springy line, bounces back up in big slow arcs, then stands tall with arms raised while gold sparks rise. speed scales how fast it all happens (the whole fall-and-bounce takes about 3.5 s at speed 1). Falling, "bounce back", getting up again, resilience.',
+    params: { speed: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const L = lt * p.speed, G = -0.45, FALL = 0.7;
+      const hs = [0.75, 0.32, 0.1];
+      let y, rot = 0, up = 0, contact = -1, cT = FALL;
+      if (L < FALL) { const u = L / FALL; y = 1.15 - u * u * (1.15 - G); rot = 2.4 * (1 - u); }
+      else {
+        y = G; let t0 = FALL, done = true;
+        for (const h of hs) {
+          const d = 1.5 * sqrt(h);
+          if (L < t0 + d) { const u = (L - t0) / d; y = G + h * 4 * u * (1 - u); up = 1 - u; contact = t0; done = false; break; }
+          t0 += d;
+        }
+        cT = done ? t0 : contact;
+        if (done) up = 0;
+      }
+      const sinceHit = L - (contact > 0 ? contact : cT);
+      const dip = 0.09 * Math.exp(-pow(max(0, sinceHit) * 7, 2)) * (L >= FALL ? 1 : 0);
+      const standing = L > FALL + hs.reduce((a, h) => a + 1.5 * sqrt(h), 0);
+      const ph = lt * 1.4;
+      const raise = L < FALL ? 2.6 + 0.4 * sin(L * 14) : standing ? 2.5 + 0.12 * sin(ph) : 2.2 + 0.5 * up;
+      const fig = riserParts({ arms: [[raise, 0.2], [raise + (L < FALL ? 0.6 * sin(L * 11) : 0), -0.2]], legs: [[0.25, 0.1 + 0.6 * dip / 0.09], [0.25, 0.1 + 0.6 * dip / 0.09]], c: 0.74, b: 0.8 });
+      const nf = floor(n * 0.3);
+      drawParts(o, nf, r, place(fig, { x: 0, y: y - dip, s: 0.6 * p.size, rot }));
+      const parts = [
+        { k: 'line', x1: -A * 1.1, y1: G, x2: -0.18, y2: G, w: 0.02, c: 0.5, b: 0.9, wt: 1 },
+        { k: 'line', x1: -0.18, y1: G, x2: 0, y2: G - dip, w: 0.02, c: 0.6, b: 1, wt: 0.3 },
+        { k: 'line', x1: 0, y1: G - dip, x2: 0.18, y2: G, w: 0.02, c: 0.6, b: 1, wt: 0.3 },
+        { k: 'line', x1: 0.18, y1: G, x2: A * 1.1, y2: G, w: 0.02, c: 0.5, b: 0.9, wt: 1 },
+      ];
+      for (let j = 0; j < 3; j++) { // speed lines while falling
+        const fb = L < FALL ? 0.8 : 0;
+        parts.push({ k: 'line', x1: -0.12 + j * 0.12, y1: y + 0.65, x2: -0.12 + j * 0.12, y2: y + 0.95, w: 0.008, c: 0.5, b: fb, wt: 0.15 });
+      }
+      const ring = clamp01(sinceHit / 0.8);
+      parts.push({ k: 'arc', x: 0, y: G, rx: 0.1 + 0.5 * ring, ry: 0.03 + 0.1 * ring, a0: 0, a1: TAU, w: 0.012, c: 0.83, b: L >= FALL ? 0.9 * (1 - ring) : 0, wt: 0.6 });
+      const ng = floor(n * 0.14);
+      drawParts(o, ng, r, parts, nf);
+      const [r0, r1, r2, r3, r4] = r;
+      const glow = standing ? 1 : 0.35;
+      for (let i = nf + ng; i < n; i++) { // gold sparks rising
+        const f = fract(r1[i] + lt * (0.08 + 0.08 * r2[i]));
+        o.x[i] = (r3[i] * 2 - 1) * A * 1.05 + 0.04 * sin(lt + r0[i] * 30); o.y[i] = G - 0.4 + f * 1.9;
+        o.c[i] = 0.67 + 0.33 * r2[i]; o.b[i] = (0.05 + 0.3 * pow(0.5 + 0.5 * sin(t * (0.7 + r4[i]) + r0[i] * 40), 2)) * sin(PI * f) * glow; o.s[i] = 0.5 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  stairs: {
+    describe: 'An endless glowing staircase climbing up to the right, steps turning from teal to gold as they rise, with a figure steadily climbing one step every `every` seconds toward a warm sun. Climbing, "aim higher", "climb higher", progress, every step, levelling up.',
+    params: { every: 0.6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, sw = 0.24 * S, sh = 0.15 * S;
+      const s = lt / p.every, f = fract(s);
+      const X0 = -0.15, Y0 = -0.25;
+      const parts = [];
+      for (let j = -9; j <= 9; j++) {
+        const x = X0 + (j - f) * sw - sw * 0.5, y = Y0 + (j - f) * sh;
+        const edge = clamp01(1.3 - abs(x) / A);
+        const c = 0.45 + 0.4 * clamp01((j + 9) / 18);
+        parts.push({ k: 'line', x1: x, y1: y, x2: x + sw, y2: y, w: 0.02, c, b: 1.05 * edge, wt: 0.5 }); // tread
+        parts.push({ k: 'line', x1: x + sw, y1: y, x2: x + sw, y2: y + sh, w: 0.018, c, b: 0.8 * edge, wt: 0.3 }); // riser
+        parts.push({ k: 'rect', x: x + sw / 2, y: y - 0.12, w: sw, h: 0.24, c: c - 0.25, b: 0.25 * edge, fill: 1, wt: 0.25 }); // body under the step
+      }
+      const nst = floor(n * 0.55);
+      drawParts(o, nst, r, parts);
+      const hop = 0.06 * sin(PI * f), ph = s * PI;
+      const fig = riserParts({
+        arms: [[0.5 + 0.4 * sin(ph), 0.4], [0.5 - 0.4 * sin(ph), 0.4]],
+        legs: [[0.15 + 0.5 * max(0, sin(ph)), 0.7 * max(0, sin(ph))], [0.15 + 0.5 * max(0, -sin(ph)), 0.7 * max(0, -sin(ph))]],
+        lean: 0.12, c: 0.74, b: 0.8,
+      });
+      const nf = floor(n * 0.25);
+      drawParts(o, nf, r, place(fig, { x: X0, y: Y0 + hop + 0.01, s: 0.55 * S }), nst);
+      sunrise(o, nst + nf, n - nst - nf, r, { lt: lt, A, x: 0.7 * min(A, 1.6), rise: 1.25 });
+    },
+  },
+
+  empire: {
+    describe: 'An empire rising: a city of towers grows up out of the ground one building after another over rise seconds, windows lighting up gold as they climb, the tallest one in the middle topped with a spire and a crown, with warm rays fanning out behind. "Build an empire", building something big, success, victory, finales.',
+    params: { rise: 5, size: 1, crown: true },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, G = -0.62;
+      const NB = 11, Bs = [];
+      let tw = 0;
+      for (let k = 0; k < NB; k++) {
+        const u = (k + 0.5) / NB - 0.5, mid = 1 - abs(u) * 1.7;
+        const w = (0.13 + 0.06 * hash(k + 7)) * S, h = (0.3 + 0.6 * mid * mid + 0.12 * hash(k + 3)) * S * (k === 5 ? 1.12 : 1);
+        const order = abs(k - 5) / 5, st = p.rise * 0.55 * (1 - order * 0.15) * hash(k + 13) * 0.6 + p.rise * 0.35 * order;
+        const g = smooth(st, st + p.rise * 0.45, lt);
+        Bs.push({ x: u * min(A * 1.9, 2.6) * S, w, h, g, wt: w + h * 0.4 });
+        tw += w + h * 0.4;
+      }
+      const cum = []; let acc = 0; for (const B of Bs) { acc += B.wt / tw; cum.push(acc); }
+      const top = Bs[5], crownE = p.crown ? smooth(0.85, 1, top.g) : 0;
+      const nRays = floor(n * 0.16), nCrown = p.crown ? floor(n * 0.06) : 0, nB = n - nRays - nCrown;
+      for (let i = 0; i < nB; i++) {
+        let k = 0; while (k < NB - 1 && cum[k] < r0[i]) k++;
+        const B = Bs[k], H = B.h * B.g;
+        let x, y, c, b, s = 0.55 + 0.6 * r4[i];
+        const part = r1[i];
+        if (part < 0.42) { // outline
+          const per = 2 * H + B.w, d = r2[i] * per;
+          if (d < H) { x = B.x - B.w / 2; y = G + d; } else if (d < H + B.w) { x = B.x - B.w / 2 + (d - H); y = G + H; } else { x = B.x + B.w / 2; y = G + (d - H - B.w); }
+          x += (r3[i] - 0.5) * 0.008; c = 0.4 + 0.2 * (k % 3) / 2; b = B.g > 0.01 ? 0.9 : 0;
+        } else if (part < 0.75) { // windows
+          const cols = 3, rows = max(2, floor(B.h / 0.07));
+          const ci = floor(r2[i] * cols), ri = floor(r3[i] * rows);
+          const wy = (ri + 0.5) / rows;
+          x = B.x - B.w / 2 + (ci + 0.5) / cols * B.w + (r4[i] - 0.5) * 0.02; y = G + wy * H;
+          const lit = hash(k * 31 + ri * 7 + ci) < 0.75 ? smooth(wy, wy + 0.25, B.g) : 0.1;
+          c = 0.83; b = 0.2 + 0.9 * lit;
+        } else { // body
+          x = B.x + (r2[i] - 0.5) * B.w; y = G + r3[i] * H; c = 0.2 + 0.1 * (k % 2); b = 0.2;
+        }
+        if (k === 5 && part > 0.94) { x = B.x + (r3[i] - 0.5) * 0.012; y = G + H + r2[i] * 0.14 * S * B.g; c = 0.9; b = B.g > 0.5 ? 1 : 0; } // spire
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      // crown on the top tower
+      const cY = G + top.h + 0.16 * S, crown = [
+        { k: 'line', x1: -0.12, y1: 0, x2: 0.12, y2: 0, w: 0.03, c: 0.83 },
+        { k: 'line', x1: -0.12, y1: 0, x2: -0.14, y2: 0.13, w: 0.02, c: 0.83 }, { k: 'line', x1: -0.14, y1: 0.13, x2: -0.06, y2: 0.05, w: 0.02, c: 0.83 },
+        { k: 'line', x1: -0.06, y1: 0.05, x2: 0, y2: 0.16, w: 0.02, c: 0.83 }, { k: 'line', x1: 0, y1: 0.16, x2: 0.06, y2: 0.05, w: 0.02, c: 0.83 },
+        { k: 'line', x1: 0.06, y1: 0.05, x2: 0.14, y2: 0.13, w: 0.02, c: 0.83 }, { k: 'line', x1: 0.14, y1: 0.13, x2: 0.12, y2: 0, w: 0.02, c: 0.83 },
+        { k: 'circ', x: 0, y: 0.18, rx: 0.02, c: 1, fill: 0.6, wt: 0.05 }, { k: 'circ', x: -0.14, y: 0.15, rx: 0.015, c: 1, fill: 0.6, wt: 0.04 }, { k: 'circ', x: 0.14, y: 0.15, rx: 0.015, c: 1, fill: 0.6, wt: 0.04 },
+      ];
+      if (nCrown) {
+        drawParts(o, nCrown, r, place(crown, { x: top.x, y: cY + 0.02 * sin(lt * 1.2), s: S * (0.4 + 0.6 * crownE) }), nB);
+        for (let i = nB; i < nB + nCrown; i++) o.b[i] *= crownE * 1.15;
+      }
+      for (let i = nB + nCrown; i < n; i++) { // warm rays fanning out behind
+        const k = floor(r1[i] * 16), a = PI * (k + 0.5) / 16 + 0.04 * sin(lt * 0.3 + k), u = r2[i];
+        const R = (0.2 + 1.6 * u) * (0.6 + 0.4 * smooth(0, p.rise, lt));
+        o.x[i] = top.x + cos(a) * R * 1.2 + (r3[i] - 0.5) * 0.03; o.y[i] = G + sin(a) * R;
+        o.c[i] = 0.67 + 0.2 * (1 - u); o.b[i] = (0.08 + 0.18 * (1 - u)) * (0.85 + 0.15 * intensity) * (k % 2 ? 0.6 : 1); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+    },
+  },
 };
+
+// ---------- helpers for the resilience scenes ----------
+
+// A simple glowing stick figure standing with its feet at 0,0, about 1 unit tall.
+// arms/legs: [[upper, lower], [upper, lower]] for the left and right side. Upper angle 0 hangs
+// straight down, PI/2 points out to the side, about 2.5 is raised in a V. Lower bends the elbow/knee.
+// lean tilts the body (positive = to the right).
+function riserParts({ arms, legs, lean = 0, c = 0.83, b = 1 }) {
+  const hip = [0, 0.42];
+  const neck = [hip[0] + 0.33 * sin(lean), hip[1] + 0.33 * cos(lean)];
+  const head = [neck[0] + 0.1 * sin(lean), neck[1] + 0.1 * cos(lean)];
+  const parts = [{ k: 'line', x1: hip[0], y1: hip[1], x2: neck[0], y2: neck[1], w: 0.07, c, b }];
+  [-1, 1].forEach((sd, j) => {
+    const sh = [neck[0] + sd * 0.04, neck[1] - 0.03];
+    const a1 = -PI / 2 + sd * arms[j][0] - lean, el = [sh[0] + 0.17 * cos(a1), sh[1] + 0.17 * sin(a1)];
+    const a2 = a1 + sd * arms[j][1], hd = [el[0] + 0.16 * cos(a2), el[1] + 0.16 * sin(a2)];
+    parts.push({ k: 'line', x1: sh[0], y1: sh[1], x2: el[0], y2: el[1], w: 0.045, c, b }, { k: 'line', x1: el[0], y1: el[1], x2: hd[0], y2: hd[1], w: 0.04, c, b });
+    const hs = [hip[0] + sd * 0.03, hip[1]];
+    const l1 = -PI / 2 + sd * legs[j][0], kn = [hs[0] + 0.21 * cos(l1), hs[1] + 0.21 * sin(l1)];
+    const l2 = l1 - sd * legs[j][1], ft = [kn[0] + 0.21 * cos(l2), kn[1] + 0.21 * sin(l2)];
+    parts.push({ k: 'line', x1: hs[0], y1: hs[1], x2: kn[0], y2: kn[1], w: 0.055, c, b }, { k: 'line', x1: kn[0], y1: kn[1], x2: ft[0], y2: ft[1], w: 0.05, c, b });
+  });
+  parts.push({ k: 'circ', x: head[0], y: head[1], rx: 0.075, c, b: b * 1.05, fill: 0.6 });
+  return parts;
+}
+

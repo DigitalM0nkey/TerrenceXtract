@@ -36,6 +36,12 @@ The worked examples are the songs already on the site. Open their
   where every line pair is "the boring way / the joyful way" to do a chore: the
   same scene twice, first `"joy": false` then `"joy": true` (dishes, walk,
   pancakes, lawn, raincoat, grocery, laundry), and a whistling `notes` intro.
+- `public/songs/adapt-and-move-on/`: anthemic pop song about setbacks and
+  bouncing back. A glowing stick figure in several scenes (dancing in a
+  `storm`, `surf`, `bounce`, climbing `stairs`), story scenes for each verse
+  line (`puzzle`, `map`, `door`, `blueprint`), a shouted hook spelled with
+  `text`, and a city of towers (`empire`) for the big finish. Colours move from
+  stormy grey-blue (low `c`) to teal, orange and gold.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 - `public/songs/trust-your-gut/`: emotional, building song about an inner
@@ -222,13 +228,38 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    sung two or three more times with "Oh, oh, oh" between them. Add them to
    `lyrics.txt` as a section like `[Chorus tag: sung in the audio]` so they
    get times and scenes.
-7. **An `ok` line can still be early.** When a song's hook is also sung just
+7. **A whole section can go unheard.** If a run of lines is marked `~` and
+   the heard words show a long gap (for example 15 seconds with nothing but
+   "You"), Whisper skipped that part. Listen to just that part again: cut it
+   out, separate the vocals and transcribe it with the expected words as a hint.
+   The times printed are song times; copy them into `lyrics.lrc`. Only trust
+   words that land in the gap in the right order; the hint can make Whisper
+   "hear" words that are not there.
+
+   ```bash
+   ffmpeg -y -ss 137 -t 20 -i public/songs/<slug>/audio.mp3 /tmp/part.wav
+   demucs --two-stems=vocals -n htdemucs -d cpu -o /tmp/sep /tmp/part.wav
+   ffmpeg -y -i /tmp/sep/htdemucs/part/vocals.wav -ar 16000 -ac 1 /tmp/v16.wav
+   python -c "
+   import soundfile as sf; from faster_whisper import WhisperModel
+   a, _ = sf.read('/tmp/v16.wav', dtype='float32')
+   segs, _ = WhisperModel('medium', device='cpu', compute_type='int8').transcribe(
+       a, language='en', word_timestamps=True, initial_prompt='PUT THE MISSING LYRIC LINES HERE')
+   [print(round(w.start + 137, 2), w.word) for s in segs for w in s.words]"
+   ```
+
+   Change `137` (both places) to the start of the gap.
+8. **A chant that is not in the lyrics** (a bridge of "whoa-oh" before the
+   written bridge lines) needs no line in `lyrics.lrc`, but give it scenes.
+   Put the written line (here `(Whoa-oh) Bend, don't break!`) at the time
+   its real words are sung, not at the start of the chant.
+9. **An `ok` line can still be early.** When a song's hook is also sung just
    before a section (a breakdown chanting "Coco Nova" right before the final
    chorus "Coconova, take me over"), the aligner may match the chorus line to
    the chant. Check that the first line of every section comes after the last
    heard word of the section before it, and that the gap to the next line is
    normal (2 to 5 seconds). If not, use the next heard copy of its first word.
-8. **The first line can be far too early.** A stray word heard in the intro
+10. **The first line can be far too early.** A stray word heard in the intro
    (a lone `you` at 1.93 s over the snaps and whistling) can be matched to the
    first lyric line even though the line itself is heard much later. If the
    heard phrases show the first line starting at, say, `[ 10.39] you can wash a
@@ -306,6 +337,7 @@ Fill it in like this:
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
+   | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -411,6 +443,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    palette, 1 its golds. To make a song warm up as it builds, use a palette
    that goes dark blue → gold and raise `warm` section by section (verse 0.1 to
    0.3, first chorus 0.5, second 0.7, final chorus 1).
+   Setback and comeback words: "plot twist"/"pieces"/"puzzle"/"mess"/"reset"
+   → `puzzle` (`"mode": "spill"` to break it apart, `"both"` to spill it and
+   rebuild it `rebuildAt` seconds in, default `"build"`), "wrong turn"/"off the
+   map"/"detour"/"different road" → `map` (`"wrong": false` for a trail that
+   reaches the X), "door slammed"/"built a window"/"new opening" → `door`
+   (set `slamAt` and `buildAt` to the seconds from the scene start to those
+   words), "plans"/"design"/"redesign"/"blueprint" → `blueprint` (`every` is
+   seconds per stroke; about 30 strokes, so `every` ≈ scene length / 30),
+   "storm"/"rain"/"dancing in the rain" → `storm` (`"sun": 1` lets light break
+   through), "waves"/"ride"/"tide" → `surf`, "fall down"/"bounce back"/"get up"
+   → `bounce`, "bend, don't break"/"strong wind" → `tree` with `"bend": 1`,
+   "climb"/"higher"/"every step" → `stairs`, "empire"/"build it big"/"level up"
+   /"victory" → `empire` (`rise` is seconds to finish rising).
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
