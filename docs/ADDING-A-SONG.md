@@ -1,13 +1,16 @@
 # How to add a new song
 
 Follow these steps in order. Do not skip the checks. You do **not** need to edit
-any JavaScript or CSS to add a song. You only add files inside
+any JavaScript or CSS to add a song (the one exception: a new scene, see Step 5).
+You only add files inside
 `public/songs/<slug>/` and one line in `public/songs/index.json`.
 
-The worked examples are the two songs already on the site. Open their
+The worked examples are the songs already on the site. Open their
 `song.json` files and copy the style of the one closest to your song:
 
 - `public/songs/breathe-like-the-breeze/`: calm, slow, nature pictures.
+- `public/songs/sun-on-repeat/`: sunny, upbeat, beach pictures (sun, palms,
+  footprints, radio, dancers), a repeated chorus and an energetic instrumental drop.
 - `public/songs/i-didnt-fart/`: funny, fast, cartoon pictures (faces, a dog,
   a chair, gas clouds), lots of short scenes.
 
@@ -38,6 +41,10 @@ dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
 connection error: ask the person to allow them.
 
 `ffmpeg` must be installed for transcription and video rendering.
+
+**Every new terminal:** run `. .venv/bin/activate` again before any `python`
+command below, or Python will say a module (numpy, librosa, faster_whisper) is
+missing.
 
 ## Step 1. Choose the slug and make the folder
 
@@ -78,7 +85,10 @@ Pick **one** of these three ways:
 **B. You have the real lyrics as text (best).** Save them as
 `public/songs/<slug>/lyrics.txt`, exactly as the person wrote them: one sung line
 per line. Keep section labels like `[Chorus]` on their own line (they are skipped,
-but they help you later). Then run:
+but they help you later). Production notes in brackets, such as
+`[Tropical House Beat]`, `[Drop]`, `[Instrumental]` or `[Fade with Ocean FX]`,
+are skipped too: keep them, because they tell you where the music has no words
+(you need that in Step 5). Then run:
 
 ```bash
 python tools/align.py public/songs/<slug>/audio.mp3 public/songs/<slug>/lyrics.txt
@@ -98,6 +108,37 @@ It prints every line like this:
 a guess between its neighbours: check those lines when you watch in Step 8, and
 fix the time in `lyrics.lrc` by hand if needed. Running it again is instant (the
 heard words are saved in `.words.json`, which is not committed).
+
+**Check the printout against the heard words.** Before the `ok`/`~` list,
+`align.py` prints what it heard, phrase by phrase, with times:
+
+```
+    [ 58.63] Ready you laughing with the open air
+    [ 95.45] Awesome Malone
+    [ 96.69] Got the sun on repeat, we play that feeling
+```
+
+Compare the two lists and fix these three problems by hand in `lyrics.lrc`:
+
+1. **A line starts late.** When the first words of a line were misheard
+   ("Ready you" for "Radio"), the line gets the time of the first word that
+   matched, which is too late. Use the heard time of the misheard word instead
+   (here `[00:58.63]`, not `[00:59.25]`).
+2. **A section is sung more times than the lyrics say.** Very common for
+   choruses. If the heard words show a chorus twice in a row but the lyrics
+   have it once, the aligner splits the lines between the two copies. Add the
+   repeat to `lyrics.txt` as its own section (for example
+   `[Chorus again: sung twice in the audio]`), run `align.py` again, then check
+   the times with point 1. The scene list in Step 5 must cover the repeat too.
+3. **Words heard in the silence at the end** ("Thanks for watching!") are
+   made up by the listening model. Ignore them.
+
+To see the heard words with their exact times, run:
+
+```bash
+python -c "import json; [print(w['start'], w['w']) for w in json.load(open('public/songs/<slug>/.words.json'))]"
+```
+
 
 **C. You have only the song.** Run:
 
@@ -148,6 +189,7 @@ Fill it in like this:
    |---|---|
    | Calm, airy, ocean (Breathe Like the Breeze) | `#06223a #0f5f86 #23a7b8 #6fe3cf #c9f7ec #d9c7ff #ffc9b0` |
    | Warm, happy, sunny | `#2a0f05 #8a2d0b #e0661b #ffb347 #ffe08a #fff6d6` |
+   | Tropical, beach, summer party (Sun on Repeat) | `#071a2b #0b5e73 #17b3b0 #ff5e8a #ff9a3c #ffd166 #fff4cf` |
    | Romantic, love song | `#1d0418 #6b0f4a #c2266e #ff6fa3 #ffc2d6 #fff0f5` |
    | Dark, intense, electronic | `#07001a #2b0a6b #6a1bff #00d4ff #8affef #ffffff` |
    | Dreamy, night, sleepy | `#050816 #1b1f5e #4b3fa8 #8f7bea #c7bfff #fff4d6` |
@@ -184,6 +226,13 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `shake`, `nose`, `halo`, `hands`), "point"/"blame"/"fingers" → `point`,
    "dog" → `dog`, "chair" → `chair`, "couch"/"sofa" → `couch`, "shoe"/"feet" → `shoe`,
    "wind"/"blew" → `breeze`.
+   Summer and party words: "sun"/"gold light"/"glow"/"summer" → `sun`
+   (`sea: true` puts it low over the sea), "palm trees"/"island"/"beach" →
+   `palms`, "barefoot"/"footsteps"/"tide"/"walk"/"run" → `footprints`,
+   "hands up"/"alive"/"celebrate" → `hands` (`count` 3 to 5), "radio"/"music"/
+   "turn it up"/"vibes" → `radio`, "dance"/"shadows"/"let it go" → `dancers`,
+   "plane"/"fly"/"travel"/"holiday" → `plane`, "smile"/"laugh" → `face` with
+   `"mouth": "laugh"`, "joy"/"feeling" → `heart`.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
@@ -198,16 +247,31 @@ Go through `lyrics.lrc` line by line and make a scene list:
 6. **Choruses:** the chorus repeats, so repeat the same scenes each time, with
    `"intensity": 1.4` to `1.6`. Make later choruses a little stronger than the
    first (1.4, then 1.5, then 1.6).
-7. **Instrumental breaks** (no lyrics for 8+ seconds): keep the current scene or
-   use `galaxy`/`mandala`/`dust` with `"morph": 3.5` for a slow, dreamy change.
-8. **Ending:** around 8 to 10 seconds before the end, use `galaxy` (or `dust`)
-   with `"morph": 3.5`. The engine fades everything to black over the last 5 seconds.
+7. **Instrumental breaks** (no lyrics for 8+ seconds): look at the loudness map
+   from Step 2 and the bracket notes in the lyrics.
+   - A **quiet** break: keep the current scene or use `galaxy`/`mandala`/`dust`
+     (or a scene that fits the song, like `palms` for a beach song) with
+     `"morph": 3` to `3.5` for a slow, dreamy change.
+   - A **loud** break, such as a `[Drop]` or a solo: use `sunburst` with
+     `"intensity": 1.6` to `1.7`, and change scene every 5 to 9 seconds so it
+     keeps moving (for example `sunburst`, then `dancers` with `"speed": 1.4`,
+     then `sunburst` again with `"rays": 16, "speed": 1.3`). Never try to flash
+     things on the beat: smooth motion only.
+8. **Ending:** around 8 to 10 seconds before the end, use `galaxy` (or `dust`,
+   or a calm scene that matches the song's outro, like `waves` for "ocean
+   sounds") with `"morph": 3.5`. The engine fades everything to black over the last 5 seconds.
 9. Add a `"note"` with the lyric to every scene so humans can follow along.
 10. Times must always go **up**. No two scenes at the same time.
 
 Shouted ad-libs in brackets like `(Pfft!)` are sounds, not sung words: give them
 the scene that fits (a `gas` puff) at the time `align.py` printed for them, and
 check by ear in Step 8 because they are often marked `~`.
+
+If one of the song's main pictures has no scene at all (for example palm
+trees, before `palms` existed), you may add a new scene to
+`public/js/scenes.js` by following `docs/NEW-SCENE.md`. That is the only
+JavaScript file you may change for a song. Always run `node tools/check-song.js`
+afterwards, because it checks every song, not just yours.
 
 Example (from Breathe Like the Breeze):
 
@@ -250,7 +314,8 @@ node tools/snapshot.js <slug> --scenes
 ```
 
 It saves `renders/snapshots/<slug>-<time>.png` and prints which scene each one
-is. Open the pictures and check that each one shows what the lyric is about,
+is. A picture taken in the middle of a swirl looks like a cloud of dots; that is
+normal, take another one a second later. Open the pictures and check that each one shows what the lyric is about,
 that nothing is cut off at the edges, and that text is readable. You can also
 give exact times: `node tools/snapshot.js <slug> 41 42.5`.
 
@@ -271,15 +336,22 @@ Reload the page after each change to song.json.
 
 ## Step 9. Publish
 
-Do not commit `renders/` or `.words.json` (git already ignores them). Commit and
-push to the `main` branch on GitHub. Vercel publishes the site
-automatically within a minute.
+Do not commit `renders/` or `.words.json` (git already ignores them). Vercel
+publishes whatever is on the `main` branch on GitHub, within a minute.
+
+If you work on a branch (most AI assistants do), commit there, push the branch,
+open a pull request, and merge it once the person has allowed it. The merge is
+what publishes the song.
 
 ```bash
-git add public/songs public/songs/index.json
+node tools/check-song.js          # must say All good ✓
+git add public/songs docs public/js/scenes.js
 git commit -m "Add song: <Title>"
-git push
+git push -u origin <your-branch>  # or: git push   (if you are on main)
 ```
+
+Then open https://terrencextract.vercel.app after a minute and check the new
+song card is there.
 
 ## Step 10. Make the YouTube video (private, on your computer)
 
@@ -302,7 +374,10 @@ Useful options:
 | `node tools/render.js <slug> --lyrics` | Lyrics burned in |
 | `node tools/render.js <slug> --crf 14` | Higher quality, much bigger file (default 18; lower = better) |
 
-A full 1080p render takes roughly 30 to 60 minutes.
+A full 1080p render takes roughly 30 to 60 minutes (longer on a slow cloud
+machine), so start it in the background. When it finishes, copy the MP4 to
+wherever the person keeps their videos (for TerrenceXtract this is the project
+folder `videos/`), named `<slug>-1080p-youtube.mp4`.
 
 ---
 
