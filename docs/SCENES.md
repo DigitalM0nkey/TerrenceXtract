@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 40 scenes
+## The 46 scenes
 
 ### `dust`
 
@@ -245,6 +245,54 @@ An energetic spinning sunburst: a bright core, rays turning in both directions a
 Options: `speed` (default 1), `rays` (default 12), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "sunburst", "speed": 1 }`
+
+### `skyline`
+
+A city skyline with its famous landmark, standing on the ground or on a river with a reflection. city picks the place: tokyo, paris, rome, rio, marrakech, newyork, london, sydney, capetown, berlin, bangkok, barcelona, lisbon, vancouver, toronto, mexico, dubai, havana, santorini, mumbai, la, dublin, singapore, prague, seoul, kyoto (or a list of two or three, like ["newyork","london"], side by side). Each city has its own colours and sky; sky ("stars", "sun", "moon", "rain", "snow", "haze", "none") and water (true/false) override them. train:true runs an elevated train across.
+
+Options: `city` (default "tokyo"), `sky` (default "auto"), `water` (default "auto"), `train` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "skyline", "city": "tokyo" }`
+
+### `dunes`
+
+Golden desert dunes rolling to the horizon under a big low sun (moon:true for a night desert), with a camel caravan walking slowly along a ridge and gold spice haze drifting in the air. Desert, sand, dunes, heat, Marrakech, Dubai.
+
+Options: `camels` (default 3), `moon` (default false)
+
+Example: `{ "at": 12.0, "scene": "dunes", "camels": 3 }`
+
+### `mountains`
+
+Snowy mountain peaks under a starry night sky. aurora:true fills the sky with slowly waving green-blue northern lights; train:true sends a little train across a stone viaduct in front; snow:true adds falling snow. Mountains, northern lights, Reykjavík, Switzerland, "mountains high".
+
+Options: `aurora` (default false), `train` (default false), `snow` (default false)
+
+Example: `{ "at": 12.0, "scene": "mountains", "aurora": false }`
+
+### `lounge`
+
+The Coconut Lounge: a hammock swinging gently between two palm trees, a deck chair with a coconut drink beside it, and a warm sunset sun sinking into a calm sea. Home, relaxing, island, the end of every journey.
+
+Options: `size` (default 1), `sun` (default true)
+
+Example: `{ "at": 12.0, "scene": "lounge", "size": 1 }`
+
+### `passport`
+
+An open passport seen from above. Travel stamps (rings, boxes and little planes) press down one after another in different colours, and every few seconds a page turns slowly. Passports, stamps, travel, "passport pages turning", "stamped".
+
+Options: `every` (default 0.9), `turn` (default 6)
+
+Example: `{ "at": 12.0, "scene": "passport", "every": 0.9 }`
+
+### `route`
+
+A spinning dotted globe with glowing flight paths arcing from city to city, a little plane gliding along each path in turn and pins where it lands. Travel, flight routes, "across the globe", "everywhere I roam", journeys.
+
+Options: `size` (default 1), `spin` (default 0.15), `leg` (default 2.2)
+
+Example: `{ "at": 12.0, "scene": "route", "size": 1 }`
 
 ### `hammer`
 

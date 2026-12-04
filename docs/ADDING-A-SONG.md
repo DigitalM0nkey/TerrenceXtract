@@ -15,6 +15,9 @@ The worked examples are the songs already on the site. Open their
   footprints, radio, dancers), a repeated chorus and an energetic instrumental drop.
 - `public/songs/i-didnt-fart/`: funny, fast, cartoon pictures (faces, a dog,
   a chair, gas clouds), lots of short scenes.
+- `public/songs/back-to-the-coconut-lounge/`: warm world-travel song, one
+  city landmark per line (`skyline`), two cities per line side by side, and
+  every chorus ending at home in the `lounge`.
 - `public/songs/coconova/`: bright, jingle-like song about a drink (coconut,
   glass with a sip, splash, floating ring), a shouted hook spelled out with
   `text`, and a dreamy bridge by the water.
@@ -96,7 +99,21 @@ per line. Keep section labels like `[Chorus]` on their own line (they are skippe
 but they help you later). Production notes in brackets, such as
 `[Tropical House Beat]`, `[Drop]`, `[Instrumental]` or `[Fade with Ocean FX]`,
 are skipped too: keep them, because they tell you where the music has no words
-(you need that in Step 5). Then run:
+(you need that in Step 5).
+
+**Section names without brackets.** People often write `Verse 1`, `Pre-Chorus`
+or `Bridge (world rhythm builds, layered vocals)` on a line of their own with no
+brackets. Put square brackets around every such line (`[Verse 1]`,
+`[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
+sung line and looks for it in the audio.
+
+**Spoken lines.** Lines that may or may not be in the recording (a spoken
+outro, a tagline) go in too, under a label like `[Spoken outro]`. If
+`align.py` marks them `ok` and the heard words show them, they are in the song
+and get scenes. If they are marked `~` and nothing like them was heard, delete
+them from `lyrics.lrc`.
+
+Then run:
 
 ```bash
 python tools/align.py public/songs/<slug>/audio.mp3 public/songs/<slug>/lyrics.txt
@@ -214,6 +231,7 @@ Fill it in like this:
    | Dreamy, night, sleepy | `#050816 #1b1f5e #4b3fa8 #8f7bea #c7bfff #fff4d6` |
    | Nature, forest, growing | `#03140a #0b4d2a #1f8f4e #7ed957 #d8f5a2 #fffbe0` |
    | Funny, cartoon, kids (I Didn't Fart) | `#14061f #4a1d78 #e0338f #ff8a2b #ffd93d #8cf25a #f6fff0` |
+   | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
@@ -269,6 +287,20 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `[Steel Drum Break]` → `steeldrum`.
    A chanted hook that repeats between lines (like "Omm papa, omm papa") is
    best shown with one scene that comes back every time, like the chorus.
+   Travel words: a city name → `skyline` with `"city"` set to it (the scene
+   lists every city it can draw; each has its own landmark, colours and sky).
+   Two cities in one line ("New York streets, London town") → one scene with
+   `"city": ["newyork", "london"]`, side by side; three ("Cities that never
+   sleep") work too. "Desert"/"dunes"/"sand"/"spice" → `dunes`, "northern
+   lights"/"silver skies"/Iceland → `mountains` with `"aurora": true`,
+   "mountains"/"Swiss"/"train through the hills" → `mountains` (`"train": true`,
+   `"snow": true`), "passport"/"stamps"/"stamped" → `passport`, "everywhere I
+   roam"/"every flight"/"this place, that place"/"maps" → `route`, "globe"/
+   "the world" → `globe`, "home"/"hammock"/"chair"/"lounge"/"waiting for you" →
+   `lounge`. A city the scene cannot draw: use `skyline` with `"city":
+   "generic"`, or add it (see `docs/NEW-SCENE.md`).
+   A song that keeps returning home (like Back to the Coconut Lounge) should
+   come back to the same home scene at the end of every chorus.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
