@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 153 scenes
+## The 162 scenes
 
 ### `dust`
 
@@ -1189,6 +1189,78 @@ A cartoon fellow with a moustache, a little feathered hat and lederhosen, sittin
 Options: `size` (default 1), `mouth` (default "flat"), `leap` (default false), `leapAt` (default 1), `biscuits` (default 4)
 
 Example: `{ "at": 12.0, "scene": "fellow", "size": 1 }`
+
+### `road`
+
+A road seen from the driver's seat, winding away between dark green fields to hills on the horizon, its centre dashes sliding towards you. wind 0 is a neat straight road, 1 a wildly winding one; sun:true raises a dawn sun where the road meets the sky. Roads, plans, "how the road was gonna go", journeys, better days ahead.
+
+Options: `wind` (default 0.6), `sun` (default false), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "road", "wind": 0.6 }`
+
+### `river`
+
+A river seen from its bank, winding away to hills on the horizon between grassy banks, its current streaming towards you with glinting ripples. wind sets how much it bends; sun:true raises a dawn sun at the far end. Rivers, flowing, "never the same", time passing, letting things go.
+
+Options: `wind` (default 0.8), `sun` (default false), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "river", "wind": 0.8 }`
+
+### `leaves`
+
+Leaves carried away on the wind: dozens of leaves tumbling and fluttering from left to right along flowing streams of wind. fall:true lets them drift slowly down instead. Wind, "carried me away", moments slipping away, falling, letting go.
+
+Options: `count` (default 28), `speed` (default 1), `fall` (default false), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "leaves", "count": 28 }`
+
+### `grip`
+
+Two cupped hands holding a glowing orb tight. At openAt seconds the hands slowly open and part; at breakAt the orb cracks and its pieces drift up and away as glowing motes. Holding on tight, control, letting go, breaking.
+
+Options: `openAt` (default 3), `breakAt` (default 5), `size` (default 1), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "grip", "openAt": 3 }`
+
+### `path`
+
+A trail of glowing footsteps seen from above, walking through a dark forest: it sways off course and loops round (lost), then finds its way and heads straight for a bright clearing (found). walk is the seconds the whole trail takes. Lost and found, "off track, then back on ground", every step, journeys.
+
+Options: `walk` (default 8), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "path", "walk": 8 }`
+
+### `climber`
+
+A little figure climbing a zigzag trail up a big mountain under the stars, step by step, towards a star on the summit that lights up when they arrive (and they raise their arms). climb is the seconds the climb takes. Climbing, effort, every step, reaching the top, "you'll be fine".
+
+Options: `climb` (default 8), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "climber", "climb": 8 }`
+
+### `yearturn`
+
+A tree turning through the seasons again and again: spring blossom, summer green, autumn leaves turning orange and falling, bare winter branches in the snow, then blossom again, while a sun and moon circle slowly behind it. every is the seconds each season lasts. Seasons, time turning fast, "nothing feels like it will last", change.
+
+Options: `every` (default 3), `start` (default 0.4), `size` (default 1), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "yearturn", "every": 3 }`
+
+### `fire`
+
+A campfire of crossed logs with tall flickering flames and sparks drifting up into the night. path:true moves the fire to the left and lets a glowing trail of embers grow out of it, winding away to the horizon over grow seconds (a new way). Fire, flames, "sparks a flame", "lighting up a brand new way", endings and beginnings.
+
+Options: `path` (default false), `grow` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "fire", "path": false }`
+
+### `reshape`
+
+One glowing shape that keeps dissolving into drifting dust and re-forming as something new: shapes picks the list, from seed, circle, leaf, butterfly, heart, flame, star and spiral. every is the seconds per shape. Change, transformation, "rearranges", "changing shape", becoming someone new.
+
+Options: `shapes` (default ["seed","leaf","butterfly","heart","flame","star"]), `every` (default 3.5), `size` (default 1), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "reshape", "shapes": ["seed","leaf","butterfly","heart","flame","star"] }`
 
 ### `cocktail`
 
