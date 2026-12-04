@@ -51,6 +51,11 @@ The worked examples are the songs already on the site. Open their
   line (`puzzle`, `map`, `door`, `blueprint`), a shouted hook spelled with
   `text`, and a city of towers (`empire`) for the big finish. Colours move from
   stormy grey-blue (low `c`) to teal, orange and gold.
+- `public/songs/change-is-constant/`: musical-theatre comedy with three
+  characters and a narrator, on a storybook stage (red velvet curtains that
+  open and close, candle footlights, a tavern set), with a pigeon stealing
+  bread, paper boats, a wobbly armchair with a "MY CHAIR?!" shout, a door
+  crashing open, a map being redrawn and raised glasses for the chorus.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 - `public/songs/trust-your-gut/`: emotional, building song about an inner
@@ -173,6 +178,15 @@ sung line and looks for it in the audio.
 words (`Leader: Did we get there?` becomes `Did we get there?`). Delete emoji
 too (`Wrong way… right time 🍻` becomes `Wrong way… right time`).
 
+**Musical-theatre lyrics with character names.** Lyrics for a song with
+characters often look like `Planner: But what if I fall?!`, or put a name on a
+line of its own (`Narrator (spoken):`, `Both:`, `Ensemble (laughing):`), and
+have stage directions like `(wink)` and emoji lines like `🎶`. None of these
+are sung. Put names on their own line in brackets (`[Narrator, spoken]`),
+delete a name in front of a sung line (`Planner: But what if I fall?!` becomes
+`But what if I fall?!`), delete `(wink)`-style directions inside a line, and
+delete lines that are only emoji.
+
 **Voice labels and stage directions in round brackets.** Duets and call-and-response
 songs often look like `(Male) Who here's winging it?` / `(Crowd) WE ARE!`, with
 notes like `(Spoken, playful)`, `(Whispered)` or `(Pause)` on their own line.
@@ -287,19 +301,25 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    written bridge lines) needs no line in `lyrics.lrc`, but give it scenes.
    Put the written line (here `(Whoa-oh) Bend, don't break!`) at the time
    its real words are sung, not at the start of the chant.
-9. **An `ok` line can still be early.** When a song's hook is also sung just
+9. **A shouted last line heard as other words.** A big ensemble shout at
+   the very end ("CHANGE IS CONSTANT!") can be heard as nonsense ("Belgium's
+   at your side") and get marked `~` with a guessed time. If the heard words
+   at the end of the song do not match any lyric, they are the shout: use
+   their time. The same goes for a first line heard wrongly ("Tad around!"
+   for "Gather 'round!"): use the time of the misheard words.
+10. **An `ok` line can still be early.** When a song's hook is also sung just
    before a section (a breakdown chanting "Coco Nova" right before the final
    chorus "Coconova, take me over"), the aligner may match the chorus line to
    the chant. Check that the first line of every section comes after the last
    heard word of the section before it, and that the gap to the next line is
    normal (2 to 5 seconds). If not, use the next heard copy of its first word.
-10. **The first line can be far too early.** A stray word heard in the intro
+11. **The first line can be far too early.** A stray word heard in the intro
    (a lone `you` at 1.93 s over the snaps and whistling) can be matched to the
    first lyric line even though the line itself is heard much later. If the
    heard phrases show the first line starting at, say, `[ 10.39] you can wash a
    dish...`, use that time. Check the first line of the song against the heard
    phrases every time.
-11. **Spoken lines with a pause or a laugh.** A spoken outro like `(Pause)
+12. **Spoken lines with a pause or a laugh.** A spoken outro like `(Pause)
    …ehhh, kinda` is often heard as "I... ha ha ha... yeah, kind of". The
    aligner times the line from "kind", which is after the laugh. Use the
    heard time of the first sound of the line (here the "I..." before the
@@ -380,6 +400,7 @@ Fill it in like this:
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
+   | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -496,7 +517,7 @@ Go through `lyrics.lrc` line by line and make a scene list:
    (`count` 1 to 3), "shed"/"a bloke"/"come on in" → `shed` (`notes` for
    music coming out), "mates"/"crew"/"singing"/"crowd" → `mates` (`count`,
    `"glasses": true` for beers raised, `"wrong": 2` turns the 2nd one around),
-   "raise your glass"/"cheers"/"beers" or the title hook → `cheers` (set
+   "raise your glass"/"cheers"/"beers" or the title hook → `clink` (set
    `clinkAt` so the glasses meet on the shouted word), "GPS"/"lost"/"no clue
    where we are" → `gps`, "stories"/"yarns"/"fire at night"/"a laugh" →
    `campfire`, "chairs"/"camping"/"billy" → `campchair`, "boots"/"walking"/
@@ -549,6 +570,23 @@ Go through `lyrics.lrc` line by line and make a scene list:
    → `bounce`, "bend, don't break"/"strong wind" → `tree` with `"bend": 1`,
    "climb"/"higher"/"every step" → `stairs`, "empire"/"build it big"/"level up"
    /"victory" → `empire` (`rise` is seconds to finish rising).
+   Theatre and storybook words (all on a candlelit stage with curtains):
+   "gather round"/an opening/"once upon a time" → `theatre` with
+   `"curtain": "reveal"`, "the curtain falls"/"the end" → `theatre` with
+   `"curtain": "close"` (`"tavern": false` for an empty stage), the characters
+   or "all"/"both"/"ensemble" → `trio` (`"focus"` puts a spotlight on one,
+   `"dance": true` for choruses, `"bow": true` for a curtain call), "list"/
+   "plan"/"schedule"/a clock time → `checklist` (set `from`, `to`, `turnAt` so
+   the watch shows the sung time), "pigeon"/"bird stole" → `pigeon` (set
+   `grabAt` to the word "stole" or "bread"), "upside down"/"flip"/"chaos" →
+   `flip` (`"turns": 1` for a full spin), "paper boats"/"float"/"drift away"
+   → `boats`, "fly"/"fall"/"learn to try" → `fly`, "tea"/"routine" →
+   `teacup`, "chair"/"cushion"/"rearrange"/a shout about the chair →
+   `armchair` (`wobble`, `cushion`, `slide`, `text`), "seasons"/"phase"/
+   "time passing" → `seasons` (a small `period` like 1.3 shows all four in
+   one line), "redraw the map"/"clue"/"rewrite" → `oldmap`, "crash the door"/
+   "burst in" → `crashdoor` (`crashAt` on the word "door"), "raise a glass"/
+   "cheers"/"toast" → `cheers`.
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
