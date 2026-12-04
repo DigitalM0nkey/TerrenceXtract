@@ -363,6 +363,7 @@ Create `public/songs/<slug>/song.json`. Start from this template:
   "audio": "audio.mp3",
   "duration": 199.24,
   "tagline": "Three or four words",
+  "mood": "Island",
   "palette": ["#06223a", "#0f5f86", "#23a7b8", "#6fe3cf", "#c9f7ec", "#d9c7ff", "#ffc9b0"],
   "background": "#010409",
   "particles": 18000,
@@ -376,6 +377,15 @@ Fill it in like this:
 
 1. `title`, `slug`, `duration`: from steps 1 and 2.
 2. `tagline`: a short phrase shown on the song card, often a lyric.
+   `mood`: one word that becomes a filter button on the home page. Use one
+   of these if it fits: `Chill`, `Feel-good`, `Island`, `Party`, `Funny`,
+   `Kids`, `Oompah`. Only invent a new mood if none fit (it becomes a new
+   filter button). For a song that fits two, use a list:
+   `"mood": ["Island", "Party"]` (the first one is used for grouping).
+   `collection` (optional): if the song is a version or sequel of another
+   song, give both the same collection name, for example
+   `"collection": "Coconut Lounge"` or `"collection": "Coconova"`. Copy the
+   name exactly from the other song's `song.json`. Leave it out otherwise.
 3. `palette`: 5 to 7 colours as `#rrggbb`, **ordered from darkest to
    brightest**. Scenes use the dark end for backgrounds and ground, the middle for
    most shapes, and the bright end for highlights, hearts, moons and flower
@@ -685,8 +695,10 @@ Example (from Breathe Like the Breeze):
 
 ## Step 6. Add the song to the site list
 
-Edit `public/songs/index.json` and add the slug. The order here is the order on
-the home page (newest song first is a good habit):
+Edit `public/songs/index.json` and add the slug **at the top** of the list.
+The first song in this list is shown as the big "Newest" song on the home
+page, and the order here is the default order of the song list and of
+autoplay (visitors can re-sort, filter and group it themselves):
 
 ```json
 {

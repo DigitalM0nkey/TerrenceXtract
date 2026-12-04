@@ -31,6 +31,11 @@ const PUB = path.join(__dirname, '..', 'public');
     try { analysis = JSON.parse(fs.readFileSync(path.join(dir, 'analysis.json'), 'utf8')); } catch { /* reported above */ }
 
     for (const k of ['title', 'slug', 'duration', 'palette', 'scenes']) if (song[k] === undefined) bad(slug, `song.json is missing "${k}"`);
+    const MOODS = ['Chill', 'Feel-good', 'Island', 'Party', 'Funny', 'Kids', 'Oompah'];
+    const moods = Array.isArray(song.mood) ? song.mood : song.mood ? [song.mood] : [];
+    if (!moods.length) console.log(`  ! [${slug}] no "mood" in song.json, so the song only shows under "All" on the home page. Use one of: ${MOODS.join(', ')}`);
+    moods.forEach((m) => { if (typeof m !== 'string' || !m) bad(slug, '"mood" must be a word like "Island", or a list of them'); else if (!MOODS.includes(m)) console.log(`  ! [${slug}] mood "${m}" is new. That is fine if you meant it (it becomes a new filter on the home page). Existing moods: ${MOODS.join(', ')}`); });
+    if (song.collection !== undefined && (typeof song.collection !== 'string' || !song.collection.trim())) bad(slug, '"collection" must be a name like "Coconut Lounge", or left out');
     if (song.slug && song.slug !== slug) bad(slug, `song.json "slug" is "${song.slug}" but the folder is "${slug}"`);
     if (analysis && song.duration && Math.abs(analysis.duration - song.duration) > 1) bad(slug, `duration ${song.duration} does not match the audio (${analysis.duration}). Use ${analysis.duration}`);
     if (Array.isArray(song.palette)) {

@@ -5,6 +5,8 @@
   "audio": "audio.mp3",
   "duration": 248.2,
   "tagline": "Home is always the Coconut Lounge",
+  "mood": "Island",
+  "collection": "Coconut Lounge",
   "palette": ["#140b22", "#3a2160", "#1d9a96", "#e8507a", "#ff8f3f", "#ffc85c", "#fff3dc"],
   "background": "#07040d",
   "particles": 18000,
