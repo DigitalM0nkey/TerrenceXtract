@@ -6109,6 +6109,379 @@ export const SCENES = {
       drawParts(o, n - nH, r, place(parts, { s: p.size }), 0);
     },
   },
+
+  // ---------- change scenes (first used by "The Only Constant Is Change") ----------
+  // Made for a palette ordered: deep forest, dark green, green, river blue, pale water,
+  // fire orange, warm cream (K0 .. K6). Every one of them takes warm (0..1): that share of
+  // the pixels glows fire orange instead, for a last chorus that "warms into fire".
+  road: {
+    describe: 'A road seen from the driver\'s seat, winding away between dark green fields to hills on the horizon, its centre dashes sliding towards you. wind 0 is a neat straight road, 1 a wildly winding one; sun:true raises a dawn sun where the road meets the sky. Roads, plans, "how the road was gonna go", journeys, better days ahead.',
+    params: { wind: 0.6, sun: false, warm: 0 },
+    fill(o, n, ctx) { vista(o, n, ctx, false); warmUp(o, n, ctx.p.warm); },
+  },
+
+  river: {
+    describe: 'A river seen from its bank, winding away to hills on the horizon between grassy banks, its current streaming towards you with glinting ripples. wind sets how much it bends; sun:true raises a dawn sun at the far end. Rivers, flowing, "never the same", time passing, letting things go.',
+    params: { wind: 0.8, sun: false, warm: 0 },
+    fill(o, n, ctx) { vista(o, n, ctx, true); warmUp(o, n, ctx.p.warm); },
+  },
+
+  leaves: {
+    describe: 'Leaves carried away on the wind: dozens of leaves tumbling and fluttering from left to right along flowing streams of wind. fall:true lets them drift slowly down instead. Wind, "carried me away", moments slipping away, falling, letting go.',
+    params: { count: 28, speed: 1, fall: false, warm: 0 },
+    fill(o, n, { lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const N = max(1, floor(p.count)), sp = p.speed;
+      for (let i = 0; i < n; i++) {
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (r0[i] < 0.28) { // streams of wind
+          const k = floor(r1[i] * 9), u = r2[i];
+          x = (u * 2 - 1) * A * 1.1;
+          y = -0.72 + k * 0.18 + 0.05 * sin(k * 2.1) + 0.06 * sin(x * 1.8 + k + lt * 0.4 * sp) + (r3[i] - 0.5) * 0.012;
+          if (p.fall) y -= 0.05 * x;
+          const f = fract(u * 1.5 - lt * 0.22 * sp + k * 0.37);
+          c = K4; b = (p.fall ? 0.03 : 0.05) + 0.3 * pow(sin(PI * f), 6);
+        } else { // the leaves
+          const k = floor(r1[i] * N), h1 = hash(k + 1), h2 = hash(k + 7.3), h3 = hash(k + 13.1), h4 = hash(k + 3.7);
+          const sz = 0.05 + 0.04 * h2;
+          let lx, ly, rot, fade;
+          if (!p.fall) {
+            const f = fract(h1 + lt * (0.05 + 0.04 * h3) * sp);
+            lx = -A * 1.15 + f * A * 2.3; ly = -0.6 + 1.2 * h4 + 0.18 * sin(f * TAU * 1.2 + k) + 0.15 * f;
+            rot = lt * (0.8 + 1.5 * h2) * (h3 < 0.5 ? -1 : 1) * sp + k;
+            fade = smooth(0, 0.06, f) * (1 - smooth(0.94, 1, f));
+          } else {
+            const f = fract(h1 + lt * (0.035 + 0.03 * h3) * sp);
+            ly = 1.1 - f * 2.3; lx = (h4 * 2 - 1) * A * 0.95 + 0.18 * sin(f * TAU * 1.5 + k * 1.3);
+            rot = 0.8 * sin(lt * 1.3 + k) + k;
+            fade = smooth(0, 0.05, f) * (1 - smooth(0.93, 1, f));
+          }
+          const flip = 0.3 + 0.7 * abs(cos(lt * (0.9 + h1) + k)); // tumbling
+          const u = r2[i] * 2 - 1, wp = 0.42 * (1 - u * u) * (1 + 0.25 * u), q = r3[i];
+          let px = u * sz, py;
+          if (q < 0.55) py = (r4[i] < 0.5 ? -1 : 1) * wp * sz;
+          else if (q < 0.72) py = 0; // the middle vein
+          else py = (r4[i] * 2 - 1) * wp * sz * 0.9;
+          py *= flip;
+          x = lx + px * cos(rot) - py * sin(rot); y = ly + px * sin(rot) + py * cos(rot);
+          c = h2 < 0.45 ? K2 : h2 < 0.75 ? K1 + 0.06 : h2 < 0.9 ? K3 : K4;
+          b = (q < 0.55 ? 0.85 : q < 0.72 ? 0.6 : 0.35) * fade;
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      warmUp(o, n, p.warm);
+    },
+  },
+
+  grip: {
+    describe: 'Two cupped hands holding a glowing orb tight. At openAt seconds the hands slowly open and part; at breakAt the orb cracks and its pieces drift up and away as glowing motes. Holding on tight, control, letting go, breaking.',
+    params: { openAt: 3, breakAt: 5, size: 1, warm: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, OY = 0.1;
+      const op = smooth(p.openAt, p.openAt + 2.4, lt);
+      const crack = smooth(p.breakAt - 1.6, p.breakAt, lt) * (lt < p.breakAt + 0.6 ? 1 : 0);
+      const br = smooth(p.breakAt, p.breakAt + 5, lt);
+      const squeeze = (1 - op) * smooth(0, 2.5, lt);
+      const R = 0.23 - 0.02 * squeeze;
+      const nOrb = floor(n * 0.4), nBg = floor(n * 0.08), nH = n - nOrb - nBg;
+      const NS = 13;
+      for (let i = 0; i < nOrb; i++) { // the orb, then its pieces
+        const k = floor(r1[i] * NS), sec = r2[i], th = (k + sec) * TAU / NS, rho = r0[i] < 0.35 ? 1 : sqrt(r3[i]);
+        let x = R * rho * cos(th), y = R * rho * sin(th);
+        let b = rho >= 1 ? 0.9 : 0.25 + 0.55 * (1 - rho) * (1 + 0.6 * squeeze);
+        if (sec < 0.06 || sec > 0.94) b += crack * 0.9; // glowing cracks just before it breaks
+        if (br > 0) {
+          const a = (k + 0.5) * TAU / NS, go = br * (0.55 + 0.6 * hash(k + 2)), spin = br * (hash(k + 5) - 0.5) * 3;
+          const cx = 0.6 * R * cos(a), cy = 0.6 * R * sin(a), dx = x - cx, dy = y - cy;
+          const sh = 1 - 0.5 * br;
+          x = cx + (dx * cos(spin) - dy * sin(spin)) * sh + go * cos(a) * 0.9 + 0.03 * sin(lt * 0.7 + k);
+          y = cy + (dx * sin(spin) + dy * cos(spin)) * sh + go * (sin(a) * 0.6 + 0.55);
+          b *= 1 - 0.35 * br;
+        }
+        o.x[i] = x * S; o.y[i] = OY + y * S;
+        o.c[i] = rho > 0.97 ? K4 : K6 - 0.04 * r4[i]; o.b[i] = b; o.s[i] = 0.6 + 0.7 * r4[i];
+      }
+      for (let i = nOrb; i < nOrb + nBg; i++) { // a few slow motes in the dark
+        const f = fract(r2[i] + lt * 0.02);
+        o.x[i] = (r1[i] * 2 - 1) * A; o.y[i] = -1.05 + f * 2.1;
+        o.c[i] = K4; o.b[i] = 0.12 * sin(PI * f) * (0.5 + 0.5 * sin(t * (0.5 + r3[i]) + r0[i] * 30)); o.s[i] = 0.5 + 0.5 * r4[i];
+      }
+      // the left hand, drawn around its wrist at (PX, PY) and mirrored for the right hand
+      const PX = -0.1, PY = -0.42, Rr = R + 0.035;
+      const hand = [];
+      for (let j = 0; j < 4; j++) {
+        const rr = Rr + 0.032 * j;
+        hand.push({ k: 'arc', x: -PX, y: OY - PY, rx: rr, ry: rr, a0: PI * 1.42, a1: PI * (0.6 + 0.07 * j), w: 0.028, c: K4, b: 0.75 });
+      }
+      hand.push({ k: 'circ', x: -PX - 0.12, y: OY - PY - 0.26, rx: 0.13, ry: 0.08, rot: -0.5, c: K3, fill: 0.55, b: 0.8 }); // palm
+      hand.push({ k: 'line', x1: -PX - 0.17, y1: OY - PY - 0.3, x2: -0.55, y2: -0.75, w: 0.11, c: K3, b: 0.55 }); // forearm
+      const half = floor(nH / 2);
+      drawParts(o, half, r, place(hand, { x: (PX - 0.28 * op) * S, y: PY - 0.08 * op, s: S, rot: 0.85 * op }), nOrb + nBg);
+      drawParts(o, nH - half, r, place(hand, { x: (-PX + 0.28 * op) * S, y: PY - 0.08 * op, s: S, rot: -0.85 * op, fx: -1 }), nOrb + nBg + half);
+      warmUp(o, n, p.warm);
+    },
+  },
+
+  path: {
+    describe: 'A trail of glowing footsteps seen from above, walking through a dark forest: it sways off course and loops round (lost), then finds its way and heads straight for a bright clearing (found). walk is the seconds the whole trail takes. Lost and found, "off track, then back on ground", every step, journeys.',
+    params: { walk: 8, warm: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const sc = min(A, 1.6) / 1.6;
+      const P = (s) => {
+        let off = 0.2 * smooth(0.06, 0.2, s) * (1 - smooth(0.55, 0.68, s)) * sin(s * TAU * 3.2);
+        let x = -1.2 + 2.25 * s - 0.52 * off, y = -0.78 + 1.35 * s + 0.85 * off;
+        if (s > 0.3 && s < 0.5) { const th = (s - 0.3) / 0.2 * TAU; x += 0.17 * sin(th); y += 0.17 * (1 - cos(th)); }
+        return [x * sc, y];
+      };
+      const prog = clamp01(lt / p.walk);
+      const end = P(1), reach = smooth(0.85, 1, prog);
+      const NS = 64;
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.42) { // forest seen from above: tree crowns and a dark floor
+          if (r2[i] < 0.75) {
+            const k = floor(r1[i] * 26), tx = (hash(k + 1) * 2 - 1) * A, ty = hash(k + 9) * 2 - 1, tr = 0.09 + 0.09 * hash(k + 4);
+            const th = r3[i] * TAU, rho = r2[i] < 0.3 ? 1 : sqrt(r2[i] / 0.75);
+            x = tx + tr * rho * cos(th) * (1 + 0.15 * sin(th * 5 + k)); y = ty + tr * rho * sin(th) * (1 + 0.15 * sin(th * 5 + k));
+            x += 0.008 * sin(t * 0.5 + k);
+            c = K1 + 0.1 * rho * r4[i]; b = rho >= 1 ? 0.3 : 0.08 + 0.18 * rho;
+          } else { x = (r1[i] * 2 - 1) * A; y = r3[i] * 2.1 - 1.05; c = K1; b = 0.06; }
+        } else if (v < 0.8) { // footprints, left and right
+          const k = floor(r1[i] * NS), sk = (k + 0.5) / NS, [px, py] = P(sk), [qx, qy] = P(sk + 0.004);
+          const L = Math.hypot(qx - px, qy - py) || 1, dx = (qx - px) / L, dy = (qy - py) / L, side = k % 2 ? 1 : -1;
+          const th = r2[i] * TAU, rho = r3[i] < 0.5 ? 1 : sqrt(r3[i]);
+          const lx = 0.012 * rho * cos(th), ly = 0.022 * rho * sin(th);
+          x = px - dy * side * 0.022 + lx * -dy + ly * dx; y = py + dx * side * 0.022 + lx * dx + ly * dy;
+          const shown = clamp01((prog - sk) * NS * 0.6), found = smooth(0.6, 0.7, sk);
+          c = found > 0.5 ? K6 : K3 + 0.08; b = shown * (0.35 + 0.5 * found + 0.3 * (rho >= 1 ? 1 : 0));
+        } else if (v < 0.86) { // a soft light where the walker is now
+          const [px, py] = P(prog), th = r1[i] * TAU, rho = pow(r2[i], 0.7);
+          x = px + 0.06 * rho * cos(th); y = py + 0.06 * rho * sin(th);
+          c = K6; b = (1 - rho) * 0.9 * smooth(0, 0.3, lt);
+        } else { // the clearing, which lights up when the trail arrives
+          const th = r1[i] * TAU, ring = r2[i] < 0.5, rho = ring ? 1 + (r3[i] - 0.5) * 0.04 : pow(r3[i], 0.6) * 1.4;
+          x = end[0] + 0.16 * rho * cos(th + lt * 0.05); y = end[1] + 0.16 * rho * sin(th + lt * 0.05);
+          c = ring ? K4 : K6; b = (ring ? 0.25 + 0.6 * reach : (0.06 + 0.45 * reach) * (1 - rho / 1.4));
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      warmUp(o, n, p.warm);
+    },
+  },
+
+  climber: {
+    describe: 'A little figure climbing a zigzag trail up a big mountain under the stars, step by step, towards a star on the summit that lights up when they arrive (and they raise their arms). climb is the seconds the climb takes. Climbing, effort, every step, reaching the top, "you\'ll be fine".',
+    params: { climb: 8, warm: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const TOP = [0.15, 0.55], BL = -1.35, BR = 1.5, BY = -0.9;
+      const trail = [[-0.9, -0.8], [0.6, -0.55], [-0.45, -0.25], [0.42, 0.0], [-0.04, 0.26], [0.15, 0.53]];
+      const segL = [], tot = [0];
+      for (let j = 0; j < trail.length - 1; j++) { segL.push(Math.hypot(trail[j + 1][0] - trail[j][0], trail[j + 1][1] - trail[j][1])); tot.push(tot[j] + segL[j]); }
+      const LEN = tot[tot.length - 1];
+      const at = (d) => {
+        d = clamp01(d) * LEN; let j = 0;
+        while (j < segL.length - 1 && tot[j + 1] < d) j++;
+        const f = (d - tot[j]) / segL[j];
+        return [trail[j][0] + (trail[j + 1][0] - trail[j][0]) * f, trail[j][1] + (trail[j + 1][1] - trail[j][1]) * f, trail[j + 1][0] > trail[j][0] ? 1 : -1];
+      };
+      const prog = smooth(0, 1, clamp01(lt / p.climb)), top = smooth(p.climb - 0.4, p.climb + 1.2, lt);
+      const nF = floor(n * 0.12), nM = n - nF;
+      for (let i = 0; i < nM; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.14) { // stars
+          x = (r1[i] * 2 - 1) * A; y = -0.2 + r2[i] * 1.25;
+          c = r3[i] < 0.7 ? K6 : K4; b = 0.04 + 0.35 * pow(0.5 + 0.5 * sin(t * (0.4 + r3[i]) + r4[i] * 50), 3);
+        } else if (v < 0.62) { // the big mountain: bright ridges, dim face, snow near the top
+          const u = r1[i];
+          if (r2[i] < 0.4) {
+            const left = r3[i] < 0.5;
+            x = left ? BL + (TOP[0] - BL) * u : BR + (TOP[0] - BR) * u; y = BY + (TOP[1] - BY) * u + (r4[i] - 0.5) * 0.008;
+            c = u > 0.82 ? K6 : K2; b = 0.65;
+          } else {
+            const yy = BY + (TOP[1] - BY) * (1 - sqrt(r3[i])), w = (TOP[1] - yy) / (TOP[1] - BY);
+            x = TOP[0] + (BL - TOP[0]) * w + (BR - BL) * w * u; y = yy;
+            const snow = yy > TOP[1] - 0.22 + 0.04 * sin(x * 30);
+            c = snow ? K6 : K1 + 0.06 * r4[i]; b = snow ? 0.35 : 0.1 + 0.1 * r4[i];
+          }
+        } else if (v < 0.72) { // a smaller mountain behind, on the left
+          const u = r1[i], left = r3[i] < 0.5;
+          x = left ? -1.9 + 0.9 * u : -0.1 - 0.9 * u; y = -0.6 + 0.62 * u;
+          if (r2[i] > 0.4) y -= r2[i] * (y + 0.9);
+          c = K1; b = r2[i] > 0.4 ? 0.06 : 0.3;
+        } else if (v < 0.88) { // the trail: dotted, brighter where they have walked
+          const d = r1[i], [px, py] = at(d);
+          x = px + (r3[i] - 0.5) * 0.012; y = py + (r2[i] - 0.5) * 0.012;
+          const dot = fract(d * 70) < 0.5 ? 1 : 0.25, walked = d < prog ? 1 : 0;
+          c = walked ? K6 : K4; b = dot * (0.2 + 0.55 * walked);
+        } else { // the star on the summit
+          const th = r1[i] * TAU, k5 = floor(r2[i] * 10), ang = PI / 2 + k5 * PI / 5, ang2 = PI / 2 + (k5 + 1) * PI / 5;
+          const ra = k5 % 2 ? 0.035 : 0.08, rb = k5 % 2 ? 0.08 : 0.035, f = r3[i];
+          const sx = TOP[0], sy = TOP[1] + 0.13, glowR = 0.25 * pow(r4[i], 1.5);
+          if (r0[i] < 0.96) { x = sx + (ra * cos(ang) * (1 - f) + rb * cos(ang2) * f); y = sy + (ra * sin(ang) * (1 - f) + rb * sin(ang2) * f); b = 0.35 + 0.8 * top; c = K6; }
+          else { x = sx + glowR * cos(th); y = sy + glowR * sin(th); b = 0.5 * top * (1 - glowR / 0.25); c = K4; }
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      // the climber
+      const [fx, fy, dir] = at(prog), moving = prog < 0.999 ? 1 : 0;
+      const ph = lt * 5, sw = 0.35 * sin(ph) * moving, lift = top;
+      const fig = [
+        { k: 'circ', x: 0.015, y: 0.115, rx: 0.022, c: K6, b: 1.2, fill: 0.3 },
+        { k: 'line', x1: 0.01, y1: 0.09, x2: 0, y2: 0.04, w: 0.018, c: K6, b: 1.1 },
+        { k: 'line', x1: 0, y1: 0.04, x2: 0.035 * sin(sw), y2: 0.04 - 0.04 * cos(sw), w: 0.015, c: K6, b: 1.1 },
+        { k: 'line', x1: 0, y1: 0.04, x2: -0.035 * sin(sw), y2: 0.04 - 0.04 * cos(sw), w: 0.015, c: K6, b: 1.1 },
+        { k: 'line', x1: 0.008, y1: 0.08, x2: 0.03 - 0.01 * lift, y2: 0.05 + 0.08 * lift + 0.01 * sin(ph), w: 0.013, c: K6, b: 1.1 },
+        { k: 'line', x1: 0.008, y1: 0.08, x2: -0.02 + 0.01 * lift, y2: 0.055 + 0.075 * lift - 0.01 * sin(ph), w: 0.013, c: K6, b: 1.1 },
+      ];
+      drawParts(o, nF, r, place(fig, { x: fx, y: fy, s: 1.5, fx: dir }), nM);
+      warmUp(o, n, p.warm);
+    },
+  },
+
+  yearturn: {
+    describe: 'A tree turning through the seasons again and again: spring blossom, summer green, autumn leaves turning orange and falling, bare winter branches in the snow, then blossom again, while a sun and moon circle slowly behind it. every is the seconds each season lasts. Seasons, time turning fast, "nothing feels like it will last", change.',
+    params: { every: 3, start: 0.4, size: 1, warm: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, G = -0.66;
+      const sY = lt / p.every + p.start, s = sY - 4 * floor(sY / 4);
+      const winter = smooth(2.75, 3.05, s) * (1 - smooth(3.55, 3.9, s));
+      const sway = 0.03 * sin(lt * 0.9) + 0.01 * sin(lt * 2.1);
+      const crown = [[0, 0.3, 0.36], [-0.3, 0.18, 0.26], [0.3, 0.2, 0.27], [-0.15, 0.48, 0.24], [0.17, 0.48, 0.24]];
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, sz = 0.55 + 0.7 * r4[i];
+        if (v < 0.05) { // the ground
+          x = (r1[i] * 2 - 1) * A; y = G - r2[i] * 0.35; c = winter > 0.5 && r3[i] < winter ? K6 : K1 + 0.1 * r3[i]; b = (r2[i] < 0.08 ? 0.5 : 0.12) * (c === K6 ? 0.7 : 1);
+        } else if (v < 0.2) { // trunk and branches, with snow on them in winter
+          const u = r1[i];
+          if (r2[i] < 0.6) { const wd = 0.09 - 0.045 * u; x = (r3[i] - 0.5) * wd + sway * u * u; y = G + u * 0.85; }
+          else {
+            const k = floor(r3[i] * 4), ang = [2.3, 0.85, 1.9, 1.25][k], L = [0.32, 0.34, 0.24, 0.24][k], by = [-0.03, 0, 0.1, 0.12][k];
+            x = cos(ang) * L * u + sway * 0.6; y = by + sin(ang) * L * u;
+          }
+          const snowy = winter * (r4[i] < 0.35 ? 1 : 0);
+          c = snowy > 0.5 ? K6 : K1 + 0.1; b = 0.45 + 0.3 * r4[i] + 0.3 * snowy;
+        } else if (v < 0.86) { // leaves: they turn, fall, lie on the ground and grow back
+          const q = hash(i * 0.731 + 3), k = floor(r1[i] * crown.length), [cx, cy, cr] = crown[k];
+          const rho = sqrt(r2[i]), th = r3[i] * TAU;
+          const lx = cx + cr * rho * cos(th) + sway * (1.2 + cy) + 0.01 * sin(t * 2 + r4[i] * 20), ly = cy + cr * rho * sin(th) * 0.85;
+          const gx = cx * 1.6 + (r3[i] - 0.5) * 1.3, gy = G - 0.02 - r2[i] * 0.08;
+          const fall = smooth(2.15 + 0.6 * q, 2.6 + 0.6 * q, s), grow = smooth(3.5 + 0.2 * q, 3.75 + 0.22 * q, s), gone = fall * (1 - grow);
+          const fy = gone * gone; // falls slowly at first, then drops
+          x = lx + (gx - lx) * gone + 0.08 * sin(gone * PI * 3 + q * 9) * sin(gone * PI); y = ly + (gy - ly) * fy;
+          const si = s + (q - 0.5) * 0.4, season = ((floor(si) % 4) + 4) % 4;
+          if (season === 0) { c = r4[i] > 0.5 ? K6 : K2; b = 0.3 + 0.55 * pow(rho, 2); }
+          else if (season === 1) { c = r4[i] > 0.9 ? K3 : K1 + (K2 - K1) * r4[i]; b = 0.25 + 0.6 * pow(rho, 2.2); }
+          else if (season === 2) { c = r4[i] < 0.65 ? K5 : r4[i] < 0.85 ? K6 : K2; b = 0.3 + 0.55 * pow(rho, 2); }
+          else { c = K6; b = 0.18; }
+          if (gone > 0.98 && season === 3) { c = K6; b = 0.2; }
+        } else if (v < 0.94) { // snowflakes in winter
+          const f = fract(r2[i] + lt * 0.06);
+          x = (r1[i] * 2 - 1) * A + 0.04 * sin(lt * 0.8 + r3[i] * 20); y = 1.1 - f * 2.2;
+          c = K6; b = winter * (0.25 + 0.35 * r3[i]);
+        } else { // sun and moon circling slowly behind the tree
+          const a = (sY / 4) * TAU + PI / 2, moon = r1[i] < 0.4, ang = moon ? a + PI : a;
+          const ox = 1.15 * min(A, 1.5) * cos(ang), oy = 0.1 + 0.75 * sin(ang), R = moon ? 0.06 : 0.09;
+          const th = r2[i] * TAU, rho = r3[i] < 0.4 ? 1 : sqrt(r3[i]);
+          x = ox + R * rho * cos(th); y = oy + R * rho * sin(th);
+          c = moon ? K4 : K6; b = (0.25 + 0.4 * (1 - rho)) * smooth(-0.6, -0.2, oy);
+        }
+        o.x[i] = x * S; o.y[i] = y * S + (1 - S) * G; o.c[i] = c; o.b[i] = b; o.s[i] = sz;
+      }
+      warmUp(o, n, p.warm);
+    },
+  },
+
+  fire: {
+    describe: 'A campfire of crossed logs with tall flickering flames and sparks drifting up into the night. path:true moves the fire to the left and lets a glowing trail of embers grow out of it, winding away to the horizon over grow seconds (a new way). Fire, flames, "sparks a flame", "lighting up a brand new way", endings and beginnings.',
+    params: { path: false, grow: 6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, X = p.path ? -0.6 * min(A, 1.6) / 1.6 : 0, Y = p.path ? -0.5 : -0.42;
+      const prog = p.path ? smooth(0, p.grow, lt) : 0;
+      const VX = 0.55 * min(A, 1.6) / 1.6, VY = 0.02;
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.42) { // flames: hot cream at the base, orange tips
+          const NT = 9, k = floor(r1[i] * NT), xk = ((k + 0.5) / NT - 0.5) * 0.42 * S;
+          const edge = 1 - abs((k + 0.5) / NT - 0.5) * 1.4;
+          const hk = edge * (0.6 + 0.4 * (0.5 + 0.5 * sin(lt * (1.1 + 0.4 * hash(k)) + k * 2.3)));
+          const f = fract(r2[i] + lt * (0.7 + 0.35 * r3[i]));
+          const wid = 0.03 * S * pow(1 - f, 0.9) * (0.5 + 0.5 * edge);
+          x = X + xk * (1 - 0.6 * f) + (r4[i] - 0.5) * 2 * wid + 0.05 * f * f * sin(lt * 1.9 + k * 1.7);
+          y = Y + 0.02 + f * 0.62 * S * hk;
+          c = 0.98 - 0.15 * f; b = (1 - f) * (0.6 + 0.5 * r3[i]) * smooth(0, 0.05, f); s = 0.6 + 0.9 * (1 - f) * r4[i];
+        } else if (v < 0.52) { // logs
+          const k = r1[i] < 0.5 ? -1 : 1, u = r2[i] * 2 - 1;
+          x = X + u * 0.28 * S; y = Y - 0.02 + k * u * 0.06 * S + (r3[i] - 0.5) * 0.05 * S;
+          c = K5; b = 0.15 + 0.35 * pow(0.5 + 0.5 * sin(t * 0.8 + r4[i] * 30), 3);
+        } else if (v < 0.6) { // warm light on the ground
+          const th = r1[i] * TAU, rho = sqrt(r2[i]);
+          x = X + 0.7 * S * rho * cos(th); y = Y - 0.04 + 0.12 * S * rho * sin(th);
+          c = K5; b = 0.18 * (1 - rho);
+        } else if (v < 0.7 || (!p.path && v < 0.88)) { // sparks
+          const f = fract(r2[i] + lt * (0.12 + 0.12 * r3[i]));
+          x = X + (r1[i] - 0.5) * 0.3 * S + 0.15 * f * sin(lt * 0.6 + r4[i] * 20) + (p.path ? 0.5 * f * f : 0);
+          y = Y + 0.15 + f * 1.4;
+          c = K5 + (K6 - K5) * r3[i]; b = (1 - f) * 0.9 * (0.5 + 0.5 * sin(t * 4 + r0[i] * 80));
+        } else if (v < 0.88) { // the new path of embers, winding away to the horizon
+          const u = r1[i], shown = smooth(u - 0.05, u, prog);
+          const cx = X + 0.15 + (VX - X - 0.15) * u + 0.28 * (1 - u) * sin(u * TAU * 1.1), cy = Y - 0.06 + (VY - Y + 0.06) * pow(u, 0.8);
+          const w = 0.14 * pow(1 - u, 1.3) + 0.008;
+          const side = r2[i] < 0.7 ? (r3[i] < 0.5 ? -1 : 1) : (r3[i] * 2 - 1);
+          x = cx + side * w; y = cy + (r4[i] - 0.5) * 0.01;
+          const flow = pow(0.5 + 0.5 * sin(u * 60 - lt * 3), 4);
+          c = K5 + (K6 - K5) * flow; b = shown * (abs(side) > 0.95 ? 0.55 + 0.6 * flow : 0.15 + 0.2 * flow) * (1 - 0.5 * u);
+        } else { // night sky
+          x = (r1[i] * 2 - 1) * A; y = -0.05 + r2[i] * 1.1;
+          c = r3[i] < 0.8 ? K6 : K4; b = 0.03 + 0.3 * pow(0.5 + 0.5 * sin(t * (0.4 + r3[i]) + r4[i] * 50), 3);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  reshape: {
+    describe: 'One glowing shape that keeps dissolving into drifting dust and re-forming as something new: shapes picks the list, from seed, circle, leaf, butterfly, heart, flame, star and spiral. every is the seconds per shape. Change, transformation, "rearranges", "changing shape", becoming someone new.',
+    params: { shapes: ['seed', 'leaf', 'butterfly', 'heart', 'flame', 'star'], every: 3.5, size: 1, warm: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const list = Array.isArray(p.shapes) && p.shapes.length ? p.shapes : [String(p.shapes)];
+      const ph = lt / p.every, k = floor(ph), f = ph - k;
+      const tr = smooth(0.6, 1, f), dis = sin(PI * tr);
+      const a1 = SHAPES[list[k % list.length]] || SHAPES.circle, a2 = SHAPES[list[(k + 1) % list.length]] || SHAPES.circle;
+      const S = p.size * (1 + 0.025 * sin(lt * 1.2)), rot = 0.06 * sin(lt * 0.35);
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.86) {
+          const u = r1[i], out = v < 0.5, rho = out ? 1 + (r3[i] - 0.5) * 0.03 : pow(r3[i], 0.6);
+          const [x1, y1] = a1.at(u, lt), [x2, y2] = a2.at(u, lt);
+          x = (x1 + (x2 - x1) * tr) * rho; y = (y1 + (y2 - y1) * tr) * rho;
+          // dissolve: drift out into dust and come back together
+          const dx = (r2[i] - 0.5) * 0.9 + 0.25 * sin(r4[i] * 40 + lt * 0.5), dy = (r3[i] - 0.5) * 0.7 + 0.18;
+          x += dis * dx; y += dis * dy;
+          const xr = x * cos(rot) - y * sin(rot), yr = x * sin(rot) + y * cos(rot);
+          x = xr * S; y = 0.05 + yr * S;
+          c = a1.c + (a2.c - a1.c) * tr;
+          b = (out ? 0.85 : 0.22 + 0.3 * rho) * (1 - 0.45 * dis);
+        } else { // dust motes all around
+          const ff = fract(r2[i] + lt * 0.015);
+          x = (r1[i] * 2 - 1) * A + 0.05 * sin(lt * 0.3 + r3[i] * 20); y = -1.05 + ff * 2.1;
+          c = K4; b = 0.1 * sin(PI * ff) * (0.5 + 0.5 * sin(t * (0.5 + r3[i]) + r4[i] * 40)) * (1 + 2 * dis);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      warmUp(o, n, p.warm);
+    },
+  },
 };
 
 // ---------- helpers for the resilience scenes ----------
@@ -6826,3 +7199,107 @@ function manParts(L, mouth, lt) {
   else parts.push({ k: 'line', x1: x - 0.03, y1: hy - 0.075, x2: x + 0.03, y2: hy - 0.075, w: 0.01, c: 0.5, b: 1.7, wt: 0.025 });
   return parts;
 }
+
+// ---------- helpers for the change scenes (road, river, leaves, grip, path, climber, yearturn, reshape) ----------
+// warm (0..1): that share of the pixels turns fire orange to warm cream (the same pixels every frame).
+function warmUp(o, n, w) {
+  if (!w) return;
+  for (let i = 0; i < n; i++) if (hash(i * 1.37 + 5) < w) { o.c[i] = K5 + 0.04 * fract(o.c[i] * 7.3); o.b[i] *= 0.8; }
+}
+
+// A road or a river winding away to hills on the horizon, seen in perspective.
+function vista(o, n, { t, lt, A, r, p }, river) {
+  const [r0, r1, r2, r3, r4] = r;
+  const H = 0.08, ph = 0.7 + 0.2 * sin(lt * 0.07), wind = p.wind;
+  const cx = (z) => wind * 1.5 * (sin(0.3 * z + ph) - sin(0.3 + ph));
+  const W = river ? 0.75 : 0.55;
+  const vx = cx(45) / 45, rise = p.sun ? smooth(0, 10, lt) : 0;
+  for (let i = 0; i < n; i++) {
+    const v = r0[i];
+    let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+    if (v < 0.5) { // the land, and the road surface or the water
+      y = H - 0.005 - r1[i] * (1.05 + H);
+      const z = min(60, 1.15 / (H - y)), fog = pow(min(1, 3 / z), 0.5);
+      x = (r2[i] * 2 - 1) * A * 1.05;
+      const wx = x * z, d = (wx - cx(z)) / W;
+      if (abs(d) < 1) {
+        if (river) {
+          const flow = fract(z * 0.35 + d * 0.5 - lt * 0.55 + r3[i] * 0.12), streak = pow(sin(PI * flow), 8);
+          const glint = pow(0.5 + 0.5 * sin(wx * 4 + z * 1.3 - t * 1.4 + r3[i] * 3), 10);
+          c = K3 + (K4 - K3) * streak * 0.7; b = fog * (0.16 + 0.45 * streak + 0.45 * glint);
+        } else { c = K1; b = fog * 0.1; }
+      } else {
+        const stripe = 0.5 + 0.5 * sin(wx * 1.6 + z * 0.2), bank = river && abs(d) < 1.25;
+        c = bank ? K2 : K1 + (K2 - K1) * stripe * r3[i]; b = fog * (bank ? 0.45 : 0.1 + 0.3 * stripe * r3[i]);
+      }
+    } else if (v < 0.72) { // road edges and sliding centre dashes, or extra ripples on the river
+      y = H - 0.003 - pow(r1[i], 1.4) * (1.05 + H);
+      const z = min(60, 1.15 / (H - y)), fog = pow(min(1, 3 / z), 0.4);
+      if (river && r2[i] < 0.4) { // grassy bank edges
+        const side = r3[i] < 0.5 ? -1 : 1;
+        x = (cx(z) + side * W * (1.02 + 0.06 * r4[i])) / z; c = K2; b = fog * 0.6;
+      } else if (river) {
+        const d = (r3[i] * 2 - 1) * 0.95, wx = cx(z) + d * W;
+        x = wx / z;
+        const glint = pow(0.5 + 0.5 * sin(wx * 5 + z * 1.7 - t * 1.6 + r4[i] * 4), 6);
+        c = K3 + (K4 - K3) * glint; b = fog * (0.08 + 0.7 * glint);
+      } else if (r2[i] < 0.7) {
+        const side = r3[i] < 0.5 ? -1 : 1;
+        x = (cx(z) + side * W + (r4[i] - 0.5) * 0.06) / z; c = K4; b = fog * 0.75;
+      } else {
+        x = (cx(z) + (r3[i] - 0.5) * 0.05) / z; c = K6;
+        b = fract(z * 0.45 + lt * 0.7) < 0.45 ? fog * 0.9 : 0;
+      }
+    } else if (v < 0.84) { // hills on the horizon
+      x = (r1[i] * 2 - 1) * A * 1.05;
+      const top = H + 0.05 + 0.06 * (0.5 + 0.5 * sin(x * 1.7 + 0.5)) + 0.035 * sin(x * 4.3 + 1.2) + 0.015 * sin(x * 9.1);
+      if (r2[i] < 0.45) { y = top + (r3[i] - 0.5) * 0.006; b = 0.4; } else { y = H + (top - H) * r3[i]; b = 0.08; }
+      c = K1 + 0.08 * r4[i];
+    } else { // the sky: stars, or a dawn sun rising where the road or river meets it
+      if (p.sun && r1[i] < 0.5) {
+        const th = r2[i] * TAU, ray = r3[i] > 0.7, R = 0.12;
+        const rho = ray ? 1.25 + (r3[i] - 0.7) * 2.2 : sqrt(r3[i] / 0.7);
+        const a = ray ? floor(r2[i] * 14) * TAU / 14 + lt * 0.05 : th;
+        x = vx + R * rho * cos(a); y = H + 0.01 + 0.25 * rise + R * rho * sin(a);
+        if (y < H + 0.005) y = H + 0.005;
+        c = ray ? K5 : K6 - 0.1 * rho; b = (ray ? 0.4 * (1 - (rho - 1.25) / 0.66) : 0.5 + 0.5 * (1 - rho)) * (0.3 + 0.7 * rise);
+      } else {
+        x = (r1[i] * 2 - 1) * A * 1.05; y = H + pow(r2[i], 1.3) * (1.05 - H);
+        const tw = 0.5 + 0.5 * sin(t * (0.5 + r3[i] * 1.2) + r4[i] * 50);
+        c = r3[i] < 0.75 ? K6 : K4; b = 0.04 + 0.3 * tw * tw * smooth(H, H + 0.3, y) * (p.sun ? 0.6 : 1);
+        if (p.sun && y < H + 0.25) { c = K5; b = 0.05 + 0.15 * (1 - (y - H) / 0.25) * rise; }
+      }
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Shapes for reshape. at(u) gives the outline point for u in 0..1, starting at the top and
+// going round the same way for every shape, so pixels glide from one shape to the next.
+const SHAPES = {
+  seed: { c: K2, at: (u) => { const a = u * TAU; return [0.13 * sin(a), 0.19 * cos(a) - 0.05 * cos(a) * cos(a)]; } },
+  circle: { c: K3, at: (u) => { const a = u * TAU; return [0.42 * sin(a), 0.42 * cos(a)]; } },
+  leaf: { c: K2, at: (u) => {
+    const a = u * TAU, x = 0.27 * sin(a) * pow(abs(sin(a)), 0.3), y = 0.55 * cos(a);
+    return [x * cos(0.45) + y * sin(0.45), -x * sin(0.45) + y * cos(0.45)];
+  } },
+  butterfly: { c: K4, at: (u, lt) => {
+    const a = u * TAU, R = Math.exp(cos(a)) - 2 * cos(4 * a), fl = 0.75 + 0.25 * cos(lt * 2.2);
+    return [0.12 * sin(a) * R * fl, 0.12 * cos(a) * R - 0.06];
+  } },
+  heart: { c: K5, at: (u) => {
+    const a = u * TAU, s3 = sin(a);
+    return [0.028 * 16 * s3 * s3 * s3, 0.028 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) + 0.03];
+  } },
+  flame: { c: K5, at: (u, lt) => {
+    const a = u * TAU, x = 0.36 * sin(a) * pow(sin(a / 2), 1.5), y = 0.5 * cos(a) - 0.05;
+    return [x + 0.03 * sin(y * 9 + lt * 2.5) * (1 - cos(a)) * 0.5, y];
+  } },
+  star: { c: K6, at: (u) => {
+    const e = u * 10, k = floor(e) % 10, f = e - floor(e);
+    const p = (j) => { const R = j % 2 ? 0.2 : 0.5, a = PI / 2 - j * PI / 5; return [R * cos(a), R * sin(a)]; };
+    const [x1, y1] = p(k), [x2, y2] = p(k + 1);
+    return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f];
+  } },
+  spiral: { c: K4, at: (u) => { const a = u * TAU * 3, R = 0.05 + 0.42 * u; return [R * sin(a), R * cos(a)]; } },
+};
