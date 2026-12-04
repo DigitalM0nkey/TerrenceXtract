@@ -49,7 +49,12 @@ import soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from transcribe import find_phrases  # noqa: E402
 
-NUMBERS = {"1": "one", "2": "two", "3": "three", "4": "four", "5": "five"}
+# Whisper often writes sung numbers as digits ("6, 7", "11"): turn them back
+# into words so they match the lyrics.
+NUMBERS = {str(i): w for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen "
+    "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
+NUMBERS.update({"30": "thirty", "40": "forty", "50": "fifty", "100": "hundred"})
 
 
 def norm_words(text):

@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 61 scenes
+## The 88 scenes
 
 ### `dust`
 
@@ -208,9 +208,9 @@ Example: `{ "at": 12.0, "scene": "footprints", "step": 0.55 }`
 
 ### `hands`
 
-Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.
+Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. text:"11" writes a short word or number big above the crowd. Hands up, celebrating, alive, crowd, party, "crowd chanting".
 
-Options: `count` (default 3), `size` (default 1)
+Options: `count` (default 3), `size` (default 1), `text` (default "")
 
 Example: `{ "at": 12.0, "scene": "hands", "count": 3 }`
 
@@ -437,6 +437,222 @@ A cosy pile of toys: a teddy bear sitting up, a stack of picture books, a stripe
 Options: `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "toys", "size": 1 }`
+
+### `cosmos`
+
+Deep space: a dense field of twinkling stars, a big slowly turning spiral galaxy, a smaller one far away, soft nebula clouds and now and then a shooting star. Space, stars, cosmic, intros, outros, "magic", "higher".
+
+Options: `size` (default 1), `spin` (default 0.08)
+
+Example: `{ "at": 12.0, "scene": "cosmos", "size": 1 }`
+
+### `shaker`
+
+A glass spice shaker tipped upside down, shaking smoothly from side to side, sprinkling glittering red, orange and gold grains that drift down and slowly turn into twinkling stars, in deep space. Sprinkle, shake, dash, spice, salt, "magic dust". shake is how fast it shakes (0 holds it still); x/y move it.
+
+Options: `size` (default 1), `shake` (default 1), `x` (default -0.3), `y` (default 0.42)
+
+Example: `{ "at": 12.0, "scene": "shaker", "size": 1 }`
+
+### `fries`
+
+A carton of hot fries with spice sprinkles glittering down onto them and steam curling up, in deep space. flames:true lights warm flames around the carton. Fries, food, "hot fries", a dish, bakin', the meal.
+
+Options: `size` (default 1), `flames` (default false), `sprinkle` (default true)
+
+Example: `{ "at": 12.0, "scene": "fries", "size": 1 }`
+
+### `chili`
+
+A big curved red chili pepper with a little gold stem, gently rocking, with warm flames rising around it (flames 0 to 1.5, 0 for none) and sparks drifting up, in deep space. Heat, spice, hot, bold, fire, "turn up the heat".
+
+Options: `size` (default 1), `flames` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chili", "size": 1 }`
+
+### `chefhat`
+
+A puffy white chef's hat tipping and bobbing proudly, with gold sparkles twinkling around it, in deep space. Chefs, cooking, "yes, chef!", game-changer, pride.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chefhat", "size": 1 }`
+
+### `zing`
+
+A comic-book burst: a spiky gold star slowly turning, sparks flying out of its points and a shouted word in the middle (text, default "ZING!"; keep it short, like "GO!" or "YUM!"). Shouts, flavour hits, "Zing!", "Go!", big moments.
+
+Options: `text` (default "ZING!"), `size` (default 1), `spikes` (default 14)
+
+Example: `{ "at": 12.0, "scene": "zing", "text": "ZING!" }`
+
+### `tongue`
+
+Big smiling cartoon lips with a tongue licking slowly across the top lip, and little gold sparkles of flavour popping around it, in deep space. lick is how many licks per second (0 keeps the tongue still, poking out). Tongue, taste, lick, yum, "taste buds tingle", crave.
+
+Options: `size` (default 1), `lick` (default 0.6)
+
+Example: `{ "at": 12.0, "scene": "tongue", "size": 1 }`
+
+### `launch`
+
+The meal takes off: a carton of fries rises up with a warm rocket flame under it while stars streak past faster and faster and glittering spice trails behind. "Take it higher", "to the stars", endings, lift-off. rise is the seconds it takes to climb.
+
+Options: `size` (default 1), `rise` (default 6)
+
+Example: `{ "at": 12.0, "scene": "launch", "size": 1 }`
+
+### `chant`
+
+A big "6" and "7" that burst in one after the other, then a "HEY!" flash below them, with streaks of light flying out on every hit. For chanted number hooks ("Six, seven! HEY!"). every = seconds per chant, start = seconds from the scene start to the first "6", seven and hey = where in each chant (0..1) the "7" and the "HEY!" land. a, b and shout change the words.
+
+Options: `every` (default 1.24), `start` (default 0.6), `seven` (default 0.35), `hey` (default 0.62), `a` (default "6"), `b` (default "7"), `shout` (default "HEY!"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chant", "every": 1.24 }`
+
+### `meter`
+
+A big rating meter: a half-circle gauge from 0 to 10 (purple, then orange, then lime) whose needle swings up, overshoots, wobbles and settles on value. label puts a word under it; pocket:true lights a glowing band around value ("in the pocket"). A value over 10 jams the needle past the end. Ratings, "not a ten on the meter", stuck in the middle, average, "perfectly in the pocket".
+
+Options: `value` (default 6.7), `label` (default ""), `pocket` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "meter", "value": 6.7 }`
+
+### `sneakers`
+
+A pair of legs in baggy thrift-store jeans and big sneakers strutting along a sidewalk that slides past, with a little sparkle on every step. Walking, strutting, swagger, jeans, sneakers, "every step a small victory".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sneakers", "speed": 1 }`
+
+### `hoop`
+
+A basketball player rises for a jump shot on the left; the ball arcs across into the hoop on the right, swishes through the net and bounces back to them. One shot every period seconds; the swish lands about 0.78 of the way through. Basketball, jump shot, "nothing but net", winning, sport.
+
+Options: `period` (default 2.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hoop", "period": 2.6 }`
+
+### `snack`
+
+A cool sprinkled donut wearing sunglasses and a big grin, rocking side to side with swagger. Snacks, treats, "swagger like a snack", fun food, confidence.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "snack", "size": 1 }`
+
+### `stars`
+
+A rating of ten stars in two rows. They light up one after another up to lit (6.7 lights six and most of the seventh); the rest stay as dim outlines. Ratings, "ten stars", superstar, "pretty good", reviews.
+
+Options: `count` (default 10), `lit` (default 6.7), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stars", "count": 10 }`
+
+### `dishes`
+
+Washing up. joy:false: a plate scrubbed slowly round and round in a dim sink under a dripping tap (a chore, punishment). joy:true: the sponge becomes a little pirate ship with a mast, a sail and a skull flag, rocking on foamy waves with soap bubbles rising. Dishes, sponge, pirates, chores turned into play.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "dishes", "joy": false }`
+
+### `walk`
+
+A person walking a dog on a lead. joy:false: head down, slow steps on grey pavement slabs sliding past. joy:true: marching with high knees like an explorer, in a pith helmet with a flag held high, the dog marching too, mountains and a big sun on the horizon. Walking the dog, expeditions, adventures, marching.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "walk", "joy": false }`
+
+### `laundry`
+
+Folding laundry. joy:false: a tired person folding a shirt at a table, a pile of folded shirts and a slow wall clock ticking (clocking in, chores). joy:true: the same person in a hero pose with a flapping cape, holding a folded shirt high, the pile glowing with sparkles. Laundry, shirts, chores, heroes.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "laundry", "joy": false }`
+
+### `pancakes`
+
+Making pancakes. joy:false: a pancake jiggling in a pan like a sleepy machine, a flat stack on a plate and little Zzz floating up. joy:true: a pancake flipped sky high and spinning back into the pan, under a string of carnival bunting, with a tall stack dripping syrup. Pancakes, breakfast, flipping, carnival.
+
+Options: `joy` (default false), `size` (default 1), `every` (default 2.6)
+
+Example: `{ "at": 12.0, "scene": "pancakes", "joy": false }`
+
+### `lawn`
+
+Mowing the lawn. joy:false: a person trudging behind a mower in a dark rut on a dull flat lawn. joy:true: bright racing stripes in the grass, the mower zooming, the person cheering with a checkered flag waving. Lawn, mowing, garden, racing, "first one cut".
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "lawn", "joy": false }`
+
+### `raincoat`
+
+A person in a raincoat and hood out in the rain. joy:false: hunched under a grey cloud, head down, splashing through a puddle (a gloomy day). joy:true: drumming on their raincoat chest, raindrops bouncing off in little splashes, a big smile and sparkles. Rain, rainy days, raincoats, drums, drum solos.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "raincoat", "joy": false }`
+
+### `grocery`
+
+A grocery queue. joy:false: four tired shoppers with carts standing still in a line at the checkout under a slow clock. joy:true: the queue on a stage between red curtains under a spotlight, bouncing and laughing, with a front row of audience heads bobbing with laughter. Shopping, waiting in line, comedy shows, audiences.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "grocery", "joy": false }`
+
+### `astronaut`
+
+A smiling astronaut floating gently over a little planet, planting a flag, with a ringed planet and twinkling stars behind. Space, exploring, discovering, dreams, adventure.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "astronaut", "size": 1 }`
+
+### `chef`
+
+A cheerful chef in a tall puffy hat tossing food high out of a flaming pan with a flourish, sparkles flying. Chefs, cooking with flair, kitchens, secret sauce.
+
+Options: `size` (default 1), `every` (default 2.2)
+
+Example: `{ "at": 12.0, "scene": "chef", "size": 1 }`
+
+### `teacher`
+
+A teacher pointing at a chalkboard whose drawings come alive: a rocket lifting off the board, a star, a heart and 1+1=2, with sparkles floating out into the room. Teachers, school, lessons, learning, bringing ideas to life.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "teacher", "size": 1 }`
+
+### `bedtime`
+
+Bedtime as a quest: a child tucked into bed waving a toy sword, a parent beside them reading from a storybook with the other hand raised like a knight, the shadow of a castle with flags on the wall and a moon in the window. Bedtime, parents, stories, quests, adventures at night.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bedtime", "size": 1 }`
+
+### `moonwalk`
+
+A person in a hat moonwalking smoothly backwards across the stage, holding a bulging trash bag, sliding away from a trash can, with a big full moon and stars behind. Taking out the trash, moonwalking, dancing, a big finish.
+
+Options: `size` (default 1), `slide` (default 12)
+
+Example: `{ "at": 12.0, "scene": "moonwalk", "size": 1 }`
+
+### `notes`
+
+Little music notes drifting and swaying across the screen like whistled tunes, around a whistling cartoon face (face:false for notes only). Whistling, humming, snaps, intros and outros, a happy tune.
+
+Options: `face` (default true), `count` (default 14), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "notes", "face": true }`
 
 ### `glow`
 
