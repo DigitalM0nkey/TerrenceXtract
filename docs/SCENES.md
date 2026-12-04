@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 88 scenes
+## The 94 scenes
 
 ### `dust`
 
@@ -717,4 +717,52 @@ An old lantern standing on the ground in the dark, its flame burning calm and st
 Options: `size` (default 1), `warm` (default 0.8)
 
 Example: `{ "at": 12.0, "scene": "lantern", "size": 1 }`
+
+### `traffic`
+
+A neon city street at night in perspective: headlights racing towards you on the left and red tail lights streaking away on the right, leaving long light trails, dashed lane lines rushing past and tall towers full of lit windows and neon signs on the horizon. Racing, rush hour, city lights, traffic, "the fast world". speed slows it down (0.2) or speeds it up (1.5).
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "traffic", "speed": 1 }`
+
+### `phone`
+
+A smartphone standing up, its screen glowing, notifications sliding in one after another and stacking up, with soft buzz ripples spreading from its sides as it sways. Buzzing phone, messages, inbox, emails, busy, "can't switch off". quiet:true turns it face-calm: dark screen with a little crescent moon and no buzzing ("the inbox waits till another dawn").
+
+Options: `quiet` (default false), `size` (default 1), `every` (default 0.9)
+
+Example: `{ "at": 12.0, "scene": "phone", "quiet": false }`
+
+### `clock`
+
+A round clock. fast:true is an alarm clock with bells whose hands race round while pages of a calendar fly past (deadlines, rushing, no time). melt (0..1) makes it melt slowly over the edge of a table like a dream, its hands stopping, with slow drips ("no clocks ticking", time stands still, timeless).
+
+Options: `fast` (default false), `melt` (default 0), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clock", "fast": false }`
+
+### `bamboo`
+
+Inside the lounge at night: bamboo poles for walls on both sides, a bamboo beam with paper lanterns hanging from it and swaying gently, each glowing warm, and through the open front a moonlit sea under the stars with a bamboo railing. Bamboo walls, lantern light, a tiki bar, a beach hut, "back inside the lounge".
+
+Options: `lanterns` (default 3), `moon` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bamboo", "lanterns": 3 }`
+
+### `velvet`
+
+A deep velvet night sky full of soft stars that slowly drift closer and grow, a few big ones with gentle four-point sparkles, framed by heavy velvet curtains on both sides. "Stars lean close in the velvet night", a starry night, romance, a dreamy lounge.
+
+Options: `speed` (default 1), `curtains` (default true)
+
+Example: `{ "at": 12.0, "scene": "velvet", "speed": 1 }`
+
+### `tide`
+
+A moonlit sea at night seen from the shore: a silver moon path, rows of gentle waves slowly pulling out towards the horizon, and a little glowing swim ring drifting out along the moonlight towards a small palm island with a warm light on the far side. "Feel the tide, let it pull you to the other side", drifting away, letting go, the far shore.
+
+Options: `drift` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "tide", "drift": 1 }`
 

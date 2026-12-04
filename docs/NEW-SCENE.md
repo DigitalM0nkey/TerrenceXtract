@@ -67,5 +67,13 @@ For anything else:
    `node tools/check-song.js`, then look at it with `node tools/snapshot.js <slug> <time>`
    and preview with `node tools/serve.js`.
 
+**Fading something out.** `smooth(a, b, v)` also works with `a` larger than
+`b`: `smooth(1, 0.9, d)` is 1 below 0.9 and fades to 0 at 1. Use it to fade
+pixels out at the far end of a loop (stars flying past, waves reaching the
+horizon) so they never pop. For a scene where something happens over time
+(a clock melting, a ring drifting away), make it finish within about 2 to 3
+seconds of `lt`, or give it an option for that, because lines in fast songs
+change every 2 to 3 seconds.
+
 Quick visual test without music: in a song.json temporarily put your scene at
 `"at": 0` and open the song in the preview.
