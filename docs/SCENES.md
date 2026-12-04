@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 60 scenes
+## The 80 scenes
 
 ### `dust`
 
@@ -208,9 +208,9 @@ Example: `{ "at": 12.0, "scene": "footprints", "step": 0.55 }`
 
 ### `hands`
 
-Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.
+Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. text:"11" writes a short word or number big above the crowd. Hands up, celebrating, alive, crowd, party, "crowd chanting".
 
-Options: `count` (default 3), `size` (default 1)
+Options: `count` (default 3), `size` (default 1), `text` (default "")
 
 Example: `{ "at": 12.0, "scene": "hands", "count": 3 }`
 
@@ -389,6 +389,166 @@ A little sailboat with white sails drifting away across a calm sea, bobbing gent
 Options: `night` (default false), `drift` (default 1), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "sailboat", "night": false }`
+
+### `koala`
+
+A cute cartoon koala with big fluffy ears, a big nose and a little round belly, sitting and smiling. wake:true starts with sleepy closed eyes that open wakeAt seconds in, under a rising sun; wave:true waves one paw; mouth:"o" makes a small worried "oh"; shake (0..1) turns the head gently side to side for "no, no, no". Koala, Kiki, waking up, friends, animals.
+
+Options: `size` (default 1), `wake` (default false), `wakeAt` (default 1.6), `wave` (default false), `mouth` (default "smile"), `shake` (default 0)
+
+Example: `{ "at": 12.0, "scene": "koala", "size": 1 }`
+
+### `princess`
+
+A little cartoon princess (a toddler) with a sparkly crown, pigtails, rosy cheeks and a twirly dress, gently swaying and waving one hand. Princess, baby, girl, Becca, wanting to play.
+
+Options: `size` (default 1), `wave` (default true)
+
+Example: `{ "at": 12.0, "scene": "princess", "size": 1 }`
+
+### `friends`
+
+The koala and the little princess standing side by side on soft grass. hug:true makes them step together and hug hugAt seconds in, with a heart above; house:true puts a cosy little house behind them; hearts (a number) floats that many little hearts up around them. Friends, together, hugging, "nice and tight", "safe at home".
+
+Options: `size` (default 1), `hug` (default false), `hugAt` (default 1.2), `house` (default false), `hearts` (default 0)
+
+Example: `{ "at": 12.0, "scene": "friends", "size": 1 }`
+
+### `bus`
+
+A big friendly yellow bus driving along a street, its wheels turning, with little houses and trees sliding past behind it. beep:true sends out soft "beep" sound rings from its horn; away:true makes it drive off slowly into the distance. Bus, wheels, street, "beep beep", driving, going far.
+
+Options: `size` (default 1), `beep` (default false), `away` (default false), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bus", "size": 1 }`
+
+### `house`
+
+A cosy little house with a pink roof, a front door, warm glowing windows and smoke curling from the chimney, on a soft green hill. sky picks what is above it: "sun", "moon" (stars, windows glow brighter) or "cycle" (the sun and moon take turns across the sky, every period seconds). heart:true puts a glowing heart in the round attic window. Home, safe, staying in, family, day and night.
+
+Options: `size` (default 1), `sky` (default "sun"), `period` (default 10), `heart` (default true)
+
+Example: `{ "at": 12.0, "scene": "house", "size": 1 }`
+
+### `toys`
+
+A cosy pile of toys: a teddy bear sitting up, a stack of picture books, a striped ball rolling gently and toy blocks, with soft sparkles around. Toys, books, playing, playroom, care.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "toys", "size": 1 }`
+
+### `cosmos`
+
+Deep space: a dense field of twinkling stars, a big slowly turning spiral galaxy, a smaller one far away, soft nebula clouds and now and then a shooting star. Space, stars, cosmic, intros, outros, "magic", "higher".
+
+Options: `size` (default 1), `spin` (default 0.08)
+
+Example: `{ "at": 12.0, "scene": "cosmos", "size": 1 }`
+
+### `shaker`
+
+A glass spice shaker tipped upside down, shaking smoothly from side to side, sprinkling glittering red, orange and gold grains that drift down and slowly turn into twinkling stars, in deep space. Sprinkle, shake, dash, spice, salt, "magic dust". shake is how fast it shakes (0 holds it still); x/y move it.
+
+Options: `size` (default 1), `shake` (default 1), `x` (default -0.3), `y` (default 0.42)
+
+Example: `{ "at": 12.0, "scene": "shaker", "size": 1 }`
+
+### `fries`
+
+A carton of hot fries with spice sprinkles glittering down onto them and steam curling up, in deep space. flames:true lights warm flames around the carton. Fries, food, "hot fries", a dish, bakin', the meal.
+
+Options: `size` (default 1), `flames` (default false), `sprinkle` (default true)
+
+Example: `{ "at": 12.0, "scene": "fries", "size": 1 }`
+
+### `chili`
+
+A big curved red chili pepper with a little gold stem, gently rocking, with warm flames rising around it (flames 0 to 1.5, 0 for none) and sparks drifting up, in deep space. Heat, spice, hot, bold, fire, "turn up the heat".
+
+Options: `size` (default 1), `flames` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chili", "size": 1 }`
+
+### `chefhat`
+
+A puffy white chef's hat tipping and bobbing proudly, with gold sparkles twinkling around it, in deep space. Chefs, cooking, "yes, chef!", game-changer, pride.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chefhat", "size": 1 }`
+
+### `zing`
+
+A comic-book burst: a spiky gold star slowly turning, sparks flying out of its points and a shouted word in the middle (text, default "ZING!"; keep it short, like "GO!" or "YUM!"). Shouts, flavour hits, "Zing!", "Go!", big moments.
+
+Options: `text` (default "ZING!"), `size` (default 1), `spikes` (default 14)
+
+Example: `{ "at": 12.0, "scene": "zing", "text": "ZING!" }`
+
+### `tongue`
+
+Big smiling cartoon lips with a tongue licking slowly across the top lip, and little gold sparkles of flavour popping around it, in deep space. lick is how many licks per second (0 keeps the tongue still, poking out). Tongue, taste, lick, yum, "taste buds tingle", crave.
+
+Options: `size` (default 1), `lick` (default 0.6)
+
+Example: `{ "at": 12.0, "scene": "tongue", "size": 1 }`
+
+### `launch`
+
+The meal takes off: a carton of fries rises up with a warm rocket flame under it while stars streak past faster and faster and glittering spice trails behind. "Take it higher", "to the stars", endings, lift-off. rise is the seconds it takes to climb.
+
+Options: `size` (default 1), `rise` (default 6)
+
+Example: `{ "at": 12.0, "scene": "launch", "size": 1 }`
+
+### `chant`
+
+A big "6" and "7" that burst in one after the other, then a "HEY!" flash below them, with streaks of light flying out on every hit. For chanted number hooks ("Six, seven! HEY!"). every = seconds per chant, start = seconds from the scene start to the first "6", seven and hey = where in each chant (0..1) the "7" and the "HEY!" land. a, b and shout change the words.
+
+Options: `every` (default 1.24), `start` (default 0.6), `seven` (default 0.35), `hey` (default 0.62), `a` (default "6"), `b` (default "7"), `shout` (default "HEY!"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chant", "every": 1.24 }`
+
+### `meter`
+
+A big rating meter: a half-circle gauge from 0 to 10 (purple, then orange, then lime) whose needle swings up, overshoots, wobbles and settles on value. label puts a word under it; pocket:true lights a glowing band around value ("in the pocket"). A value over 10 jams the needle past the end. Ratings, "not a ten on the meter", stuck in the middle, average, "perfectly in the pocket".
+
+Options: `value` (default 6.7), `label` (default ""), `pocket` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "meter", "value": 6.7 }`
+
+### `sneakers`
+
+A pair of legs in baggy thrift-store jeans and big sneakers strutting along a sidewalk that slides past, with a little sparkle on every step. Walking, strutting, swagger, jeans, sneakers, "every step a small victory".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sneakers", "speed": 1 }`
+
+### `hoop`
+
+A basketball player rises for a jump shot on the left; the ball arcs across into the hoop on the right, swishes through the net and bounces back to them. One shot every period seconds; the swish lands about 0.78 of the way through. Basketball, jump shot, "nothing but net", winning, sport.
+
+Options: `period` (default 2.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hoop", "period": 2.6 }`
+
+### `snack`
+
+A cool sprinkled donut wearing sunglasses and a big grin, rocking side to side with swagger. Snacks, treats, "swagger like a snack", fun food, confidence.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "snack", "size": 1 }`
+
+### `stars`
+
+A rating of ten stars in two rows. They light up one after another up to lit (6.7 lights six and most of the seventh); the rest stay as dim outlines. Ratings, "ten stars", superstar, "pretty good", reviews.
+
+Options: `count` (default 10), `lit` (default 6.7), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stars", "count": 10 }`
 
 ### `dishes`
 
