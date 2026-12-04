@@ -6,7 +6,7 @@ next in time with the music: an eye closing on "close your eyes", an ocean on
 "flow like the waves", a heart on "little heart, big and strong".
 
 - Pick a song, the screen fades to black, the title appears, and the music starts.
-- The visuals pulse on every beat (detected ahead of time) and swell in choruses.
+- The visuals swell smoothly with the loudness of the music and grow stronger in choruses.
 - Scrub forwards and backwards: every frame is calculated from the song time.
 - Press **Lyrics** (or `L`) to show the words, **F** for fullscreen, Space to pause,
   arrow keys to skip 5 seconds.

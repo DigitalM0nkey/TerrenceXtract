@@ -16,7 +16,8 @@
 //   ctx.t   song time in seconds        ctx.lt  seconds since this scene started
 //   ctx.A   width / height of screen    ctx.p   params (defaults merged with song.json entry)
 //   ctx.r   five arrays of fixed random numbers 0..1 per particle: r[0][i] .. r[4][i]
-//   ctx.audio {beat, accent, energy, bass, treble}  all 0..1 at this moment
+//   ctx.audio {energy, bass, treble}  smooth 0..1 loudness curves at this moment
+//             (beat and accent also exist but are sharp spikes; avoid them, they look jittery)
 //   ctx.intensity  the entry's intensity (1 normal, 1.3-1.6 for choruses)
 //
 // RULE: fill() must only depend on its inputs (no Math.random, no Date, no
@@ -357,7 +358,7 @@ export const SCENES = {
     fill(o, n, { lt, r, p, audio }) {
       const [r0, r1, r2, r3, r4] = r;
       const R = 0.55 * p.size, tilt = 0.42, ct = cos(tilt), st = sin(tilt);
-      const shake = p.loud * (0.25 + audio.bass * 0.75 + audio.accent * 0.6);
+      const shake = p.loud * (0.3 + audio.bass * 0.9);
       for (let i = 0; i < n; i++) {
         let x, y, b, c;
         if (r0[i] < 0.8) {
@@ -381,11 +382,11 @@ export const SCENES = {
   },
 
   heart: {
-    describe: 'A glowing heart that beats with the music. Love, heart, strong, warmth.',
+    describe: 'A glowing heart that gently swells, like a slow heartbeat. Love, heart, strong, warmth.',
     params: { size: 1 },
-    fill(o, n, { r, p, audio }) {
+    fill(o, n, { lt, r, p }) {
       const [r0, r1, r2, r3, r4] = r;
-      const sc = (0.55 / 17) * p.size * (1 + 0.06 * audio.beat);
+      const sc = (0.55 / 17) * p.size * (1 + 0.035 * Math.sin(lt * 1.6));
       for (let i = 0; i < n; i++) {
         const th = r1[i] * TAU;
         const s3 = sin(th);

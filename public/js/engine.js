@@ -167,15 +167,27 @@ export class Engine {
     this.gl.viewport(0, 0, w, h);
   }
 
+  // Audio features at time t. energy/bass/treble are averaged over about 1.5 seconds
+  // so the visuals swell smoothly with the music instead of flickering.
+  // beat/accent are sharp spikes; the engine only uses them if song.json sets "beatPulse".
   audioAt(t) {
     const a = this.analysis;
     if (!a) return { beat: 0, accent: 0, energy: 0.5, bass: 0.5, treble: 0.5 };
+    const avg = (curve) => {
+      let sum = 0, wsum = 0;
+      for (let k = -6; k <= 6; k++) {
+        const w = 1 - Math.abs(k) / 7;
+        sum += sampleCurve(curve, a.rate, Math.max(0, t + k * 0.125)) * w;
+        wsum += w;
+      }
+      return sum / wsum;
+    };
     return {
       beat: Math.exp(-sinceLast(a.beats, t) / 0.16),
       accent: Math.exp(-sinceLast(a.onsets, t) / 0.12),
-      energy: sampleCurve(a.energy, a.rate, t),
-      bass: sampleCurve(a.bass, a.rate, t),
-      treble: sampleCurve(a.treble, a.rate, t),
+      energy: avg(a.energy),
+      bass: avg(a.bass),
+      treble: avg(a.treble),
     };
   }
 
@@ -208,9 +220,11 @@ export class Engine {
     const I = entry.intensity;
     const dur = this.duration;
     const fade = opts.ambient ? 1 : smooth(0, 3, t) * (1 - smooth(dur - 5, dur - 0.5, t));
-    const pulse = 1 + 0.025 * audio.beat * I + 0.015 * audio.accent;
-    const bright = 1.7 * (opts.dim || 1) * fade * (0.6 + 0.55 * audio.energy) * (0.8 + 0.2 * I) * (1 + 0.35 * audio.beat * I);
-    const sizeMul = (0.85 + 0.35 * audio.bass) * (opts.sizeMul || 1);
+    // Optional beat pulse (off by default: set "beatPulse": 0.5 in song.json to enable)
+    const bp = (this.song && this.song.beatPulse) || 0;
+    const pulse = 1 + bp * (0.025 * audio.beat * I + 0.015 * audio.accent);
+    const bright = 1.7 * (opts.dim || 1) * fade * (0.6 + 0.55 * audio.energy) * (0.8 + 0.2 * I) * (1 + bp * 0.35 * audio.beat * I);
+    const sizeMul = (0.9 + 0.25 * audio.bass) * (opts.sizeMul || 1);
     const jit = 0.0035 * (1 + audio.treble) * I;
     const dir = k % 2 ? -1 : 1;
     const [R0, R1, R2, R3, R4] = this.r;

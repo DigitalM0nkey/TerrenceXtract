@@ -104,7 +104,7 @@ Example: `{ "at": 12.0, "scene": "globe", "loud": 0 }`
 
 ### `heart`
 
-A glowing heart that beats with the music. Love, heart, strong, warmth.
+A glowing heart that gently swells, like a slow heartbeat. Love, heart, strong, warmth.
 
 Options: `size` (default 1)
 

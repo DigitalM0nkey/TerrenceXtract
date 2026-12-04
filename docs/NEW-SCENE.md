@@ -21,7 +21,7 @@ Only do this when no scene in `docs/SCENES.md` fits a lyric. Scenes live in
    part (`if (r[0][i] < 0.3) { ...outline... } else { ...fill... }`), and the
    others for the position within that part.
 6. Use `ctx.lt` (seconds since the scene started) for growth and motion, and
-   `ctx.audio.beat` / `ctx.audio.bass` to react to the music.
+   `ctx.audio.energy` / `ctx.audio.bass` (smooth loudness curves) to react to the music. Avoid `ctx.audio.beat`: it spikes on every beat and looks jittery.
 7. **Never** use `Math.random()`, `Date.now()` or `performance.now()`, and never
    keep variables that change between frames. The same time must always give the
    same picture.

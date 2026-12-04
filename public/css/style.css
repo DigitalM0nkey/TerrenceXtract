@@ -101,6 +101,34 @@ body.leaving #home { opacity: 0; filter: blur(6px); }
 .curtain { position: fixed; inset: 0; z-index: 20; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
 body.leaving .curtain { opacity: 1; }
 
+/* ---------- loader ---------- */
+.loader {
+  position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 22px; pointer-events: none; animation: fadein 0.4s ease both;
+}
+.loader[hidden] { display: none; }
+.loader-ring { position: relative; width: 56px; height: 56px; animation: spin 2.4s linear infinite; }
+.loader-ring i {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 10px var(--accent);
+  animation: dot 1.2s ease-in-out infinite;
+}
+.loader-ring i:nth-child(1) { transform: rotate(0deg) translateY(-24px); animation-delay: -1.2s; }
+.loader-ring i:nth-child(2) { transform: rotate(30deg) translateY(-24px); animation-delay: -1.1s; }
+.loader-ring i:nth-child(3) { transform: rotate(60deg) translateY(-24px); animation-delay: -1.0s; }
+.loader-ring i:nth-child(4) { transform: rotate(90deg) translateY(-24px); animation-delay: -0.9s; }
+.loader-ring i:nth-child(5) { transform: rotate(120deg) translateY(-24px); animation-delay: -0.8s; }
+.loader-ring i:nth-child(6) { transform: rotate(150deg) translateY(-24px); animation-delay: -0.7s; }
+.loader-ring i:nth-child(7) { transform: rotate(180deg) translateY(-24px); animation-delay: -0.6s; }
+.loader-ring i:nth-child(8) { transform: rotate(210deg) translateY(-24px); animation-delay: -0.5s; }
+.loader-ring i:nth-child(9) { transform: rotate(240deg) translateY(-24px); animation-delay: -0.4s; }
+.loader-ring i:nth-child(10) { transform: rotate(270deg) translateY(-24px); animation-delay: -0.3s; }
+.loader-ring i:nth-child(11) { transform: rotate(300deg) translateY(-24px); animation-delay: -0.2s; }
+.loader-ring i:nth-child(12) { transform: rotate(330deg) translateY(-24px); animation-delay: -0.1s; }
+.loader p { margin: 0; font-size: 12px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; padding-left: 0.35em; }
+@keyframes dot { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes fadein { from { opacity: 0; } }
+
 /* ---------- player ---------- */
 #player { position: fixed; inset: 0; z-index: 5; }
 #player[hidden] { display: none; }
@@ -187,7 +215,7 @@ body.playing #playpause .i-pause { display: block; }
 }
 
 /* ---------- render mode (video export): no UI at all ---------- */
-body.render #home, body.render .controls, body.render .bigplay, body.render .curtain { display: none !important; }
+body.render #home, body.render .controls, body.render .bigplay, body.render .curtain, body.render .loader { display: none !important; }
 body.render { cursor: none; }
 body.render .titlecard.run, body.render .titlecard.run * { animation-play-state: paused !important; }
 

@@ -14,6 +14,7 @@ let engine;
 try {
   engine = new Engine(canvas, glow);
 } catch (e) {
+  document.getElementById('loader').hidden = true;
   document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;bottom:12px;left:0;right:0;text-align:center;z-index:30;color:#aaa">This browser cannot draw the visuals (WebGL2 is off). Try Chrome, Edge, Firefox or Safari 15+.</p>');
   throw e;
 }
@@ -22,6 +23,7 @@ let mode = 'home';          // 'home' | 'player'
 let current = null;         // { song, analysis, lyrics, slug }
 let introTimer = 0, introStart = 0;
 let songsCache = null;
+let loadingSong = false;   // true while a song's files download
 
 // ---------- helpers ----------
 const fmt = (s) => { s = Math.max(0, s || 0); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
@@ -65,6 +67,7 @@ async function loadSongs() {
 async function showHome() {
   mode = 'home';
   clearTimeout(introTimer);
+  hideLoader();
   audio.pause();
   body.classList.remove('playing', 'intro', 'idle', 'show-lyrics-locked');
   $('player').hidden = true;
@@ -93,6 +96,7 @@ async function showHome() {
     li.appendChild(btn);
     ul.appendChild(li);
   });
+  hideLoader();
   requestAnimationFrame(() => body.classList.remove('leaving'));
 }
 
@@ -108,18 +112,71 @@ async function loadSong(slug) {
   return { slug, song, analysis, lyrics: parseLRC(lrc), base };
 }
 
+// ---------- loader ----------
+let loaderTimer = 0;
+function showLoader(text, delay = 0) {
+  clearTimeout(loaderTimer);
+  loaderTimer = setTimeout(() => { $('loader-text').textContent = text; $('loader').hidden = false; }, delay);
+}
+function setLoaderText(text) { $('loader-text').textContent = text; }
+function hideLoader() { clearTimeout(loaderTimer); $('loader').hidden = true; }
+
+// Download the whole song first (with a progress %), so playback and scrubbing are instant.
+const audioBlobs = new Map();
+function fetchAudio(url, onProgress) {
+  if (!audioBlobs.has(url)) {
+    audioBlobs.set(url, (async () => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      const total = +res.headers.get('content-length') || 0;
+      if (!res.body || !total) return URL.createObjectURL(await res.blob());
+      const reader = res.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.length;
+        onProgress(Math.min(1, got / total));
+      }
+      return URL.createObjectURL(new Blob(chunks, { type: 'audio/mpeg' }));
+    })().catch((e) => { audioBlobs.delete(url); throw e; }));
+  }
+  return audioBlobs.get(url);
+}
+
+function waitCanPlay(timeoutMs) {
+  if (audio.readyState >= 3) return Promise.resolve();
+  return new Promise((res) => {
+    const done = () => { audio.removeEventListener('canplay', done); clearTimeout(tm); res(); };
+    const tm = setTimeout(done, timeoutMs);
+    audio.addEventListener('canplay', done);
+  });
+}
+
 async function openSong(slug, fromGesture) {
+  const url = songBase(slug) + 'audio.mp3';
   if (fromGesture) {
     // unlock audio on this click so it can start after the title card (Safari/iOS)
-    audio.src = songBase(slug) + 'audio.mp3';
-    audio.play().then(() => { if (mode !== 'player' || body.classList.contains('intro')) audio.pause(); }).catch(() => {});
+    audio.src = url;
+    audio.play().catch(() => {});
     audio.pause();
     body.classList.add('leaving');
-    await new Promise((r) => setTimeout(r, 800));
     if (location.hash !== `#/play/${slug}`) history.pushState(null, '', `#/play/${slug}`);
   }
   mode = 'player';
-  current = await loadSong(slug);
+  loadingSong = true;
+  if (!RENDER) showLoader('Loading', fromGesture ? 300 : 0);
+  let blobUrl = null;
+  const [loaded] = await Promise.all([
+    loadSong(slug),
+    RENDER ? null : fetchAudio(url, (f) => setLoaderText(`Loading ${Math.round(f * 100)}%`))
+      .then((u) => { blobUrl = u; }).catch(() => { /* fall back to streaming */ }),
+    fromGesture ? new Promise((r) => setTimeout(r, 800)) : null,
+  ]);
+  loadingSong = false;
+  if (mode !== 'player') { hideLoader(); return; } // user left while loading
+  current = loaded;
   const { song } = current;
   document.title = `${song.title} · TerrenceXtract`;
   engine.setSong(song, current.analysis, particleCountFor(song));
@@ -129,13 +186,18 @@ async function openSong(slug, fromGesture) {
   $('tc-title').style.setProperty('--tc-col', (song.palette || [])[Math.floor((song.palette || []).length * 0.6)] || '#bfefff');
   $('dur').textContent = fmt(song.duration);
   $('scrub').max = song.duration;
-  if (!audio.src.endsWith(songBase(slug) + 'audio.mp3')) audio.src = songBase(slug) + 'audio.mp3';
-  audio.currentTime = 0;
+  const src = blobUrl || url;
+  if (audio.src !== src && !(src === url && audio.src.endsWith(url))) audio.src = src;
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: song.title, artist: song.artist || 'TerrenceXtract' });
   }
+  if (RENDER) { body.classList.remove('leaving'); return; }
+  loadingSong = true;
+  await waitCanPlay(8000);
+  loadingSong = false;
+  try { audio.currentTime = 0; } catch { /* ignore */ }
+  hideLoader();
   body.classList.remove('leaving');
-  if (RENDER) return;
   if (fromGesture) startIntro();
   else { body.classList.add('intro'); $('bigplay').hidden = false; }
 }
@@ -156,10 +218,14 @@ function startIntro() {
 }
 
 function play() {
-  return audio.play().then(() => { $('bigplay').hidden = true; }).catch(() => {
-    $('bigplay').hidden = false; $('bigplay').querySelector('span').textContent = 'Tap to play';
-  });
+  const askTap = () => { if (audio.paused) { hideLoader(); $('bigplay').hidden = false; $('bigplay').querySelector('span').textContent = 'Tap to play'; } };
+  const guard = setTimeout(askTap, 4000);
+  return audio.play().then(() => { clearTimeout(guard); $('bigplay').hidden = true; }).catch(() => { clearTimeout(guard); askTap(); });
 }
+
+// show the loader if playback stalls to buffer
+audio.addEventListener('waiting', () => { if (mode === 'player' && !body.classList.contains('intro')) showLoader('Loading', 400); });
+['playing', 'canplay', 'pause', 'seeked'].forEach((ev) => audio.addEventListener(ev, () => { if (mode === 'player' && !loadingSong) hideLoader(); }));
 
 // smooth song clock (audio.currentTime updates in coarse steps in some browsers)
 let anchorT = 0, anchorNow = 0;
