@@ -25,6 +25,11 @@ The worked examples are the songs already on the site. Open their
   deep space (spice shaker whose grains turn into stars, fries, chili with
   flames, chef's hat, a "ZING!" burst, licking tongue, the meal launching to
   the stars), with shouted words in a `zing` burst.
+- `public/songs/safe-at-home/`: gentle children's song with two named
+  characters (a koala and a little princess), a bus, a cosy house and a
+  "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
+  steel drums, a sailboat sailing away, and night scenes for the breakdown.
 
 ---
 
@@ -188,6 +193,12 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
 6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
    Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
    give them a matching scene in Step 5.
+7. **An `ok` line can still be early.** When a song's hook is also sung just
+   before a section (a breakdown chanting "Coco Nova" right before the final
+   chorus "Coconova, take me over"), the aligner may match the chorus line to
+   the chant. Check that the first line of every section comes after the last
+   heard word of the section before it, and that the gap to the next line is
+   normal (2 to 5 seconds). If not, use the next heard copy of its first word.
 
 To see the heard words with their exact times, run:
 
@@ -253,8 +264,10 @@ Fill it in like this:
    | Nature, forest, growing | `#03140a #0b4d2a #1f8f4e #7ed957 #d8f5a2 #fffbe0` |
    | Funny, cartoon, kids (I Didn't Fart) | `#14061f #4a1d78 #e0338f #ff8a2b #ffd93d #8cf25a #f6fff0` |
    | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
+   | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
-| Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
+   | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
+   | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -299,7 +312,9 @@ Go through `lyrics.lrc` line by line and make a scene list:
    whole coconut with a straw and umbrella), "glass"/"drink"/"chill"/"clean and
    cool" → `glass`, "sip"/"taste" → `glass` with `"sip": true` (set `sipAt` to
    the seconds from the scene start to the word "sip"), "drop"/"splash"/
-   "refresh" → `splash`, "floating"/"drifting"/"relax"/"by the water" → `float`.
+   "refresh" → `splash`, "floating"/"drifting"/"relax"/"by the water" → `float`,
+   "sailing away"/"boat"/"leave it behind" → `sailboat` (`"night": true` for a
+   moon and stars; it sails off over about 16 seconds).
    Work and rest words: "hammer"/"hustle"/"wrench"/"work" → `hammer`,
    "build"/"steady"/"one piece at a time" → `blocks` (set `every` so the tower
    finishes before the next scene: about the scene length divided by 15),
@@ -332,6 +347,18 @@ Go through `lyrics.lrc` line by line and make a scene list:
    word like "Zing!", "Go!" or "Yum!" → `zing` with `"text"` set to it,
    "to the stars"/"higher"/"lift off" → `launch`. These scenes all have a
    starry space background, so they suit any song set in space.
+   Gentle kids words: a koala or a teddy-like animal character → `koala`
+   (`"wake": true` for "woke up", `"mouth": "o"` for a worried "what if"),
+   "princess"/"baby"/"little girl" → `princess`, two friends together,
+   "hug"/"nice and tight"/"together" → `friends` (`"hug": true`,
+   `"house": true` to stand them in front of home, `"hearts": 6` for floating
+   hearts), "bus"/"wheels"/"beep"/"street" → `bus` (`"beep": true`;
+   `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
+   `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
+   "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   In a song for small children keep everything friendly: show the worried
+   lines ("lost", "scary", "what if") with a calm picture of the characters,
+   never something frightening.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word

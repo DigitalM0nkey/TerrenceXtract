@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 54 scenes
+## The 61 scenes
 
 ### `dust`
 
@@ -381,6 +381,62 @@ A striped swim ring floating on calm, glittering water, gently bobbing, with slo
 Options: `size` (default 1), `drink` (default true)
 
 Example: `{ "at": 12.0, "scene": "float", "size": 1 }`
+
+### `sailboat`
+
+A little sailboat with white sails drifting away across a calm sea, bobbing gently, getting smaller as it sails off to the right. A low golden sun on the horizon, or night:true for a moon in a starry velvet sky. Sailing away, drifting, freedom, leaving worries behind.
+
+Options: `night` (default false), `drift` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sailboat", "night": false }`
+
+### `koala`
+
+A cute cartoon koala with big fluffy ears, a big nose and a little round belly, sitting and smiling. wake:true starts with sleepy closed eyes that open wakeAt seconds in, under a rising sun; wave:true waves one paw; mouth:"o" makes a small worried "oh"; shake (0..1) turns the head gently side to side for "no, no, no". Koala, Kiki, waking up, friends, animals.
+
+Options: `size` (default 1), `wake` (default false), `wakeAt` (default 1.6), `wave` (default false), `mouth` (default "smile"), `shake` (default 0)
+
+Example: `{ "at": 12.0, "scene": "koala", "size": 1 }`
+
+### `princess`
+
+A little cartoon princess (a toddler) with a sparkly crown, pigtails, rosy cheeks and a twirly dress, gently swaying and waving one hand. Princess, baby, girl, Becca, wanting to play.
+
+Options: `size` (default 1), `wave` (default true)
+
+Example: `{ "at": 12.0, "scene": "princess", "size": 1 }`
+
+### `friends`
+
+The koala and the little princess standing side by side on soft grass. hug:true makes them step together and hug hugAt seconds in, with a heart above; house:true puts a cosy little house behind them; hearts (a number) floats that many little hearts up around them. Friends, together, hugging, "nice and tight", "safe at home".
+
+Options: `size` (default 1), `hug` (default false), `hugAt` (default 1.2), `house` (default false), `hearts` (default 0)
+
+Example: `{ "at": 12.0, "scene": "friends", "size": 1 }`
+
+### `bus`
+
+A big friendly yellow bus driving along a street, its wheels turning, with little houses and trees sliding past behind it. beep:true sends out soft "beep" sound rings from its horn; away:true makes it drive off slowly into the distance. Bus, wheels, street, "beep beep", driving, going far.
+
+Options: `size` (default 1), `beep` (default false), `away` (default false), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bus", "size": 1 }`
+
+### `house`
+
+A cosy little house with a pink roof, a front door, warm glowing windows and smoke curling from the chimney, on a soft green hill. sky picks what is above it: "sun", "moon" (stars, windows glow brighter) or "cycle" (the sun and moon take turns across the sky, every period seconds). heart:true puts a glowing heart in the round attic window. Home, safe, staying in, family, day and night.
+
+Options: `size` (default 1), `sky` (default "sun"), `period` (default 10), `heart` (default true)
+
+Example: `{ "at": 12.0, "scene": "house", "size": 1 }`
+
+### `toys`
+
+A cosy pile of toys: a teddy bear sitting up, a stack of picture books, a striped ball rolling gently and toy blocks, with soft sparkles around. Toys, books, playing, playroom, care.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "toys", "size": 1 }`
 
 ### `cosmos`
 
