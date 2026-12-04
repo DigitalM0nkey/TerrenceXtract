@@ -5,6 +5,8 @@
   "audio": "audio.mp3",
   "duration": 189.96,
   "tagline": "Day-O, day go slow",
+  "mood": ["Island", "Party"],
+  "collection": "Coconut Lounge",
   "palette": ["#0b0a24", "#22306e", "#0f8a8a", "#e2553b", "#ff9a3c", "#ffd25e", "#fff6e0"],
   "background": "#04040e",
   "particles": 18000,
