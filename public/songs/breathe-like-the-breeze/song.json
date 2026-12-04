@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 199.24,
   "tagline": "Soft and free",
+  "mood": "Chill",
   "palette": ["#06223a", "#0f5f86", "#23a7b8", "#6fe3cf", "#c9f7ec", "#d9c7ff", "#ffc9b0"],
   "background": "#010409",
   "particles": 18000,

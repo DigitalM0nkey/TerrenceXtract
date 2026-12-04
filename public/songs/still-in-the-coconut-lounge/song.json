@@ -20,7 +20,7 @@
     {"at": 27.4, "scene": "sun", "sea": true, "morph": 2, "note": "Sunlight spilling on the bay"},
     {"at": 32.1, "scene": "breeze", "morph": 2, "note": "Light breeze moving through my hair"},
     {"at": 35.2, "scene": "float", "morph": 1.8, "note": "Slow motion floating everywhere"},
-    {"at": 38.3, "scene": "phone", "muteAt": 1.1, "morph": 1.6, "note": "Phone on silent, world on mute / Nothing left here to compute"},
+    {"at": 38.3, "scene": "silentphone", "muteAt": 1.1, "morph": 1.6, "note": "Phone on silent, world on mute / Nothing left here to compute"},
     {"at": 46.5, "scene": "dancers", "speed": 0.8, "morph": 2, "note": "PRE-CHORUS 1: Let it go / Feel it flow"},
     {"at": 50.8, "scene": "waves", "height": 0.6, "speed": 0.6, "morph": 1.6, "note": "Ocean breathing soft and low"},
     {"at": 53.4, "scene": "lounge", "intensity": 1.4, "morph": 1.6, "note": "CHORUS 1 (build): We escape to the Coconut Lounge"},
