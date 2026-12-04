@@ -31,6 +31,11 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/its-the-journey/`: warm, heartfelt companion to Wrong Way
+  Right Time (same `collection`), reusing its outback scenes with a warmer
+  palette: boots in the dust (`dustboots`), a dancing gum tree, a campfire,
+  a camp chair and billy, a little town sign, two friends holding hands into
+  the sunrise. Its final chorus sings the first line twice (see Step 3, point 2).
 - `public/songs/wrong-way-right-time/`: rowdy Aussie pub singalong about a
   road trip gone wrong, in an outback ochre/eucalyptus/amber palette (car on
   a dirt road, upside-down map, servo, pies, mates singing, clinking beers,
