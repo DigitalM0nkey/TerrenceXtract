@@ -13,6 +13,9 @@ The worked examples are the songs already on the site. Open their
   footprints, radio, dancers), a repeated chorus and an energetic instrumental drop.
 - `public/songs/i-didnt-fart/`: funny, fast, cartoon pictures (faces, a dog,
   a chair, gas clouds), lots of short scenes.
+- `public/songs/coconova/`: bright, jingle-like song about a drink (coconut,
+  glass with a sip, splash, floating ring), a shouted hook spelled out with
+  `text`, and a dreamy bridge by the water.
 
 ---
 
@@ -33,8 +36,11 @@ npm install && npx playwright install chromium # only needed for pictures and vi
 ```
 
 If Playwright and Chromium are already installed on the machine (for example
-in a cloud session), skip `npx playwright install`; installing a second copy
-can break it.
+in a cloud session), skip `npm install` **and** `npx playwright install`.
+`npm install` puts a newer Playwright in `node_modules/` that cannot find the
+installed browser, and every picture or video then fails with
+`Executable doesn't exist`. If that happens, run
+`rm -rf node_modules package-lock.json` and try again.
 
 The first lyrics run downloads two models (from huggingface.co and
 dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
@@ -132,11 +138,21 @@ Compare the two lists and fix these three problems by hand in `lyrics.lrc`:
    the times with point 1. The scene list in Step 5 must cover the repeat too.
 3. **Words heard in the silence at the end** ("Thanks for watching!") are
    made up by the listening model. Ignore them.
+4. **A `~` line was not heard at all.** Short shouted hooks ("Coco—CO—NOVA!")
+   are often missed. The line is sung in the gap between the heard words
+   before and after it: use the `end` time of the last heard word before the
+   gap (see the command below). Example: `know` ends at 35.41 and the next
+   heard word is `Taste` at 37.71, so the shout starts at about `[00:35.41]`.
+5. **The same line can be sung faster in a later chorus.** Check every copy of
+   a chorus line on its own; do not copy the gaps from the first chorus.
+6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
+   Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
+   give them a matching scene in Step 5.
 
 To see the heard words with their exact times, run:
 
 ```bash
-python -c "import json; [print(w['start'], w['w']) for w in json.load(open('public/songs/<slug>/.words.json'))]"
+python -c "import json; [print(w['start'], w['end'], w['w']) for w in json.load(open('public/songs/<slug>/.words.json'))]"
 ```
 
 
@@ -195,12 +211,15 @@ Fill it in like this:
    | Dreamy, night, sleepy | `#050816 #1b1f5e #4b3fa8 #8f7bea #c7bfff #fff4d6` |
    | Nature, forest, growing | `#03140a #0b4d2a #1f8f4e #7ed957 #d8f5a2 #fffbe0` |
    | Funny, cartoon, kids (I Didn't Fart) | `#14061f #4a1d78 #e0338f #ff8a2b #ffd93d #8cf25a #f6fff0` |
+   | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
    4th, 0.67 the 5th, 0.83 the 6th and 1 the 7th. The cartoon scenes use 0.33
    for outlines of furniture, 0.5 to 0.66 for skin and fur, and 0.83 for gas, so
-   in a funny song put a green near the 6th spot for green gas.
+   in a funny song put a green near the 6th spot for green gas. The `coconut`
+   shell uses about 0.62 drawn dim, so a gold in that spot reads as coconut
+   brown; white at the bright end gives white coconut flesh and drinks.
 
 4. `background`: nearly black. Use a very dark version of the first palette colour,
    or keep `#010409`.
@@ -233,10 +252,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    "turn it up"/"vibes" → `radio`, "dance"/"shadows"/"let it go" → `dancers`,
    "plane"/"fly"/"travel"/"holiday" → `plane`, "smile"/"laugh" → `face` with
    `"mouth": "laugh"`, "joy"/"feeling" → `heart`.
+   Drink words: "coconut"/"pure"/"natural" → `coconut` (`"open": false` for a
+   whole coconut with a straw and umbrella), "glass"/"drink"/"chill"/"clean and
+   cool" → `glass`, "sip"/"taste" → `glass` with `"sip": true` (set `sipAt` to
+   the seconds from the scene start to the word "sip"), "drop"/"splash"/
+   "refresh" → `splash`, "floating"/"drifting"/"relax"/"by the water" → `float`.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
    under about 12 letters; use `words` to show a long phrase in pieces.
+   For a shouted hook, spell it out in time with the shout: in Coconova,
+   `"words": ["COCO", "CO", "NOVA!"]` with `"every": 0.85` and `"morph": 1`,
+   starting 0.6 s before the shout (use a smaller `every` when a later chorus
+   sings it faster).
 4. **Timing:** set `at` to the lyric time **minus 0.6 seconds**, so the pixels
    are already forming when the word is sung. Example: lyric at `[00:41.15]` →
    `"at": 40.5`.
