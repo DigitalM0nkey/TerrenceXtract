@@ -648,6 +648,14 @@ git commit -m "Add song: <Title>"
 git push -u origin <your-branch>  # or: git push   (if you are on main)
 ```
 
+**If `git` reports a merge conflict in `public/js/scenes.js`** (another song
+added scenes at the same time): do not keep git's mixed-up version. Take the
+`main` version of the file, then paste your own new scenes back in before the
+`};` that closes `SCENES`, and your own helper functions back at the end of the
+file. Never delete helper functions you did not write: other songs' scenes use
+them. `node tools/check-song.js` runs every scene once and prints
+`scene "..." crashes: ... is not defined` if a helper went missing.
+
 Then open https://terrencextract.vercel.app after a minute and check the new
 song card is there.
 
