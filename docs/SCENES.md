@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 185 scenes
+## The 193 scenes
 
 ### `dust`
 
@@ -1493,4 +1493,68 @@ A moonlit sea at night seen from the shore: a silver moon path, rows of gentle w
 Options: `drift` (default 1), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "tide", "drift": 1 }`
+
+### `pub`
+
+An Irish pub front at night: a wooden facade, a green sign with the pub name (sign), two warm glowing windows, lanterns, a barrel and a painted green door. open:true swings the door open openAt seconds after the scene starts and warm light spills out onto the street. Pubs, "gather round", "pull up a chair", "kick open every new door", knocking on doors, welcomes, endings.
+
+Options: `sign` (default "THE SHAMROCK"), `open` (default false), `openAt` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "pub", "sign": "THE SHAMROCK" }`
+
+### `pint`
+
+Pints of stout with creamy heads and a little shamrock in the foam, bubbles rising, in a warm pub glow. raise:true lifts the glasses up from below so they clink together raiseAt seconds after the scene starts, with gold sparkles; count 1 shows one big pint. "Raise a pint", "raise your glass", cheers, toasts, mates, "here's to".
+
+Options: `count` (default 3), `raise` (default true), `raiseAt` (default 1.2), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "pint", "count": 3 }`
+
+### `jig`
+
+A cheerful fellow in a flat cap and green waistcoat dancing an Irish jig on a wooden pub floor, arms straight down, kicking his feet. count 1 to 3 dancers; pint:true has him hold a pint up high; stool:true puts a stool in front of him and trip (seconds from the scene start) makes him trip over it, the pint flies and spills stout, then he gets up laughing and dances on. rain:true makes it rain and gives them umbrellas. Dancing, jigs, "danced till dawn", "tripped on a stool", "join in the dance", "dance through the rain".
+
+Options: `count` (default 1), `speed` (default 1), `pint` (default false), `stool` (default false), `trip` (default -1), `rain` (default false), `mouth` (default "smile"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "jig", "count": 1 }`
+
+### `bakery`
+
+A Galway bakery. mode "baker": a baker in a white hat and apron holding a big golden steaming pie up high; "pies": golden pies rolling like wheels over green hills; "queue": a little pie shop with a striped awning and a sign (sign), and a queue of people down the street shuffling towards it. Bakers, pies, food, "spread through the land", queues, crowds, "line the street".
+
+Options: `mode` (default "baker"), `sign` (default "PIES"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bakery", "mode": "baker" }`
+
+### `fiddler`
+
+A fiddler in a flat cap playing on a rock by the sea, bow gliding, music notes drifting off, with fish leaping out of the waves (fish), gulls singing overhead (gulls) and a crab on the sand waving its claws in rhythm (crab). fishAt, gullsAt and crabAt (seconds from the scene start) bring each one in later. Fiddles, folk music, the sea, fish, gulls, crabs, "played tunes wild and free".
+
+Options: `fish` (default 4), `gulls` (default 3), `crab` (default true), `fishAt` (default 0), `gullsAt` (default 0), `crabAt` (default 0), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "fiddler", "fish": 4 }`
+
+### `boomtuba`
+
+A big brass tuba with its bell pointing up, rocking gently, soft gold rings rolling out of the bell and a word floating above it (text, default "BOOM!"). Every = seconds between rings (smooth, not on the beat). Tubas, oompah, "the tuba goes boom", brass bands, big low notes.
+
+Options: `text` (default "BOOM!"), `every` (default 2.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "boomtuba", "text": "BOOM!" }`
+
+### `shamrock`
+
+A big green three-leaf shamrock gently rocking, with little shamrocks (count) floating up around it and gold sparkles. text:"TO BE SURE!" writes a short phrase in gold under it. Luck, Ireland, "to be sure", charms, happy endings, hooks.
+
+Options: `text` (default ""), `count` (default 8), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "shamrock", "text": "" }`
+
+### `cliffleap`
+
+A lad in a flat cap on a cliff edge with a river far below. jumpAt (seconds from the scene start) makes him run, leap across the gap and land cheering with his arms up and gold sparkles; jumpAt -1 keeps him at the edge, nervously leaning to peek over and stepping back. Trying, courage, "take the leap", "tried anyway", fear, "feared he'd not get it right", adventure.
+
+Options: `jumpAt` (default 1.5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "cliffleap", "jumpAt": 1.5 }`
 
