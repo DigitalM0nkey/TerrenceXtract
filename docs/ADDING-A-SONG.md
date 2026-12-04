@@ -659,6 +659,13 @@ node tools/check-song.js <slug>
 It must end with `All good ✓`. If it prints `✗` lines, fix each one and run it
 again. Lines starting with `!` are warnings and are fine if you meant them.
 
+It also runs every scene once. `✗ [scenes.js] scene "cosmos" crashes: spaceFill
+is not defined` means a helper function was lost, almost always while fixing a
+merge conflict in `scenes.js`. Copy the missing function back from the last
+commit that had it (`git log -S "function spaceFill" -- public/js/scenes.js`
+finds it). Run this check again after every merge, not only before your first
+commit.
+
 ## Step 8. Look at it, then watch it
 
 First take a still picture of every scene (no sound needed, takes a minute):

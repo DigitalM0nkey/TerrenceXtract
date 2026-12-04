@@ -5930,3 +5930,71 @@ function figureParts(kind, { lt, dance = false, bow = 0 }) {
   const dy = dance ? 0.02 * abs(sin(lt * 2.4)) : 0;
   return place(legs.concat(bent), { y: dy });
 }
+
+// ---------- helpers for the cosmic spice scenes ----------
+
+// Deep space behind a scene: twinkling stars, a far-off galaxy and a faint nebula.
+// Fills pixels i0 .. i0+n-1. glow > 1 makes it brighter (for scenes that are only space).
+function spaceFill(o, i0, n, r, t, A, glow = 1) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + n; i++) {
+    const v = r0[i];
+    let x, y, c, b, s = 0.45 + 0.6 * r4[i];
+    if (v < 0.78) {
+      x = (r1[i] * 2 - 1) * A * 1.05 + 0.01 * sin(t * 0.05 + r2[i] * 30); y = (r3[i] * 2 - 1) * 1.05;
+      const tw = 0.5 + 0.5 * sin(t * (0.5 + 1.8 * r2[i]) + r4[i] * 60);
+      c = r2[i] < 0.6 ? 0.95 + 0.05 * r4[i] : r2[i] < 0.85 ? 0.33 : 0.83;
+      b = (0.05 + 0.35 * tw * tw) * glow * (r4[i] > 0.93 ? 2 : 1);
+    } else if (v < 0.88) { // a little far galaxy, upper left
+      const rr = pow(r3[i], 0.8) * 0.16, th = floor(r2[i] * 2) * PI + rr * 22 + t * 0.05 + (r4[i] - 0.5) * 0.6;
+      x = -0.68 * min(A, 1.6) + rr * cos(th); y = 0.62 + rr * sin(th) * 0.45;
+      c = 0.33 + 0.6 * (1 - rr / 0.16); b = (0.08 + 0.35 * (1 - rr / 0.16)) * glow;
+    } else { // nebula haze, lower right
+      const a = r1[i] * TAU, d = pow(r3[i], 0.7) * 0.5;
+      x = 0.55 * min(A, 1.6) + d * 1.3 * cos(a) + 0.08 * sin(a * 3 + t * 0.07); y = -0.55 + d * 0.6 * sin(a);
+      c = 0.17 + 0.4 * r2[i]; b = 0.07 * glow * (1 - d * 1.4);
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Warm flames: pixels i0 .. i0+n-1 rise from a base at (x, y), w wide and h tall,
+// gold at the bottom fading to red at the tips. A negative h makes them point down (a rocket).
+function flameFill(o, i0, n, r, lt, { x: X, y: Y, w, h }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const NT = 9;
+  for (let i = i0; i < i0 + n; i++) {
+    const k = floor(r1[i] * NT), xk = ((k + 0.5) / NT - 0.5) * w * (0.85 + 0.1 * sin(k * 3.1));
+    const edge = 1 - abs((k + 0.5) / NT - 0.5) * 1.3;
+    const hk = edge * (0.55 + 0.45 * (0.5 + 0.5 * sin(lt * (1.3 + 0.4 * hash(k)) + k * 2.3)));
+    const f = fract(r2[i] + lt * (0.8 + 0.4 * r3[i]));
+    const wid = (w / NT) * 1.1 * pow(1 - f, 0.9) * (0.4 + 0.6 * edge);
+    const sway = 0.06 * abs(h) * f * f * sin(lt * 2.2 + k * 1.7);
+    o.x[i] = X + xk + (r4[i] - 0.5) * 2 * wid + sway;
+    o.y[i] = Y + f * h * hk;
+    o.c[i] = 0.9 - 0.42 * f - 0.08 * r0[i];
+    o.b[i] = (1 - f) * (0.55 + 0.5 * r0[i]) * smooth(0, 0.05, f);
+    o.s[i] = 0.6 + 0.8 * r0[i] * (1 - f);
+  }
+}
+
+// A red fry carton with a gold star on it and a bunch of fries (used by fries and launch).
+function friesParts(lt) {
+  const parts = [
+    { k: 'tri', x1: -0.3, y1: 0.08, x2: 0.3, y2: 0.08, x3: 0.22, y3: -0.36, c: 0.5, b: 0.6, fill: 1 },
+    { k: 'tri', x1: -0.3, y1: 0.08, x2: 0.22, y2: -0.36, x3: -0.22, y3: -0.36, c: 0.5, b: 0.6, fill: 1 },
+    { k: 'line', x1: -0.3, y1: 0.08, x2: -0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'line', x1: 0.3, y1: 0.08, x2: 0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'line', x1: -0.22, y1: -0.36, x2: 0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'arc', x: 0, y: 0.2, rx: 0.32, ry: 0.13, a0: PI * 1.15, a1: PI * 1.85, w: 0.03, c: 0.58, b: 1.1 },
+  ];
+  const pts = [];
+  for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([0.09 * cos(a), -0.15 + 0.09 * sin(a)]); }
+  [0, 2, 4, 1, 3].forEach((k, j, arr) => { const a = pts[k], b = pts[arr[(j + 1) % 5]]; parts.push({ k: 'line', x1: a[0], y1: a[1], x2: b[0], y2: b[1], w: 0.018, c: 0.83, b: 1.1, wt: 0.07 }); });
+  for (let j = 0; j < 11; j++) { // fries, back row first
+    const u = (j + 0.5) / 11 - 0.5, hgt = 0.26 + 0.14 * hash(j + 3), ang = u * 0.6 + 0.08 * (hash(j + 9) - 0.5) + 0.015 * sin(lt * 1.3 + j);
+    const x0 = u * 0.48, y0 = 0.02 + (j % 2) * 0.04;
+    parts.push({ k: 'line', x1: x0, y1: y0, x2: x0 + hgt * sin(ang), y2: y0 + hgt * cos(ang), w: 0.045, c: 0.8 + 0.06 * (j % 2), b: 0.85, wt: 0.12 });
+  }
+  return parts;
+}
