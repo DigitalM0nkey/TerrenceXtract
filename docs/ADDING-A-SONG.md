@@ -84,6 +84,12 @@ The worked examples are the songs already on the site. Open their
   voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
   chest, a compass and a lantern, with a palette that runs from deep blue to
   gold and a `warm` option that climbs from verse to final chorus.
+- `public/songs/still-in-the-coconut-lounge/`: tropical EDM / dance track with a
+  build and a drop. A beach rave at night in electric blue, magenta and gold:
+  a golden street with palm shadows (`goldstreet`), a phone going silent
+  (`silentphone`), a striped neon sun over a glowing grid for every chorus
+  (`neonsunset`), glow sticks on the shore, a moonlit dance, and a big neon
+  `rave` scene with the words COCONUT LOUNGE for the drop. It ends on a sunrise.
 - `public/songs/fake-it-till-you-make-it/`: comedic duet, office comedy meets
   stage show (navy, hot pink and spotlight gold). A cartoon showman in a suit
   struts, spins, trips and poses on a stage (`strut`), with a blank clipboard,
@@ -470,6 +476,7 @@ Fill it in like this:
    | Sunny calypso, morning to moonlight (Meet Me at the Coconut Lounge) | `#0b0a24 #22306e #0f8a8a #e2553b #ff9a3c #ffd25e #fff6e0` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
+   | Beach rave, neon sunset, dance (Still in the Coconut Lounge) | `#06021a #24105e #1450ff #00c8ff #ff2fa0 #ffb21e #fff3d0` |
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
    | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
    | Sunny brass parade, gold, cherry red, sky blue (Oom Pa Pa the Bright Side Way) | `#0b1026 #1d3f8a #3fa7e6 #d62839 #e8a317 #ffd34d #fff6dc` |
@@ -681,6 +688,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    → `bounce`, "bend, don't break"/"strong wind" → `tree` with `"bend": 1`,
    "climb"/"higher"/"every step" → `stairs`, "empire"/"build it big"/"level up"
    /"victory" → `empire` (`rise` is seconds to finish rising).
+   Dance, EDM and beach rave words (these scenes look best with a night palette
+   of electric blue, cyan, magenta and gold, like Still in the Coconut Lounge):
+   "street"/"town"/"palm shadows"/"golden" → `goldstreet`, "phone"/"silent"/
+   "mute"/"offline"/"switch off" → `silentphone` (set `muteAt` to the seconds from
+   the scene start to the word "silent" or "mute"), "neon"/"sunset"/"sky so
+   loud"/"rhythm" or any chorus of a dance song → `neonsunset`, "glow sticks"/
+   "lights"/"by the shore"/"party on the beach" → `glowsticks`, "moonlight"/
+   "midnight"/"dancing over you" → `moondance`, the drop of a dance song, or a
+   chanted club or song name → `rave` (`text` is the sign; `|` starts a second
+   line, as in `"COCONUT|LOUNGE"`), "hands up"/"crowd" → `hands` with
+   `"count": 5`. In a dance song, keep the chorus on one or two scenes
+   (`neonsunset`, then `rave`) and raise `intensity` and `speed` instead of
+   cutting faster: the drop is where `intensity` 1.7 to 1.8 belongs.
    Theatre and storybook words (all on a candlelit stage with curtains):
    "gather round"/an opening/"once upon a time" → `theatre` with
    `"curtain": "reveal"`, "the curtain falls"/"the end" → `theatre` with
@@ -970,3 +990,13 @@ folder `videos/`), named `<slug>-1080p-youtube.mp4`.
 - Never use random numbers or the clock inside a scene; scrubbing and video
   rendering depend on every frame being the same each time.
 - Want a new kind of picture? See `docs/NEW-SCENE.md`.
+- Before you name a new scene, pull the latest `main` and search for the name
+  (`grep -n "^  <name>: {" public/js/scenes.js`). Other people add scenes at the
+  same time, and two scenes with the same name in `SCENES` silently replace each
+  other (the later one wins, so another song changes picture). When a merge
+  brings in a scene with your scene's name, rename yours (for example `phone`
+  became `silentphone`) and update your `song.json`.
+- After merging `main` into your branch, git may also stop on
+  `docs/ADDING-A-SONG.md` and `public/songs/index.json`. Keep **both** sides
+  (everyone's songs and notes), then make sure no conflict lines are left:
+  `grep -rn '^<<<<<<<\|^>>>>>>>' docs public` must print nothing.
