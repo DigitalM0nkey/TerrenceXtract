@@ -992,6 +992,64 @@ function dogParts(ph, march, c = 0.5, b = 1) {
   return parts;
 }
 
+// ---------- inner voice kit (used by glow, crossroads, chest, compass, leap, people, pathhome, lantern) ----------
+// These scenes take warm (0..1): 0 draws with the cool middle of the palette, 1 with the warm
+// top. With a palette that runs charcoal, navy, blue, soft blue, amber, gold, cream (Trust Your
+// Gut), raising warm from scene to scene makes the song turn from blue to gold as it builds.
+const warmC = (cool, hot, w) => cool + (hot - cool) * clamp01(w);
+
+// A standing person, feet at 0,0, about 0.95 tall. Angles in radians measured from straight
+// down, positive towards +x: armL/armR (upper arms), elL/elR (extra bend at the elbows),
+// legL/legR (thighs), knL/knR (extra bend at the knees), lean (body tilt from upright).
+// hy lifts the hips (0.47 standing). glow > 0 adds a light in the chest (its brightness).
+// Every part has a fixed weight, so poses can change smoothly without pixels jumping.
+function personParts(q, c, b = 1) {
+  const lean = q.lean || 0, hx = q.hx || 0, hy = q.hy ?? 0.47;
+  const dir = (a, L, [x, y]) => [x + L * sin(a), y - L * cos(a)];
+  const hip = [hx, hy], neck = [hx + 0.33 * sin(lean), hy + 0.33 * cos(lean)];
+  const head = [neck[0] + 0.12 * sin(lean) + (q.look || 0) * 0.02, neck[1] + 0.12 * cos(lean)];
+  const parts = [Ln(hip[0], hip[1], neck[0], neck[1], 0.075, c, { b, wt: 0.5 }), Ci(head[0], head[1], 0.075, 0.08, c, { b, fill: 0.6, wt: 0.45 })];
+  const sh = [neck[0] - 0.02 * sin(lean), neck[1] - 0.02];
+  for (const [a, e] of [[q.armL ?? -0.15, q.elL || 0], [q.armR ?? 0.15, q.elR || 0]]) {
+    const el = dir(lean + a, 0.17, sh), hd = dir(lean + a + e, 0.16, el);
+    parts.push(Ln(sh[0], sh[1], el[0], el[1], 0.045, c, { b, wt: 0.2 }), Ln(el[0], el[1], hd[0], hd[1], 0.04, c, { b, wt: 0.18 }));
+  }
+  for (const [a, k] of [[q.legL ?? -0.1, q.knL || 0], [q.legR ?? 0.1, q.knR || 0]]) {
+    const kn = dir(a, 0.24, hip), ft = dir(a + k, 0.24, kn);
+    parts.push(Ln(hip[0], hip[1], kn[0], kn[1], 0.055, c, { b, wt: 0.26 }), Ln(kn[0], kn[1], ft[0], ft[1], 0.05, c, { b, wt: 0.24 }));
+  }
+  if (q.glow !== undefined) parts.push(Ci(neck[0] - 0.09 * sin(lean), neck[1] - 0.09 * cos(lean), 0.035, 0.035, q.glowC ?? 0.9, { b: q.glow * 1.6, fill: 0.85, wt: 0.12 }));
+  return parts;
+}
+
+// A walking pose for personParts: ph is the step phase, amp how big the steps are.
+function walkPose(ph, amp = 0.35) {
+  const s1 = sin(ph);
+  return { legL: -amp * s1, legR: amp * s1, knL: 0.5 * amp * max(0, sin(ph + 1.2)), knR: 0.5 * amp * max(0, -sin(ph + 1.2)), armL: 0.7 * amp * s1 - 0.08, armR: -0.7 * amp * s1 + 0.08, elL: -0.2, elR: 0.2 };
+}
+
+// Faint stars over the top of the screen, above y = floor (pixels i0 .. i0+cnt-1).
+function nightStars(o, i0, cnt, r, { t, A, floor: F, c = 0.95 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i] * 1.2) + r0[i] * 40);
+    o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = F + pow(r3[i], 0.8) * (1.05 - F);
+    o.c[i] = c - 0.1 * r4[i]; o.b[i] = 0.04 + 0.32 * tw * tw; o.s[i] = 0.5 + 0.6 * r4[i];
+  }
+}
+
+// A soft round glow at x,y of radius R (pixels i0 .. i0+cnt-1): bright core, fading halo.
+function softGlow(o, i0, cnt, r, { lt, x, y, R, c, b = 1, halo = 3 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const th = r1[i] * TAU + lt * 0.04 * (r3[i] - 0.5);
+    let rho, bb, cc = c;
+    if (r0[i] < 0.5) { rho = pow(r2[i], 0.7) * R; bb = 0.45 + 0.7 * (1 - rho / R); cc = min(1, c + 0.15 * (1 - rho / R)); }
+    else { const u = pow(r2[i], 1.4); rho = R * (1 + halo * u); bb = 0.35 * (1 - u) * (1 - u); }
+    o.x[i] = x + rho * cos(th); o.y[i] = y + rho * sin(th); o.c[i] = cc; o.b[i] = bb * b; o.s[i] = 0.6 + 0.8 * r4[i];
+  }
+}
+
 export const SCENES = {
   dust: {
     describe: 'Faint pixels scattered across the whole screen, twinkling and drifting. Good for intros, outros and quiet gaps.',
@@ -3840,6 +3898,243 @@ export const SCENES = {
         parts.push(...noteParts(x, y, 0.9 + 0.6 * hash(k * 1.9), [0.5, 0.67, 0.83, 1][k % 4], 1.05 * pow(sin(PI * f), 0.5)));
       }
       drawParts(o, n, r, parts);
+    },
+  },
+
+  glow: {
+    describe: 'A soft glowing light in the middle of a restless field of dim drifting static, which slowly clears away around it. A quiet voice cutting through the noise, intuition, a small hope, "when the world gets loud". warm (0..1) turns the light from pale blue to gold; clear (0..1) is how far the noise opens up around it.',
+    params: { size: 1, warm: 0.3, clear: 1 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nG = floor(n * 0.3), R = 0.11 * p.size * (1 + 0.04 * sin(lt * 0.7));
+      softGlow(o, 0, nG, r, { lt, x: 0, y: 0.02 * sin(lt * 0.5), R, c: warmC(0.55, 0.85, p.warm), halo: 3.2 });
+      const hole = (0.1 + 0.32 * smooth(0.3, 6, lt)) * p.clear * p.size;
+      const e = audio ? audio.energy : 0.5;
+      for (let i = nG; i < n; i++) {
+        let x = (r1[i] * 2 - 1) * A * 1.05 + 0.05 * sin(t * (1.1 + r2[i] * 1.7) + r0[i] * 60);
+        let y = (r3[i] * 2 - 1) * 1.05 + 0.05 * cos(t * (0.9 + r4[i] * 1.5) + r0[i] * 90);
+        const d = Math.hypot(x, y);
+        if (d < hole) { const f = (hole + (hole - d) * 0.5) / max(d, 1e-3); x *= f; y *= f; }
+        const tw = 0.5 + 0.5 * sin(t * (1.5 + r2[i] * 2.5) + r1[i] * 70);
+        o.x[i] = x; o.y[i] = y; o.c[i] = 0.2 + 0.32 * r4[i];
+        o.b[i] = (0.12 + 0.55 * tw * tw) * (0.7 + 0.5 * e) * smooth(hole * 0.9, hole * 1.6, d); o.s[i] = 0.7 + 0.9 * r4[i];
+      }
+    },
+  },
+
+  crossroads: {
+    describe: 'A lone figure standing where a road splits in two under a night sky, a signpost pointing both ways beside them, looking left and right. turn:true makes them turn around turnAt seconds in, and a small light starts glowing in their chest. Choices, doubt, "it turns me around", walking the line.',
+    params: { turn: false, turnAt: 1.5, warm: 0.2, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, cR = warmC(0.36, 0.67, w), H = 0.03;
+      const k = p.turn ? smooth(p.turnAt, p.turnAt + 1.8, lt) : 0;
+      const roads = [
+        Ln(-0.62, -1.06, -0.12, -0.3, 0.012, cR, { b: 0.7, wt: 0.5 }), Ln(0.62, -1.06, 0.12, -0.3, 0.012, cR, { b: 0.7, wt: 0.5 }),
+        Ln(-0.12, -0.3, -A * 0.98, -0.02, 0.01, cR, { b: 0.6, wt: 0.5 }), Ln(0, -0.2, -A * 0.85, 0.01, 0.008, cR, { b: 0.5, wt: 0.4 }),
+        Ln(0.12, -0.3, A * 0.98, -0.02, 0.01, cR, { b: 0.6, wt: 0.5 }), Ln(0, -0.2, A * 0.85, 0.01, 0.008, cR, { b: 0.5, wt: 0.4 }),
+        Ln(-A * 1.05, H, A * 1.05, H, 0.006, cR, { b: 0.35, wt: 0.3 }),
+      ];
+      for (let j = 0; j < 4; j++) { const y1 = -1 + j * 0.17, L = 0.07 - j * 0.012; roads.push(Ln(0, y1, 0, y1 + L, 0.012, cR, { b: 0.5, wt: 0.04 })); }
+      const cS = warmC(0.4, 0.62, w), px = 0.5;
+      const sign = [Ln(px, -0.46, px, 0.0, 0.025, cS, { wt: 0.25 }),
+        Ln(px + 0.02, -0.06, px - 0.2, -0.02, 0.05, cS, { b: 0.8, wt: 0.2 }), Tr(px - 0.2, 0.01, px - 0.2, -0.05, px - 0.26, -0.015, cS, { wt: 0.05 }),
+        Ln(px - 0.02, -0.15, px + 0.2, -0.18, 0.05, cS, { b: 0.8, wt: 0.2 }), Tr(px + 0.2, -0.15, px + 0.2, -0.21, px + 0.26, -0.185, cS, { wt: 0.05 })];
+      const look = p.turn ? 1.6 * sin(lt * 0.8) * (1 - k) : 1.6 * sin(lt * 0.8);
+      const fig = personParts({ lean: 0.03 * sin(lt * 0.6), look, armL: -0.12, armR: 0.2, elR: 0.15, glow: k, glowC: warmC(0.75, 0.95, w) }, warmC(0.5, 0.78, w), 0.6);
+      const nP = floor(n * 0.72);
+      drawParts(o, nP, r, [...roads, ...sign, ...place(fig, { x: -0.02, y: -0.44, s: 0.52 * p.size, fx: k > 0 ? cos(PI * k) : 1 })]);
+      soften(o, 0, nP, 1 - 0.35 * w);
+      nightStars(o, nP, n - nP, r, { t, A, floor: H + 0.05 });
+    },
+  },
+
+  chest: {
+    describe: 'A person seen from the chest up in soft outline, with a warm light glowing in their chest that swells slowly like a calm heartbeat, and faint ribs curving around it (ribs:false hides them). Feeling it in your bones and your chest, gut feeling, instinct, the heart. period is the seconds between heartbeats: slow and smooth, never a flash.',
+    params: { size: 1, warm: 0.5, period: 1.8, ribs: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const w = p.warm, S = p.size, cB = warmC(0.42, 0.62, w);
+      const parts = [Ci(0, 0.5, 0.16, 0.2, cB, { b: 0.8, fill: 0.15, wt: 1.0 })];
+      for (const sd of [-1, 1]) {
+        parts.push(Ln(sd * 0.065, 0.31, sd * 0.08, 0.17, 0.012, cB, { b: 0.75, wt: 0.12 }),
+          Ln(sd * 0.08, 0.17, sd * 0.4, 0.1, 0.014, cB, { b: 0.8, wt: 0.35 }),
+          Ac(sd * 0.4, -0.02, 0.12, 0.12, sd > 0 ? 0 : PI / 2, sd > 0 ? PI / 2 : PI, 0.014, cB, { b: 0.8, wt: 0.18 }),
+          Ln(sd * 0.52, -0.02, sd * 0.57, -1.06, 0.014, cB, { b: 0.7, wt: 0.8 }));
+        if (p.ribs) for (let k = 0; k < 4; k++) {
+          const y = -0.05 - k * 0.12, rx = 0.3 - 0.015 * k;
+          parts.push(Ac(0, y, rx, 0.1, sd > 0 ? 0.12 : PI / 2 + 0.28, sd > 0 ? PI / 2 - 0.28 : PI - 0.12, 0.01, cB, { b: 0.35, wt: 0.12 }));
+        }
+      }
+      if (p.ribs) parts.push(Ln(0, 0.02, 0, -0.5, 0.012, cB, { b: 0.3, wt: 0.12 }));
+      const nP = floor(n * 0.4), nH = floor(n * 0.35);
+      drawParts(o, nP, r, place(parts, { s: S, y: -0.05 })); soften(o, 0, nP, 1 - 0.35 * w);
+      const beat = 0.5 - 0.5 * cos(TAU * lt / p.period), sw = 1 + 0.07 * beat * beat;
+      const hx0 = 0, hy0 = -0.3 * S, sc = 0.0105 * S * sw, cH = warmC(0.62, 0.83, w);
+      for (let i = nP; i < nP + nH; i++) {
+        const th = r1[i] * TAU, s3 = sin(th), out = r0[i] < 0.4, f = out ? 1 : sqrt(r2[i]);
+        o.x[i] = hx0 + 16 * s3 * s3 * s3 * f * sc; o.y[i] = hy0 + (13 * cos(th) - 5 * cos(2 * th) - 2 * cos(3 * th) - cos(4 * th) + 2.5) * f * sc;
+        o.c[i] = min(1, cH + 0.17 * (1 - f)); o.b[i] = (out ? 0.95 : 0.35 + 0.6 * (1 - f)) * (0.85 + 0.2 * beat); o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+      softGlow(o, nP + nH, n - nP - nH, r, { lt, x: hx0, y: hy0 + 0.01, R: 0.11 * S * sw, c: cH, b: 0.55 + 0.25 * beat, halo: 3.5 });
+    },
+  },
+
+  compass: {
+    describe: 'A round compass seen from above: an outer ring with tick marks, a four-pointed star and a glowing needle that swings, slows and settles pointing at point degrees (0 = up, 90 = right). Direction, guidance, "no map, no sign", "a compass buried deep in me", "pointing where I\'m meant to be".',
+    params: { point: 25, swing: 70, settle: 2.5, size: 1, warm: 0.5 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, cR = warmC(0.42, 0.66, w), cN = warmC(0.72, 0.9, w);
+      const ang = (p.point + p.swing * Math.exp(-lt / p.settle) * cos(lt * 1.7)) * PI / 180;
+      const parts = [Ac(0, 0, 1, 1, 0, TAU, 0.035, cR, { b: 0.95, wt: 2.6 }), Ac(0, 0, 0.88, 0.88, 0, TAU, 0.012, cR, { b: 0.5, wt: 1.2 })];
+      for (let k = 0; k < 32; k++) {
+        const a = k * TAU / 32, L = k % 8 === 0 ? 0.14 : k % 4 === 0 ? 0.09 : 0.05;
+        parts.push(Ln(0.88 * sin(a), 0.88 * cos(a), (0.88 - L) * sin(a), (0.88 - L) * cos(a), 0.014, cR, { b: 0.7, wt: 0.03 + L * 0.4 }));
+      }
+      for (let k = 0; k < 4; k++) {
+        const big = k % 2 === 0 ? 0.62 : 0.5;
+        parts.push(...place([Tr(0, big, -0.09, 0.09, 0.09, 0.09, cR, { b: 0.55, fill: 0.4 })], { rot: k * PI / 2 }));
+        parts.push(...place([Tr(0, 0.3, -0.05, 0.05, 0.05, 0.05, cR, { b: 0.4, fill: 0.4 })], { rot: k * PI / 2 + PI / 4 }));
+      }
+      parts.push(...place([Tr(0, 0.74, -0.075, 0, 0.075, 0, cN, { b: 1.3, fill: 0.55, wt: 0.9 }), Tr(0, -0.6, -0.075, 0, 0.075, 0, cR, { b: 0.55, fill: 0.5, wt: 0.6 }),
+        Ci(0, 0, 0.05, 0.05, cN, { b: 1.2, fill: 0.7, wt: 0.15 })], { rot: -ang }));
+      const S = 0.66 * p.size, nP = floor(n * 0.78), nG = floor(n * 0.08);
+      drawParts(o, nP, r, place(parts, { s: S })); soften(o, 0, nP, 1 - 0.35 * w);
+      softGlow(o, nP, nG, r, { lt, x: 0.7 * S * sin(ang), y: 0.7 * S * cos(ang), R: 0.03, c: cN, b: 0.8, halo: 3 });
+      nightStars(o, nP + nG, n - nP - nG, r, { t, A, floor: -1.05, c: warmC(0.6, 0.9, w) });
+      for (let i = nP + nG; i < n; i++) if (Math.hypot(o.x[i], o.y[i]) < 0.75) o.b[i] *= 0.15;
+    },
+  },
+
+  leap: {
+    describe: 'A figure runs to the edge of a cliff and leaps across a dark gap to the other side, landing with arms raised, under a night sky with a warm glow on the far side. leapAt is when the jump starts (seconds into the scene). Leaping, taking a chance, "the moment just before I leap", courage, trust.',
+    params: { leapAt: 1.4, warm: 0.4, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, cG = warmC(0.36, 0.6, w), L0 = -0.42, R0 = -0.36, eL = -0.38, eR = 0.38;
+      const ground = [Ln(-A * 1.05, L0, eL, L0, 0.014, cG, { b: 0.8, wt: 0.7 }), Ln(eL, L0, eL - 0.06, -1.06, 0.014, cG, { b: 0.6, wt: 0.4 }), Rb((-A * 1.05 + eL) / 2, -1.06, A * 1.05 + eL, 1.06 + L0, cG, { b: 0.35, fill: 0.9, wt: 0.6 }),
+        Ln(eR, R0, A * 1.05, R0, 0.014, cG, { b: 0.8, wt: 0.7 }), Ln(eR, R0, eR + 0.06, -1.06, 0.014, cG, { b: 0.6, wt: 0.4 }), Rb((eR + A * 1.05) / 2, -1.06, A * 1.05 - eR, 1.06 + R0, cG, { b: 0.35, fill: 0.9, wt: 0.6 })];
+      const la = p.leapAt, u = clamp01((lt - la) / 1.5), land = smooth(la + 1.5, la + 2.3, lt), air = smooth(la - 0.15, la + 0.25, lt) * (1 - smooth(la + 1.3, la + 1.6, lt));
+      let x, y;
+      if (lt < la) { x = -1.2 + 0.75 * clamp01(lt / la); y = L0; }
+      else { const uu = u * u * (3 - 2 * u) * 0.3 + u * 0.7; x = -0.45 + 0.95 * uu; y = L0 + (R0 - L0) * uu + 0.42 * sin(PI * uu); }
+      if (lt > la + 1.5) x = 0.5 + 0.05 * smooth(la + 1.5, la + 2.3, lt);
+      const run = walkPose(lt * 8, 0.55 * (1 - smooth(la - 0.1, la + 0.1, lt))), jump = { legL: -0.9, knL: 0.9, legR: 0.75, knR: 0.2, armL: 2.3, armR: 2.6, elL: 0.2, elR: 0.1 };
+      const up = { legL: -0.12, legR: 0.12, armL: -2.55, armR: 2.55, elL: -0.15, elR: 0.15 };
+      const pose = {};
+      for (const key of ['legL', 'legR', 'knL', 'knR', 'armL', 'armR', 'elL', 'elR']) {
+        const a = run[key] || 0, b = jump[key] || 0, c = up[key] || 0;
+        pose[key] = (a * (1 - air) + b * air) * (1 - land) + c * land;
+      }
+      pose.lean = 0.25 * (1 - land) * (lt < la + 1.5 ? 1 : 0.4);
+      pose.glow = 0.3 + 0.7 * land; pose.glowC = warmC(0.75, 0.95, w);
+      const nP = floor(n * 0.62), nGl = floor(n * 0.13);
+      drawParts(o, nP, r, [...ground, ...place(personParts(pose, warmC(0.5, 0.8, w), 0.7), { x, y, s: 0.42 * p.size })]);
+      soften(o, 0, nP, 1 - 0.35 * w);
+      softGlow(o, nP, nGl, r, { lt, x: 1.05, y: 0.3, R: 0.07, c: warmC(0.6, 0.85, w), b: 0.55 + 0.35 * land, halo: 5 });
+      nightStars(o, nP + nGl, n - nP - nGl, r, { t, A, floor: -0.25 });
+    },
+  },
+
+  people: {
+    describe: 'A person standing in the middle with a soft light in their chest, and other people around them. mode:"close" has the others walk in from the sides and gather close in a warm glow; mode:"away" starts them close and lets them drift apart and fade into the dark. time is how long the walk takes. Friends, "the people that I let come close", "the ones I should have let go", belonging, letting go.',
+    params: { mode: 'close', count: 4, time: 4, warm: 0.4, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, G = -0.62, N = max(2, min(6, floor(p.count))), close = p.mode !== 'away';
+      const u = smooth(0, p.time, lt), parts = [];
+      parts.push(...place(personParts({ armL: -0.15, armR: 0.15, glow: close ? 0.5 + 0.5 * u : 0.9 - 0.3 * u, glowC: warmC(0.75, 0.95, w) }, warmC(0.55, 0.82, w), 0.7), { x: 0, y: G, s: 0.62 * p.size }));
+      for (let k = 0; k < N; k++) {
+        const sd = k % 2 ? 1 : -1, row = floor(k / 2);
+        const near = sd * (0.36 + 0.27 * row), far = sd * (1.3 + 0.25 * row);
+        const x = close ? far + (near - far) * u : near + (far * 1.15 - near) * u;
+        const mv = sin(PI * u) * (lt < p.time ? 1 : 0), pose = walkPose(lt * 5 + k, 0.35 * mv);
+        const reach = close ? 0.7 * smooth(0.75, 1, u) : 0.7 * (1 - smooth(0, 0.25, u));
+        if (sd < 0) { pose.armR += reach; } else { pose.armL -= reach; }
+        const fade = close ? 1 : 1 - 0.85 * u;
+        const c = close ? warmC(0.4, 0.75, w * (0.4 + 0.6 * u)) : warmC(0.45, 0.7, w * (1 - u));
+        parts.push(...place(personParts(pose, c, 0.55 * fade), { x: x * p.size, y: G + 0.03 * row, s: (0.56 - 0.05 * row) * p.size }));
+      }
+      parts.push(Ln(-A * 1.05, G - 0.005, A * 1.05, G - 0.005, 0.01, warmC(0.36, 0.6, w), { b: 0.5, wt: 0.6 }));
+      const nP = floor(n * 0.62), nGl = floor(n * 0.12);
+      drawParts(o, nP, r, parts); soften(o, 0, nP, 1 - 0.35 * w);
+      softGlow(o, nP, nGl, r, { lt, x: 0, y: G + 0.35, R: 0.2, c: warmC(0.6, 0.85, w), b: close ? 0.15 + 0.35 * u : 0.4 - 0.3 * u, halo: 2.5 });
+      nightStars(o, nP + nGl, n - nP - nGl, r, { t, A, floor: G });
+    },
+  },
+
+  pathhome: {
+    describe: 'A winding path leading through dark fields up to a little house on the horizon with a warm light in its window, and a small figure walking up the path towards it (walk:false leaves the path empty). Coming back home, finding the way back, "every time I come back home", "it was there all along".',
+    params: { warm: 0.6, walk: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const w = p.warm, H = 0.08;
+      const py = (d) => H - 0.02 - (H + 1.1) * pow(1 - d, 1.8);
+      const pxc = (d) => 0.5 * sin(d * 5 + 0.6) * pow(1 - d, 1.2);
+      const hw = (d) => 0.75 * pow(1 - d, 1.6) + 0.012;
+      const nHo = floor(n * 0.07), nF = floor(n * 0.07), nWin = floor(n * 0.08), nE = floor(n * 0.3), nI = floor(n * 0.1), nFi = floor(n * 0.14);
+      const cH = warmC(0.4, 0.62, w), cL = warmC(0.75, 0.95, w), hx = pxc(1), hy = H - 0.005;
+      drawParts(o, nHo, r, place([Rb(0, 0, 0.16, 0.1, cH, { b: 0.8 }), Tr(-0.1, 0.1, 0.1, 0.1, 0, 0.18, cH, { b: 0.8 }), Rb(0.035, 0.03, 0.04, 0.04, cL, { b: 1.6, fill: 0.8 })], { x: hx, y: hy, s: 0.9 * p.size }));
+      let i0 = nHo;
+      if (p.walk) {
+        const d = 0.08 + 0.3 * smooth(0, 14, lt), s = 0.34 * pow(1 - d, 1.3);
+        drawParts(o, nF, r, place(personParts(walkPose(lt * 4, 0.3), warmC(0.5, 0.78, w), 0.7), { x: pxc(d), y: py(d), s }), i0);
+      } else for (let i = i0; i < i0 + nF; i++) { o.x[i] = hx; o.y[i] = hy + 0.05; o.c[i] = cL; o.b[i] = 0.2; o.s[i] = 0.6; }
+      i0 += nF;
+      softGlow(o, i0, nWin, r, { lt, x: hx + 0.03 * p.size, y: hy + 0.05 * p.size, R: 0.02, c: cL, b: 0.9, halo: 6 }); i0 += nWin;
+      for (let i = i0; i < i0 + nE + nI; i++) {
+        const edge = i < i0 + nE, d = pow(r1[i], 0.7), sd = r2[i] < 0.5 ? -1 : 1;
+        const off = edge ? sd * hw(d) : (r2[i] * 2 - 1) * hw(d) * 0.9;
+        o.x[i] = pxc(d) + off + (r3[i] - 0.5) * 0.01; o.y[i] = py(d) + (edge ? 0 : (r3[i] - 0.5) * 0.02 * (1 - d));
+        const glowPath = 0.5 + 0.5 * smooth(0.6, 1, d);
+        o.c[i] = edge ? warmC(0.42, 0.7, w * glowPath) : warmC(0.36, 0.6, w); o.b[i] = edge ? 0.25 + 0.4 * (1 - d) : 0.08 + 0.12 * r4[i]; o.s[i] = 0.5 + 0.7 * r4[i] * (1 - 0.5 * d);
+      }
+      i0 += nE + nI;
+      for (let i = i0; i < i0 + nFi; i++) {
+        const d = pow(r1[i], 0.6), x = (r2[i] * 2 - 1) * A * 1.05;
+        o.x[i] = x + 0.01 * sin(t * 0.8 + r0[i] * 30); o.y[i] = py(d) + (r3[i] - 0.5) * 0.04;
+        if (abs(x - pxc(d)) < hw(d) * 1.1) o.x[i] += (x > pxc(d) ? 1 : -1) * hw(d) * 1.2;
+        o.c[i] = 0.2 + 0.2 * r4[i]; o.b[i] = 0.1 + 0.22 * (1 - d); o.s[i] = 0.5 + 0.5 * r4[i];
+      }
+      i0 += nFi;
+      nightStars(o, i0, n - i0, r, { t, A, floor: H + 0.04 });
+    },
+  },
+
+  lantern: {
+    describe: 'An old lantern standing on the ground in the dark, its flame burning calm and steady, a warm glow around it and on the ground, with a few slow sparks drifting up. A steady light, hope, "a truth in me that don\'t fade away", "it\'s always there", quiet endings.',
+    params: { size: 1, warm: 0.8 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const w = p.warm, S = p.size, cF = warmC(0.42, 0.62, w), cL = warmC(0.78, 0.95, w), G = -0.62;
+      const frame = [Rb(0, 0, 0.42, 0.05, cF, { b: 0.8 }), Rb(0, 0.05, 0.36, 0.03, cF, { b: 0.7 }),
+        Ln(-0.16, 0.08, -0.16, 0.58, 0.02, cF), Ln(0.16, 0.08, 0.16, 0.58, 0.02, cF), Ln(-0.055, 0.08, -0.055, 0.58, 0.01, cF, { b: 0.5 }), Ln(0.055, 0.08, 0.055, 0.58, 0.01, cF, { b: 0.5 }),
+        Rb(0, 0.58, 0.38, 0.035, cF, { b: 0.8 }), Tr(-0.2, 0.615, 0.2, 0.615, 0, 0.75, cF, { b: 0.75 }), Rb(0, 0.75, 0.06, 0.03, cF),
+        Ac(0, 0.8, 0.09, 0.09, 0, PI, 0.016, cF, { b: 0.8 })];
+      const nP = floor(n * 0.28), nFl = floor(n * 0.17), nHa = floor(n * 0.24), nGr = floor(n * 0.13);
+      drawParts(o, nP, r, place(frame, { y: G, s: S })); soften(o, 0, nP, 1 - 0.35 * w);
+      const fy = G + 0.2 * S, fh = 0.22 * S;
+      for (let i = nP; i < nP + nFl; i++) {
+        const v = r1[i], wd = 0.055 * S * pow(sin(PI * min(1, v * 1.15)), 0.8) * (1 - 0.45 * v), core = r0[i] < 0.45;
+        const sway = 0.01 * S * sin(lt * 1.3 + v * 2.5) * v;
+        o.x[i] = (r2[i] * 2 - 1) * wd * (core ? 0.45 : 1) + sway; o.y[i] = fy + v * fh;
+        o.c[i] = core ? 1 : cL; o.b[i] = core ? 0.8 : 0.55 + 0.3 * (1 - v); o.s[i] = 0.6 + 0.7 * r4[i];
+      }
+      softGlow(o, nP + nFl, nHa, r, { lt, x: 0, y: fy + fh * 0.4, R: 0.09 * S, c: cL, b: 0.7, halo: 5.5 });
+      let i0 = nP + nFl + nHa;
+      for (let i = i0; i < i0 + nGr; i++) {
+        const th = r1[i] * TAU, rho = pow(r2[i], 0.6);
+        o.x[i] = 0.85 * S * rho * cos(th); o.y[i] = G - 0.015 + 0.08 * S * rho * sin(th);
+        o.c[i] = warmC(0.5, 0.8, w); o.b[i] = 0.08 + 0.3 * (1 - rho); o.s[i] = 0.5 + 0.6 * r4[i];
+      }
+      i0 += nGr;
+      for (let i = i0; i < n; i++) {
+        if (r0[i] < 0.1) {
+          const f = fract(lt * (0.05 + 0.04 * r2[i]) + r3[i]);
+          o.x[i] = (r1[i] - 0.5) * 0.5 * S + 0.1 * sin(lt * 0.7 + r3[i] * 20) * f; o.y[i] = G + 0.8 * S + f * 1.1;
+          o.c[i] = cL; o.b[i] = 0.7 * sin(PI * f) * (0.4 + 0.6 * r4[i]); o.s[i] = 0.5 + 0.5 * r4[i];
+        } else {
+          const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r0[i] * 40);
+          o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = G + r3[i] * (1.05 - G); o.c[i] = 0.3 + 0.2 * r4[i]; o.b[i] = 0.03 + 0.15 * tw * tw; o.s[i] = 0.5 + 0.5 * r4[i];
+        }
+      }
     },
   },
 };

@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 80 scenes
+## The 88 scenes
 
 ### `dust`
 
@@ -653,4 +653,68 @@ Little music notes drifting and swaying across the screen like whistled tunes, a
 Options: `face` (default true), `count` (default 14), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "notes", "face": true }`
+
+### `glow`
+
+A soft glowing light in the middle of a restless field of dim drifting static, which slowly clears away around it. A quiet voice cutting through the noise, intuition, a small hope, "when the world gets loud". warm (0..1) turns the light from pale blue to gold; clear (0..1) is how far the noise opens up around it.
+
+Options: `size` (default 1), `warm` (default 0.3), `clear` (default 1)
+
+Example: `{ "at": 12.0, "scene": "glow", "size": 1 }`
+
+### `crossroads`
+
+A lone figure standing where a road splits in two under a night sky, a signpost pointing both ways beside them, looking left and right. turn:true makes them turn around turnAt seconds in, and a small light starts glowing in their chest. Choices, doubt, "it turns me around", walking the line.
+
+Options: `turn` (default false), `turnAt` (default 1.5), `warm` (default 0.2), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "crossroads", "turn": false }`
+
+### `chest`
+
+A person seen from the chest up in soft outline, with a warm light glowing in their chest that swells slowly like a calm heartbeat, and faint ribs curving around it (ribs:false hides them). Feeling it in your bones and your chest, gut feeling, instinct, the heart. period is the seconds between heartbeats: slow and smooth, never a flash.
+
+Options: `size` (default 1), `warm` (default 0.5), `period` (default 1.8), `ribs` (default true)
+
+Example: `{ "at": 12.0, "scene": "chest", "size": 1 }`
+
+### `compass`
+
+A round compass seen from above: an outer ring with tick marks, a four-pointed star and a glowing needle that swings, slows and settles pointing at point degrees (0 = up, 90 = right). Direction, guidance, "no map, no sign", "a compass buried deep in me", "pointing where I'm meant to be".
+
+Options: `point` (default 25), `swing` (default 70), `settle` (default 2.5), `size` (default 1), `warm` (default 0.5)
+
+Example: `{ "at": 12.0, "scene": "compass", "point": 25 }`
+
+### `leap`
+
+A figure runs to the edge of a cliff and leaps across a dark gap to the other side, landing with arms raised, under a night sky with a warm glow on the far side. leapAt is when the jump starts (seconds into the scene). Leaping, taking a chance, "the moment just before I leap", courage, trust.
+
+Options: `leapAt` (default 1.4), `warm` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "leap", "leapAt": 1.4 }`
+
+### `people`
+
+A person standing in the middle with a soft light in their chest, and other people around them. mode:"close" has the others walk in from the sides and gather close in a warm glow; mode:"away" starts them close and lets them drift apart and fade into the dark. time is how long the walk takes. Friends, "the people that I let come close", "the ones I should have let go", belonging, letting go.
+
+Options: `mode` (default "close"), `count` (default 4), `time` (default 4), `warm` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "people", "mode": "close" }`
+
+### `pathhome`
+
+A winding path leading through dark fields up to a little house on the horizon with a warm light in its window, and a small figure walking up the path towards it (walk:false leaves the path empty). Coming back home, finding the way back, "every time I come back home", "it was there all along".
+
+Options: `warm` (default 0.6), `walk` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "pathhome", "warm": 0.6 }`
+
+### `lantern`
+
+An old lantern standing on the ground in the dark, its flame burning calm and steady, a warm glow around it and on the ground, with a few slow sparks drifting up. A steady light, hope, "a truth in me that don't fade away", "it's always there", quiet endings.
+
+Options: `size` (default 1), `warm` (default 0.8)
+
+Example: `{ "at": 12.0, "scene": "lantern", "size": 1 }`
 

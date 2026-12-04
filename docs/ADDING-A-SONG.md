@@ -38,6 +38,10 @@ The worked examples are the songs already on the site. Open their
   pancakes, lawn, raincoat, grocery, laundry), and a whistling `notes` intro.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
+- `public/songs/trust-your-gut/`: emotional, building song about an inner
+  voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
+  chest, a compass and a lantern, with a palette that runs from deep blue to
+  gold and a `warm` option that climbs from verse to final chorus.
 
 ---
 
@@ -200,6 +204,8 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    the times with point 1. The scene list in Step 5 must cover the repeat too.
 3. **Words heard in the silence at the end** ("Thanks for watching!") are
    made up by the listening model. Ignore them.
+   This happens even on `ok` lines, often at a soft outro: "It don't
+   shout" was heard as "You don't shout" at 260.85, but the line got 261.33.
 4. **A `~` line was not heard at all.** Short shouted hooks ("Coco—CO—NOVA!")
    are often missed. The line is sung in the gap between the heard words
    before and after it: use the `end` time of the last heard word before the
@@ -298,6 +304,7 @@ Fill it in like this:
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
@@ -387,6 +394,23 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Inner voice and feelings words (simple glowing people at night):
+   "quiet voice"/"noise"/"the world gets loud" → `glow` (a light in drifting
+   static; `clear` 0.3 to 1.4 is how far the noise opens around it),
+   "turns me around"/"choices"/"walk that line"/"every step" → `crossroads`
+   (`"turn": true`, set `turnAt` to the seconds from the scene start to
+   "around"), "chest"/"bones"/"veins"/"I feel it"/"heartbeat" → `chest` (a slow
+   swelling heart in a person's chest; `period` is seconds per heartbeat),
+   "compass"/"no map"/"pointing"/"which way" → `compass` (`point` in degrees;
+   a big `swing` with a long `settle` makes it spin for "overthinking"),
+   "leap"/"jump"/"no fear" → `leap` (`leapAt` = seconds to the word "leap"),
+   "let come close"/"together"/"us" → `people` (`"mode": "close"`), "let go"/
+   "drift apart" → `people` (`"mode": "away"`), "come back home"/"the way back"
+   → `pathhome`, "steady light"/"never lied"/"always there"/"truth" → `lantern`.
+   All of these take `warm` (0 to 1): 0 uses the blues in the middle of the
+   palette, 1 its golds. To make a song warm up as it builds, use a palette
+   that goes dark blue → gold and raise `warm` section by section (verse 0.1 to
+   0.3, first chorus 0.5, second 0.7, final chorus 1).
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
@@ -502,7 +526,8 @@ node tools/snapshot.js <slug> --scenes
 ```
 
 It saves `renders/snapshots/<slug>-<time>.png` and prints which scene each one
-is. A picture taken in the middle of a swirl looks like a cloud of dots; that is
+is. To look at many at once, put 4 of them on one picture:
+`ffmpeg -i a.png -i b.png -i c.png -i d.png -filter_complex "xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0" sheet.png`. A picture taken in the middle of a swirl looks like a cloud of dots; that is
 normal, take another one a second later. Open the pictures and check that each one shows what the lyric is about,
 that nothing is cut off at the edges, and that text is readable. You can also
 give exact times: `node tools/snapshot.js <slug> 41 42.5`.
