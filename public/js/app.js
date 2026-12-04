@@ -72,6 +72,7 @@ async function showHome() {
   body.classList.remove('playing', 'intro', 'idle', 'show-lyrics-locked');
   $('player').hidden = true;
   $('home').hidden = false;
+  updateWake();
   document.title = 'TerrenceXtract';
   const songs = await loadSongs().catch(() => []);
   const pal = songs[0] ? songs[0].palette : undefined;
@@ -421,6 +422,7 @@ function startIntro() {
   const tc = $('titlecard');
   tc.classList.remove('run'); void tc.offsetWidth; tc.classList.add('run');
   introStart = performance.now();
+  updateWake();
   clearTimeout(introTimer);
   introTimer = setTimeout(() => {
     body.classList.remove('intro');
@@ -450,6 +452,63 @@ function songTime() {
   if (Math.abs(est - audio.currentTime) > 0.15) { resync(); return audio.currentTime; }
   return est;
 }
+
+// ---------- keep the screen awake while a video plays ----------
+// Phones dim and lock the screen after a short time without touches. While a
+// song (or its title card, or the hop to the next song) is playing, hold a
+// screen wake lock. It is released on pause and on the home page, and taken
+// again when the visitor comes back to the tab (browsers drop it when hidden).
+// Browsers without the Wake Lock API get a fallback: a tiny, invisible, muted
+// video that plays in a loop, which also stops most phones from sleeping.
+let wakeLock = null, wakeBusy = false, wakeVideo = null;
+function wantAwake() {
+  return !RENDER && mode === 'player' && document.visibilityState === 'visible' &&
+    (!audio.paused || body.classList.contains('intro') || switching || loadingSong);
+}
+function wakeFallback(on) {
+  if (on) {
+    if (!wakeVideo) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 2;
+      if (!c.captureStream) return;
+      const g = c.getContext('2d');
+      wakeVideo = document.createElement('video');
+      wakeVideo.muted = true; wakeVideo.loop = true;
+      wakeVideo.setAttribute('playsinline', ''); wakeVideo.setAttribute('muted', ''); wakeVideo.setAttribute('aria-hidden', 'true');
+      wakeVideo.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0';
+      wakeVideo.srcObject = c.captureStream(1);
+      wakeVideo._tick = setInterval(() => { g.fillStyle = g.fillStyle === '#000000' ? '#010101' : '#000000'; g.fillRect(0, 0, 2, 2); }, 1000);
+      document.body.appendChild(wakeVideo);
+    }
+    if (wakeVideo.paused) wakeVideo.play().catch(() => {});
+  } else if (wakeVideo && !wakeVideo.paused) {
+    wakeVideo.pause();
+  }
+}
+async function updateWake() {
+  if (wakeBusy) return;
+  const want = wantAwake();
+  wakeBusy = true;
+  try {
+    if ('wakeLock' in navigator) {
+      if (want && !wakeLock) {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        } catch { wakeLock = null; wakeFallback(want); }
+      } else if (!want && wakeLock) {
+        const l = wakeLock; wakeLock = null;
+        await l.release().catch(() => {});
+      }
+      if (!want) wakeFallback(false);
+    } else {
+      wakeFallback(want);
+    }
+  } finally { wakeBusy = false; }
+  if (wantAwake() !== want) updateWake(); // something changed while we waited
+}
+['play', 'playing', 'pause', 'ended'].forEach((ev) => audio.addEventListener(ev, updateWake));
+document.addEventListener('visibilitychange', updateWake);
 
 audio.addEventListener('play', () => body.classList.add('playing'));
 audio.addEventListener('pause', () => body.classList.remove('playing'));
@@ -532,6 +591,7 @@ function updateLyrics(t) {
 }
 
 // ---------- main loop ----------
+let wakeCheck = 0;
 function frame() {
   if (mode === 'home') {
     engine.render(performance.now() / 1000, { ambient: true, dim: 0.55 });
@@ -544,6 +604,7 @@ function frame() {
     updateLyrics(t);
     updateUpNext(false);
   }
+  if (++wakeCheck % 60 === 0 && !wakeBusy && wantAwake() !== !!(wakeLock || (wakeVideo && !wakeVideo.paused))) updateWake();
   requestAnimationFrame(frame);
 }
 
