@@ -1157,6 +1157,214 @@ export const SCENES = {
     },
   },
 
+  // ---------- work and rest scenes (added for Work Hard Breathe Easy) ----------
+  hammer: {
+    describe: 'A cartoon hand swinging a hammer down onto a nail in a plank, in a slow smooth swing. Hammer, work, hustle, building, effort.',
+    params: { size: 1, speed: 1 },
+    fill(o, n, { lt, r, p }) {
+      const R = PI / 2 - 1.05 * (0.5 + 0.5 * cos(lt * 3.0 * p.speed));
+      const hammer = place([
+        { k: 'line', x1: 0, y1: 0, x2: 0, y2: 0.56, w: 0.06, c: 0.68 },
+        { k: 'rect', x: 0, y: 0.6, w: 0.3, h: 0.12, c: 0.4, fill: 0.5 },
+        { k: 'arc', x: 0.17, y: 0.66, rx: 0.08, ry: 0.06, a0: -PI / 2, a1: 0.2, w: 0.03, c: 0.4, wt: 0.08 },
+      ], { x: 0.55, y: -0.3, rot: R });
+      const parts = [
+        { k: 'rect', x: 0, y: -0.62, w: 1.3, h: 0.14, c: 0.75, fill: 0.4 },
+        { k: 'line', x1: -0.55, y1: -0.6, x2: 0.5, y2: -0.6, w: 0.006, c: 0.6, b: 0.5, wt: 0.15 },
+        { k: 'line', x1: -0.05, y1: -0.55, x2: -0.05, y2: -0.45, w: 0.02, c: 1, wt: 0.06 },
+        { k: 'rect', x: -0.05, y: -0.445, w: 0.07, h: 0.015, c: 1, fill: 0.6, wt: 0.04 },
+        ...hammer,
+        { k: 'circ', x: 0.58, y: -0.32, rx: 0.1, ry: 0.09, c: 0.62, fill: 0.45 },
+        { k: 'line', x1: 0.66, y1: -0.36, x2: 1.2, y2: -0.6, w: 0.1, c: 0.6, b: 0.7 },
+      ];
+      drawParts(o, n, r, place(parts, { x: -0.1, y: 0.1, s: 1.1 * p.size }));
+    },
+  },
+
+  blocks: {
+    describe: 'A tower of bricks building itself up one brick at a time, each brick dropping gently into place. Building, steady, one piece at a time, effort, design.',
+    params: { every: 0.45, rows: 6, size: 1 },
+    fill(o, n, { lt, r, p }) {
+      const parts = [{ k: 'line', x1: -0.7, y1: -0.62, x2: 0.7, y2: -0.62, w: 0.015, c: 0.75, b: 0.7, wt: 0.3 }];
+      const bw = 0.22, bh = 0.11;
+      let idx = 0;
+      for (let row = 0; row < p.rows; row++) {
+        const cnt = row % 2 ? 2 : 3;
+        for (let k = 0; k < cnt; k++, idx++) {
+          const tx = (k - (cnt - 1) / 2) * (bw + 0.01), ty = -0.565 + row * (bh + 0.01);
+          const age = lt - idx * p.every;
+          const drop = pow(1 - clamp01(age / 0.7), 2);
+          const shown = clamp01(age / 0.3);
+          parts.push({ k: 'rect', x: tx, y: ty + drop * 0.9, w: bw, h: bh, c: 0.5 + 0.18 * ((row + k) % 3) / 2, fill: 0.4, b: shown, wt: 0.5 });
+        }
+      }
+      drawParts(o, n, r, place(parts, { s: 1.15 * p.size, y: 0.05 }));
+    },
+  },
+
+  tree: {
+    describe: 'A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. Trees, strength, roots, swaying, nature, calm.',
+    params: { size: 1, wind: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size * 1.2, sway = 0.035 * p.wind * sin(lt * 0.9) + 0.012 * p.wind * sin(lt * 2.1);
+      const crown = [[0, 0.32, 0.36], [-0.3, 0.2, 0.26], [0.3, 0.22, 0.27], [-0.15, 0.5, 0.24], [0.17, 0.5, 0.24]];
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.6 + 0.7 * r4[i];
+        if (v < 0.06) { // ground
+          x = (r1[i] * 2 - 1) * A; y = -0.68 - r2[i] * 0.3; c = 0.3 + 0.2 * r3[i]; b = r2[i] < 0.06 ? 0.6 : 0.15;
+        } else if (v < 0.24) { // trunk and branches
+          const u = r1[i];
+          if (r2[i] < 0.6) {
+            const wd = (0.09 - 0.045 * u) * (u < 0.08 ? 1 + (0.08 - u) * 6 : 1);
+            x = (r3[i] - 0.5) * wd + sway * u * u; y = -0.68 + u * 0.85;
+          } else {
+            const k = floor(r3[i] * 4), ang = [2.3, 0.85, 1.9, 1.25][k], L = [0.3, 0.32, 0.22, 0.22][k];
+            const by = [-0.05, -0.02, 0.08, 0.1][k];
+            x = cos(ang) * L * u + (fract(r3[i] * 4) - 0.5) * 0.03 * (1 - u) + sway * 0.6; y = by + sin(ang) * L * u;
+          }
+          c = 0.62; b = 0.4 + 0.4 * r4[i];
+        } else if (v < 0.95) { // leafy crown
+          const k = floor(r1[i] * crown.length), [cx, cy, cr] = crown[k];
+          const rho = sqrt(r2[i]), th = r3[i] * TAU;
+          const flut = 0.012 * sin(t * 2 + r4[i] * 20);
+          x = cx + cr * rho * cos(th) + sway * (1.2 + cy) + flut; y = cy + cr * rho * sin(th) * 0.85 + flut;
+          c = 0.3 + 0.22 * rho * r4[i] + (r4[i] > 0.93 ? 0.5 : 0);
+          b = 0.25 + 0.6 * pow(rho, 2.5) + (r4[i] > 0.93 ? 0.4 : 0);
+        } else { // leaves blowing past
+          const f = fract(r1[i] + lt * 0.08 * p.wind);
+          x = -A - 0.1 + f * (2 * A + 0.2); y = (r2[i] - 0.3) * 1.2 + 0.08 * sin(f * 12 + r3[i] * 6);
+          c = 0.33 + 0.4 * r3[i]; b = 0.5 * sin(PI * f);
+        }
+        o.x[i] = x * S; o.y[i] = y * S + (1 - S) * -0.68; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  hammock: {
+    describe: 'Someone relaxing in a hammock strung between two palm trees, swinging slowly, hands behind their head, under a crescent moon (moon:false for a sun). Rest, ease, kick back, relax, a break, evening.',
+    params: { moon: true, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const sw = 0.06 * sin(lt * 0.8);
+      const parts = [
+        { k: 'line', x1: -0.68, y1: -0.62, x2: -0.6, y2: 0.25, w: 0.05, c: 0.62 },
+        { k: 'line', x1: 0.68, y1: -0.62, x2: 0.6, y2: 0.25, w: 0.05, c: 0.62 },
+        { k: 'line', x1: -A * 1.05, y1: -0.63, x2: A * 1.05, y2: -0.63, w: 0.012, c: 0.75, b: 0.6, wt: 0.25 },
+      ];
+      for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) {
+        const a = [0.25, 0.85, 1.57, 2.3, 2.9][k] + 0.07 * sin(lt * 1.1 + k + sx);
+        const tx = sx * 0.6, ty = 0.25, x1 = tx + 0.17 * cos(a), y1 = ty + 0.17 * sin(a);
+        const x2 = x1 + 0.13 * cos(a), y2 = y1 + 0.13 * sin(a) - 0.12;
+        parts.push({ k: 'line', x1: tx, y1: ty, x2: x1, y2: y1, w: 0.035, c: 0.32, b: 0.85, wt: 0.1 });
+        parts.push({ k: 'line', x1, y1, x2, y2, w: 0.03, c: 0.36, b: 0.75, wt: 0.08 });
+      }
+      // the hammock and the person, swinging together around the two hooks
+      const g = [
+        { k: 'arc', x: 0, y: 0.02, rx: 0.56, ry: 0.32, a0: PI * 1.08, a1: PI * 1.92, w: 0.03, c: 0.83 },
+        { k: 'arc', x: 0, y: 0.04, rx: 0.5, ry: 0.27, a0: PI * 1.15, a1: PI * 1.85, w: 0.015, c: 0.5, b: 0.6, wt: 0.25 },
+        { k: 'circ', x: -0.36, y: -0.06, rx: 0.075, c: 0.66, fill: 0.5 },
+        { k: 'line', x1: -0.28, y1: -0.12, x2: 0.1, y2: -0.25, w: 0.08, c: 0.5 },
+        { k: 'line', x1: 0.1, y1: -0.25, x2: 0.4, y2: -0.1, w: 0.05, c: 0.58 },
+        { k: 'line', x1: 0.1, y1: -0.23, x2: 0.42, y2: -0.16, w: 0.05, c: 0.58 },
+        { k: 'arc', x: -0.38, y: -0.02, rx: 0.1, ry: 0.07, a0: 0.2, a1: PI - 0.2, w: 0.035, c: 0.66, wt: 0.12 },
+      ];
+      const moon = p.moon ? [
+        { k: 'arc', x: 0.0, y: 0.68, rx: 0.13, a0: PI * 0.35, a1: PI * 1.65, w: 0.05, c: 1, b: 1.1, rot: -0.3 },
+      ] : [{ k: 'circ', x: 0, y: 0.68, rx: 0.13, c: 0.85, fill: 0.6 }];
+      drawParts(o, n, r, place([...parts, ...place(g, { y: 0, rot: sw * 0.3, x: sw * 0.4 }), ...moon], { s: 1.05 * p.size, y: -0.05 }));
+    },
+  },
+
+  scale: {
+    describe: 'An old-fashioned balance scale gently tipping back and forth and settling level, a brick on one side and a soft pillow on the other. Balance, work and rest, fairness, choosing.',
+    params: { size: 1 },
+    fill(o, n, { lt, r, p }) {
+      const tilt = 0.2 * sin(lt * 0.7) * (0.35 + 0.65 * Math.exp(-lt * 0.12));
+      const ct = cos(tilt), st = sin(tilt), L = 0.6, top = 0.42;
+      const parts = [
+        { k: 'rect', x: 0, y: -0.62, w: 0.5, h: 0.08, c: 0.5, fill: 0.5 },
+        { k: 'line', x1: 0, y1: -0.58, x2: 0, y2: top, w: 0.05, c: 0.68 },
+        { k: 'circ', x: 0, y: top + 0.04, rx: 0.05, c: 0.95, fill: 0.6 },
+        { k: 'line', x1: -L * ct, y1: top - L * st, x2: L * ct, y2: top + L * st, w: 0.035, c: 0.83 },
+      ];
+      for (const sx of [-1, 1]) {
+        const hx = sx * L * ct, hy = top + sx * L * st, py = hy - 0.45;
+        parts.push({ k: 'line', x1: hx, y1: hy, x2: hx - 0.18, y2: py, w: 0.01, c: 0.75, b: 0.7, wt: 0.12 });
+        parts.push({ k: 'line', x1: hx, y1: hy, x2: hx + 0.18, y2: py, w: 0.01, c: 0.75, b: 0.7, wt: 0.12 });
+        parts.push({ k: 'arc', x: hx, y: py + 0.02, rx: 0.22, ry: 0.08, a0: PI, a1: TAU, w: 0.03, c: 0.83 });
+        if (sx < 0) parts.push({ k: 'rect', x: hx, y: py + 0.03, w: 0.2, h: 0.1, c: 0.55, fill: 0.5 });
+        else parts.push({ k: 'circ', x: hx, y: py + 0.04, rx: 0.13, ry: 0.06, c: 1, fill: 0.5 });
+      }
+      drawParts(o, n, r, place(parts, { s: 1.05 * p.size, y: 0.02 }));
+    },
+  },
+
+  horn: {
+    describe: 'A shiny brass horn seen from the side, bell to the right, rocking gently, with music notes floating out of the bell. Oompah, brass band, horns, trumpets, marching, happy chants.',
+    params: { size: 1, notes: 5 },
+    fill(o, n, { lt, r, p, audio }) {
+      let parts = [
+        { k: 'circ', x: 0.55, y: 0, rx: 0.07, ry: 0.28, c: 1, fill: 0.3 },
+        { k: 'line', x1: 0.55, y1: 0.27, x2: 0.12, y2: 0.06, w: 0.025, c: 0.83 },
+        { k: 'line', x1: 0.55, y1: -0.27, x2: 0.12, y2: -0.06, w: 0.025, c: 0.83 },
+        { k: 'line', x1: 0.3, y1: 0.14, x2: 0.3, y2: -0.14, w: 0.012, c: 0.9, b: 0.5, wt: 0.1 },
+        { k: 'line', x1: 0.12, y1: 0, x2: -0.42, y2: 0, w: 0.1, c: 0.8 },
+        { k: 'arc', x: -0.12, y: -0.13, rx: 0.32, ry: 0.13, a0: PI * 0.5, a1: PI * 1.5, w: 0.06, c: 0.72 },
+        { k: 'line', x1: -0.12, y1: -0.26, x2: 0.12, y2: -0.26, w: 0.06, c: 0.72 },
+        { k: 'arc', x: 0.12, y: -0.17, rx: 0.08, ry: 0.09, a0: -PI / 2, a1: PI / 2, w: 0.05, c: 0.72, wt: 0.1 },
+        { k: 'line', x1: -0.42, y1: 0.02, x2: -0.6, y2: 0.08, w: 0.03, c: 0.85, wt: 0.12 },
+        { k: 'circ', x: -0.62, y: 0.09, rx: 0.035, c: 1, fill: 0.6, wt: 0.05 },
+      ];
+      for (let k = 0; k < 3; k++) {
+        parts.push({ k: 'rect', x: -0.28 + k * 0.1, y: 0.11, w: 0.055, h: 0.16, c: 0.66, fill: 0.5 });
+        parts.push({ k: 'circ', x: -0.28 + k * 0.1, y: 0.21, rx: 0.035, ry: 0.02, c: 1, fill: 0.7, wt: 0.04 });
+      }
+      const NN = max(0, floor(p.notes));
+      for (let k = 0; k < NN; k++) {
+        const f = fract(lt * 0.3 + k / NN);
+        const x = 0.62 + f * 0.5 + 0.05 * sin(f * TAU + k), y = (k % 2 ? 0.1 : -0.15) + f * 0.6 + 0.05 * sin(f * 9 + k);
+        const b = sin(PI * f) * 1.1, c = [1, 0.5, 0.83][k % 3];
+        parts = parts.concat(place([
+          { k: 'circ', x: 0, y: 0, rx: 0.035, ry: 0.026, c, b, fill: 0.85, rot: 0.4, wt: 0.05 },
+          { k: 'line', x1: 0.03, y1: 0.005, x2: 0.03, y2: 0.13, w: 0.012, c, b, wt: 0.04 },
+          { k: 'line', x1: 0.03, y1: 0.13, x2: 0.08, y2: 0.09, w: 0.012, c, b, wt: 0.025 },
+        ], { x, y, s: 1.2, rot: 0.25 * sin(f * TAU + k) }));
+      }
+      drawParts(o, n, r, place(parts, { x: -0.15, y: -0.05 + 0.02 * sin(lt * 1.6), s: 1.15 * p.size * (1 + 0.03 * (audio.energy - 0.5)), rot: 0.07 * sin(lt * 1.6) }));
+    },
+  },
+
+  steeldrum: {
+    describe: 'A steel drum (a round metal drum seen at an angle from above), two mallets gliding over its note dents, which glow softly as the mallets pass, with notes floating up. Steel drums, calypso, island music, breaks and solos.',
+    params: { size: 1 },
+    fill(o, n, { lt, r, p }) {
+      const T = 0.45; // squash for the tilted view
+      const dents = [];
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + 0.2; dents.push([0.4 * cos(a), 0.4 * sin(a) * T, 0.09]); }
+      for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.5; dents.push([0.15 * cos(a), 0.15 * sin(a) * T, 0.07]); }
+      const m1 = [0.32 * cos(lt * 1.3), 0.32 * sin(lt * 1.3) * T], m2 = [0.3 * cos(-lt * 1.05 + 2.5), 0.3 * sin(-lt * 1.05 + 2.5) * T];
+      const parts = [
+        { k: 'circ', x: 0, y: 0, rx: 0.62, ry: 0.62 * T, c: 0.85, fill: 0.15 },
+        { k: 'line', x1: -0.62, y1: 0, x2: -0.6, y2: -0.32, w: 0.025, c: 0.75 },
+        { k: 'line', x1: 0.62, y1: 0, x2: 0.6, y2: -0.32, w: 0.025, c: 0.75 },
+        { k: 'arc', x: 0, y: -0.32, rx: 0.6, ry: 0.6 * T, a0: PI, a1: TAU, w: 0.025, c: 0.75 },
+        { k: 'arc', x: 0, y: -0.16, rx: 0.61, ry: 0.61 * T, a0: PI * 1.05, a1: PI * 1.95, w: 0.012, c: 0.6, b: 0.5, wt: 0.3 },
+      ];
+      for (const [x, y, rr] of dents) {
+        const d = min(Math.hypot(x - m1[0], (y - m1[1]) / T), Math.hypot(x - m2[0], (y - m2[1]) / T));
+        const glow = Math.exp(-d * d * 30);
+        parts.push({ k: 'circ', x, y, rx: rr, ry: rr * T * 1.2, c: 0.5 + 0.45 * glow, b: 0.55 + 0.7 * glow, fill: 0.35, wt: 0.12 });
+      }
+      for (const [mx, my] of [m1, m2]) {
+        const lift = 0.06 + 0.03 * sin(lt * 2 + mx * 5);
+        parts.push({ k: 'circ', x: mx, y: my + lift, rx: 0.04, c: 1, fill: 0.6, wt: 0.06 });
+        parts.push({ k: 'line', x1: mx, y1: my + lift + 0.03, x2: mx + 0.12, y2: my + lift + 0.45, w: 0.02, c: 0.68, wt: 0.12 });
+      }
+      drawParts(o, n, r, place(parts, { s: 1.15 * p.size, y: 0.15 }));
+    },
+  },
+
   coconut: {
     describe: 'A coconut. open:true (default) shows it cracked into two halves: one facing you with its white flesh ring, one as a bowl with a straw and droplets hopping out. open:false shows a whole coconut with a straw and a little drink umbrella. Coconut, pure, natural, the drink itself.',
     params: { open: true, size: 1, straw: true },

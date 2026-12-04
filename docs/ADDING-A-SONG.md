@@ -9,6 +9,8 @@ The worked examples are the songs already on the site. Open their
 `song.json` files and copy the style of the one closest to your song:
 
 - `public/songs/breathe-like-the-breeze/`: calm, slow, nature pictures.
+- `public/songs/work-hard-breathe-easy/`: lively island brass band song with a
+  chanted hook that returns between lines (a recurring `horn` scene).
 - `public/songs/sun-on-repeat/`: sunny, upbeat, beach pictures (sun, palms,
   footprints, radio, dancers), a repeated chorus and an energetic instrumental drop.
 - `public/songs/i-didnt-fart/`: funny, fast, cartoon pictures (faces, a dog,
@@ -124,7 +126,7 @@ heard words are saved in `.words.json`, which is not committed).
     [ 96.69] Got the sun on repeat, we play that feeling
 ```
 
-Compare the two lists and fix these three problems by hand in `lyrics.lrc`:
+Compare the two lists and fix these problems by hand in `lyrics.lrc`:
 
 1. **A line starts late.** When the first words of a line were misheard
    ("Ready you" for "Radio"), the line gets the time of the first word that
@@ -206,6 +208,7 @@ Fill it in like this:
    | Calm, airy, ocean (Breathe Like the Breeze) | `#06223a #0f5f86 #23a7b8 #6fe3cf #c9f7ec #d9c7ff #ffc9b0` |
    | Warm, happy, sunny | `#2a0f05 #8a2d0b #e0661b #ffb347 #ffe08a #fff6d6` |
    | Tropical, beach, summer party (Sun on Repeat) | `#071a2b #0b5e73 #17b3b0 #ff5e8a #ff9a3c #ffd166 #fff4cf` |
+   | Lively, island, brass band (Work Hard Breathe Easy) | `#0d1b2a #1b4965 #2a9d8f #e76f51 #f4a261 #e9c46a #fefae0` |
    | Romantic, love song | `#1d0418 #6b0f4a #c2266e #ff6fa3 #ffc2d6 #fff0f5` |
    | Dark, intense, electronic | `#07001a #2b0a6b #6a1bff #00d4ff #8affef #ffffff` |
    | Dreamy, night, sleepy | `#050816 #1b1f5e #4b3fa8 #8f7bea #c7bfff #fff4d6` |
@@ -257,6 +260,15 @@ Go through `lyrics.lrc` line by line and make a scene list:
    cool" → `glass`, "sip"/"taste" → `glass` with `"sip": true` (set `sipAt` to
    the seconds from the scene start to the word "sip"), "drop"/"splash"/
    "refresh" → `splash`, "floating"/"drifting"/"relax"/"by the water" → `float`.
+   Work and rest words: "hammer"/"hustle"/"wrench"/"work" → `hammer`,
+   "build"/"steady"/"one piece at a time" → `blocks` (set `every` so the tower
+   finishes before the next scene: about the scene length divided by 15),
+   "tree"/"strong"/"roots" → `tree`, "rest"/"kick back"/"drift away"/"ease" →
+   `hammock`, "balance"/"work and rest"/"carry your load" → `scale`, "oompah"/
+   "brass"/"horns" or a chanted hook → `horn`, "steel drum"/"calypso" or a
+   `[Steel Drum Break]` → `steeldrum`.
+   A chanted hook that repeats between lines (like "Omm papa, omm papa") is
+   best shown with one scene that comes back every time, like the chorus.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
