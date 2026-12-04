@@ -18,6 +18,16 @@ pixels `i0` to `i0 + n - 1`, so one scene can draw some pixels as parts and the
 rest its own way; `skyFill(o, i0, n, r, {t, lt, A, kind, floor})` fills the
 rest with stars, a sun, rain, snow or haze above `floor`.
 
+**Pastel colours turning white.** Pixels add up their light, so a light
+colour drawn with many pixels on a line glows almost white. For pastel
+drawings call `soften(o, i0, count, 0.6)` right after `drawParts` (see `koala`
+and `bus`). Small dots like eyes need `fill: 0.15` (most pixels on the edge,
+which are bright) and a `wt` of about 0.08 to 0.1, or they vanish. A dark
+palette colour (spot 0) barely shows on the dark background, so draw eyes and
+noses in a bright colour, or give them `b` 1.8 or more.
+For several characters in one scene, write a function that returns their parts
+(like `koalaParts` and `princessParts`) and `place()` each one where you want it.
+
 **Adding a city to `skyline`:** add an entry to `CITIES` in `scenes.js`, next
 to the others. Draw the landmark standing on y = 0, about 1 unit tall and 1.3
 wide, using the short helpers there (`Rb` box from the ground up, `Ln` line,
