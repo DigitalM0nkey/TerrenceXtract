@@ -41,6 +41,14 @@ For anything else:
 1. Copy an existing scene that is close to what you want (for example `heart`
    for a single shape, `clouds` for several moving objects, `waves` for a
    landscape). Give the copy a new lowercase name, such as `sun`.
+   **Check the name is free on `main` first**, because other people may have
+   added scenes since you started: run `git fetch origin main` and then
+   `git show origin/main:docs/SCENES.md | grep '^### '`. The same goes for any
+   helper function you add outside `SCENES` (like `confetti` or `wordsFill`):
+   `git show origin/main:public/js/scenes.js | grep -n 'function yourName'`.
+   If a scene with your name already exists and looks right, use it instead of
+   adding your own; otherwise pick a different name. Two scenes or helpers with
+   the same name break the whole site.
 2. Edit `describe` to one sentence saying what it looks like and which lyrics it
    suits. This text appears in `docs/SCENES.md`.
 3. Edit `params` for the options a song can change, with sensible defaults.
