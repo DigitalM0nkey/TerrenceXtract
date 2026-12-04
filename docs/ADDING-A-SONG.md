@@ -30,6 +30,10 @@ The worked examples are the songs already on the site. Open their
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
+- `public/songs/the-only-constant-is-change/`: reflective folk-pop song about
+  change, earthy greens and river blues, lots of morphing (`reshape` turns one
+  shape into the next), and a final chorus that warms into fire orange with
+  `"warm"`.
 
 ---
 
@@ -133,6 +137,11 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Notes on a line of their own.** A line that is only a note in round
+brackets, such as `(quiet, close mic)` or `(quiet)`, is not sung: put square
+brackets around it too (`[(quiet, close mic)]`). Delete lines that are only an
+emoji or a music sign such as `🎶`.
+
 **Spoken lines.** Lines that may or may not be in the recording (a spoken
 outro, a tagline) go in too, under a label like `[Spoken outro]`. If
 `align.py` marks them `ok` and the heard words show them, they are in the song
@@ -182,7 +191,9 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    `[Chorus again: sung twice in the audio]`), run `align.py` again, then check
    the times with point 1. The scene list in Step 5 must cover the repeat too.
 3. **Words heard in the silence at the end** ("Thanks for watching!") are
-   made up by the listening model. Ignore them.
+   made up by the listening model. Ignore them. The same happens in long
+   "oh, oh" ad-lib sections: the model may print words nobody sings (even rude
+   ones). Ignore those too; only the lines in `lyrics.txt` end up on screen.
 4. **A `~` line was not heard at all.** Short shouted hooks ("Coco—CO—NOVA!")
    are often missed. The line is sung in the gap between the heard words
    before and after it: use the `end` time of the last heard word before the
@@ -268,6 +279,7 @@ Fill it in like this:
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Reflective, nature, change, warming to fire (The Only Constant Is Change) | `#06120c #16452e #2f8a55 #2a8fb8 #8fd6cf #f2852e #fff1d8` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -356,6 +368,20 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Change and life-journey words: "road"/"plans"/"the way ahead" → `road`
+   (`wind` 0 neat and straight, 1 winding wildly; `"sun": true` for "better
+   days"), "river"/"flowing"/"never the same" → `river`, "wind"/"carried away"/
+   "slips away" → `leaves` (`"fall": true` for "falling"), "held on tight"/
+   "let go"/"break"/"control" → `grip` (set `openAt` and `breakAt` to the
+   seconds from the scene start to those words), "lost"/"found"/"off track" →
+   `path` (set `walk` to the scene length), "climb"/"reach the top"/"you'll be
+   fine" → `climber` (set `climb` to the scene length minus a second),
+   "seasons"/"world turning"/"nothing lasts" → `yearturn` (smaller `every` is
+   faster; `seasons` is a stage version), "fire"/"flame"/"spark" → `fire` (`"path": true` for "a brand new
+   way"), "change"/"rearranges"/"changing shape"/"who you were" → `reshape`
+   (pick `shapes`; `every` 2 for a chorus line, 3 or more for a slow part).
+   These scenes all take `"warm"` (0 to 1): that share of the pixels turns the 6th
+   palette colour (put an orange there), so a last chorus can warm up (0.5 to 0.8).
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
