@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 52 scenes
+## The 53 scenes
 
 ### `dust`
 
@@ -381,6 +381,14 @@ A striped swim ring floating on calm, glittering water, gently bobbing, with slo
 Options: `size` (default 1), `drink` (default true)
 
 Example: `{ "at": 12.0, "scene": "float", "size": 1 }`
+
+### `sailboat`
+
+A little sailboat with white sails drifting away across a calm sea, bobbing gently, getting smaller as it sails off to the right. A low golden sun on the horizon, or night:true for a moon in a starry velvet sky. Sailing away, drifting, freedom, leaving worries behind.
+
+Options: `night` (default false), `drift` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sailboat", "night": false }`
 
 ### `koala`
 

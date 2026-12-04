@@ -2540,6 +2540,55 @@ export const SCENES = {
     },
   },
 
+  sailboat: {
+    describe: 'A little sailboat with white sails drifting away across a calm sea, bobbing gently, getting smaller as it sails off to the right. A low golden sun on the horizon, or night:true for a moon in a starry velvet sky. Sailing away, drifting, freedom, leaving worries behind.',
+    params: { night: false, drift: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.12; // horizon
+      const go = smooth(0, 16, lt) * p.drift;
+      const bx = -0.45 + 0.75 * go, sc = (0.75 - 0.22 * go) * p.size, by = H - 0.32 + 0.12 * go + 0.015 * sin(lt * 1.2);
+      const sunX = 0.55, sunY = p.night ? 0.5 : H + 0.12, sunR = p.night ? 0.11 : 0.2;
+      const nB = floor(n * 0.62);
+      for (let i = 0; i < nB; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.58) { // calm sea with a glittering path under the sun or moon
+          const j = floor(r2[i] * 55), z = 1 + pow(j / 55, 1.5) * 14;
+          const gx = (r1[i] * 2 - 1) * A * z * 1.15;
+          const hgt = 0.06 * sin(gx * 0.6 + z * 0.8 - t * 0.6) + 0.035 * sin(gx * 1.5 - z * 0.4 + t * 0.4);
+          x = gx / z; y = H - (1.4 - hgt) / z;
+          const path = abs(x - sunX) < (0.05 + 0.25 / z) * (0.7 + 0.3 * sin(j * 2.3 + t * 0.7));
+          const glint = pow(0.5 + 0.5 * sin(gx * 3.1 + z * 2.3 - t * 0.9 + r3[i] * 2), 6);
+          if (path) { c = p.night ? 0.95 : 0.72 + 0.2 * r3[i]; b = pow(1 / z, 0.3) * (0.4 + 0.8 * glint); }
+          else { c = 0.3 + 0.2 * r3[i]; b = pow(1 / z, 0.35) * (0.32 + 0.25 * r4[i] + 0.6 * glint); }
+        } else if (v < 0.78) { // sun or moon with a soft glow
+          const rho = r2[i] < 0.6 ? sqrt(r3[i]) : 1 + pow(r3[i], 1.5) * 1.6, th = r1[i] * TAU;
+          x = sunX + sunR * rho * cos(th); y = sunY + sunR * rho * sin(th);
+          if (!p.night && y < H) y = H - (H - y) * 0.15;
+          c = p.night ? 1 : (rho < 1 ? 0.9 + 0.1 * (1 - rho) : 0.68);
+          b = rho < 1 ? 0.7 + 0.4 * (1 - rho) : 0.25 * (1 - (rho - 1) / 1.6);
+          if (p.night && rho < 1) { const cx = cos(th) * rho + 0.45; b *= cx > 0.75 ? 0.25 : 1; } // a crescent shadow
+        } else { // stars at night, warm haze by day
+          x = (r1[i] * 2 - 1) * A; y = H + 0.03 + pow(r2[i], p.night ? 1 : 1.8) * (1.05 - H);
+          if (p.night) { c = 0.85 + 0.15 * r3[i]; b = 0.2 + 0.9 * pow(0.5 + 0.5 * sin(t * (0.5 + r4[i]) + r3[i] * 40), 4); }
+          else { c = 0.5 + 0.3 * r3[i]; b = 0.08 + 0.2 * (1 - r2[i]); }
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      const boat = [
+        { k: 'tri', x1: -0.42, y1: 0.03, x2: 0.42, y2: 0.03, x3: 0.3, y3: -0.1, c: 0.62, b: 0.75 },
+        { k: 'tri', x1: -0.42, y1: 0.03, x2: 0.3, y2: -0.1, x3: -0.3, y3: -0.1, c: 0.62, b: 0.75 },
+        { k: 'line', x1: 0, y1: 0.03, x2: 0, y2: 0.78, w: 0.02, c: 0.8, b: 0.9, wt: 0.25 },
+        { k: 'tri', x1: 0.03, y1: 0.74, x2: 0.03, y2: 0.1, x3: 0.34, y3: 0.1, c: 1, b: 0.95, fill: 0.6 },
+        { k: 'tri', x1: -0.03, y1: 0.66, x2: -0.03, y2: 0.12, x3: -0.28, y3: 0.12, c: 0.92, b: 0.85, fill: 0.6 },
+        { k: 'tri', x1: 0, y1: 0.78, x2: 0, y2: 0.71, x3: 0.1, y3: 0.745, c: 0.5, b: 1, wt: 0.06 },
+        { k: 'arc', x: 0, y: -0.12, rx: 0.5, ry: 0.035, a0: PI, a1: TAU, w: 0.02, c: 0.95, b: 0.5, wt: 0.2 }, // wake ripple
+      ];
+      drawParts(o, n - nB, r, place(boat, { x: bx, y: by, s: sc, rot: 0.04 * sin(lt * 1.1) }), nB);
+    },
+  },
+
   // ---------- gentle kids scenes (first used by "Safe at Home") ----------
   // Shared drawings: koalaParts, princessParts, houseParts, heartAt and homeSky live above SCENES.
 
