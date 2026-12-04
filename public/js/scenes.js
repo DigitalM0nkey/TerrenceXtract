@@ -7172,6 +7172,320 @@ export const SCENES = {
     },
   },
 
+
+  // ---------- Escape to the Coconut Lounge: hectic neon city, then the lounge at night ----------
+  traffic: {
+    describe: 'A neon city street at night in perspective: headlights racing towards you on the left and red tail lights streaking away on the right, leaving long light trails, dashed lane lines rushing past and tall towers full of lit windows and neon signs on the horizon. Racing, rush hour, city lights, traffic, "the fast world". speed slows it down (0.2) or speeds it up (1.5).',
+    params: { speed: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.02, spd = p.speed;
+      const depthY = (d) => H - (H + 1.08) * d;
+      const latX = (lat, d) => lat * (0.035 + 1.45 * d);
+      const nRoad = floor(n * 0.14), nCar = floor(n * 0.36), nTow = floor(n * 0.36);
+      // road edges, centre line and rushing lane dashes
+      for (let i = 0; i < nRoad; i++) {
+        const d = pow(r1[i], 0.8), k = r0[i];
+        let lat, c, b;
+        if (k < 0.3) { lat = r2[i] < 0.5 ? -1.05 : 1.05; c = 0.33; b = 0.35 + 0.4 * d; }
+        else if (k < 0.5) { lat = (r2[i] < 0.5 ? -0.02 : 0.02); c = 0.83; b = 0.25 + 0.35 * d; }
+        else {
+          lat = r2[i] < 0.5 ? -0.52 : 0.52; c = 1;
+          const w = 1 / (d + 0.06);
+          b = fract(w * 0.45 + lt * spd * 1.6) < 0.45 ? 0.25 + 0.35 * d : 0;
+        }
+        o.x[i] = latX(lat + (r3[i] - 0.5) * 0.02, d); o.y[i] = depthY(d) + (r4[i] - 0.5) * 0.004;
+        o.c[i] = c; o.b[i] = b; o.s[i] = 0.5 + 0.9 * d;
+      }
+      // cars: pairs of lights with long trails
+      const K = 36;
+      for (let i = nRoad; i < nRoad + nCar; i++) {
+        const k = floor(r1[i] * K), hk = hash(k * 7.3 + 1.1), lane = k % 4;
+        const toward = lane < 2, lat0 = [-0.78, -0.3, 0.3, 0.78][lane];
+        const f = fract(lt * spd * (0.16 + 0.1 * hk) + hash(k * 3.7));
+        const d0 = toward ? pow(f, 2.2) : pow(1 - f, 2.2);
+        const u = r2[i] * r2[i], tl = 0.45 * min(1.4, spd);
+        const d = toward ? d0 * (1 - u * tl) : min(1.1, d0 * (1 + u * tl) + u * 0.02);
+        const side = r3[i] < 0.5 ? -1 : 1;
+        o.x[i] = latX(lat0 + side * 0.09 + (r4[i] - 0.5) * 0.015, d); o.y[i] = depthY(d) + 0.012 * (0.2 + d) + (r0[i] - 0.5) * 0.006 * (0.3 + d);
+        o.c[i] = toward ? 1 - 0.12 * u : 0.5;
+        o.b[i] = (toward ? 1 : 0.9) * pow(1 - r2[i], 1.6) * smooth(0, 0.04, d0) * (0.5 + 0.7 * d0);
+        o.s[i] = 0.6 + 1.6 * d * (1 - 0.5 * r2[i]);
+      }
+      // towers with lit windows and neon signs on the horizon
+      const T = 22, e = audio ? audio.energy : 0.5;
+      let i0 = nRoad + nCar;
+      for (let i = i0; i < i0 + nTow; i++) {
+        const j = floor(r1[i] * T), hj = hash(j * 5.1 + 2);
+        const w = 2.1 * A / T, x0 = -A * 1.05 + j * w + w * 0.08, ww = w * 0.84;
+        const near = abs(x0 + ww / 2) < 0.35;
+        const h = (near ? 0.18 : 0.3) + 0.6 * hj * (0.6 + 0.4 * abs(x0) / A);
+        let x, y, c, b;
+        if (r0[i] < 0.22) { // outline
+          const per = 2 * h + ww, v = r2[i] * per;
+          if (v < h) { x = x0; y = H + v; } else if (v < h + ww) { x = x0 + v - h; y = H + h; } else { x = x0 + ww; y = H + h - (v - h - ww); }
+          c = 0.17 + 0.16 * hj; b = 0.45;
+        } else if (r0[i] < 0.82) { // windows
+          const cols = 4, rows = max(3, floor(h / 0.045));
+          const cx = floor(r2[i] * cols), ry = floor(r3[i] * rows);
+          const lit = hash(j * 31 + cx * 7 + ry * 13);
+          x = x0 + (cx + 0.5) / cols * ww + (r4[i] - 0.5) * ww / cols * 0.4; y = H + (ry + 0.5) / rows * h + (r4[i] - 0.5) * 0.008;
+          c = lit > 0.8 ? 0.83 : lit > 0.4 ? 0.33 : 0.17; b = lit > 0.4 ? 0.45 + 0.4 * hash(j + cx + ry * 3.3) : 0.08;
+        } else { // neon sign: a vertical glowing bar on some towers, breathing slowly
+          const sx = x0 + ww * (hj > 0.5 ? 0.15 : 0.85), sy = H + h * (0.35 + 0.4 * r2[i]);
+          x = sx + (r3[i] - 0.5) * 0.012; y = sy;
+          c = hj > 0.5 ? 0.5 : 0.33; b = (hj > 0.25 ? 0.7 : 0) * (0.75 + 0.25 * sin(t * 0.7 + j)) * (0.8 + 0.3 * e);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = 0.55 + 0.6 * r4[i];
+      }
+      i0 += nTow;
+      for (let i = i0; i < n; i++) { // magenta city haze and a few stars
+        const sky = r0[i] < 0.5;
+        const tw = 0.5 + 0.5 * sin(t * (0.5 + r2[i]) + r3[i] * 40);
+        o.x[i] = (r1[i] * 2 - 1) * A * 1.05;
+        o.y[i] = sky ? H + 0.6 + r3[i] * 0.45 : H + pow(r3[i], 2) * 0.55;
+        o.c[i] = sky ? 0.95 : 0.5; o.b[i] = sky ? 0.05 + 0.25 * tw * tw : 0.05 + 0.1 * (1 - r3[i]); o.s[i] = sky ? 0.5 + 0.4 * r4[i] : 1 + r4[i];
+      }
+    },
+  },
+
+  phone: {
+    describe: 'A smartphone standing up, its screen glowing, notifications sliding in one after another and stacking up, with soft buzz ripples spreading from its sides as it sways. Buzzing phone, messages, inbox, emails, busy, "can\'t switch off". quiet:true turns it face-calm: dark screen with a little crescent moon and no buzzing ("the inbox waits till another dawn").',
+    params: { quiet: false, size: 1, every: 0.9 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const Q = !!p.quiet, S = p.size;
+      const W = 0.5, Hh = 1.0;
+      const body = [
+        Rb(0, -Hh / 2, W, Hh, K2, { fill: 0.05, b: 0.9, wt: 1.2 }),
+        Rb(0, -Hh / 2 + 0.06, W - 0.06, Hh - 0.14, Q ? K1 : K2, { fill: 0.92, b: Q ? 0.18 : 0.32, wt: Q ? 1.3 : 0.9 }),
+        Ln(-0.06, Hh / 2 - 0.035, 0.06, Hh / 2 - 0.035, 0.012, K5, { b: 0.6, wt: 0.05 }),
+      ];
+      const bars = [];
+      for (let k = 0; k < 5; k++) {
+        const ap = Q ? 0 : smooth(k * p.every, k * p.every + 0.6, lt);
+        const y = 0.33 - k * 0.15 + (1 - ap) * 0.12;
+        bars.push(Rb(0, y - 0.05, 0.4, 0.1, K6, { fill: 0.25, b: 0.55 * ap, wt: 0.22 }),
+          Ci(-0.15, y, 0.03, 0.03, k % 2 ? K3 : K4, { fill: 0.7, b: 1.2 * ap, wt: 0.05 }),
+          Ln(-0.09, y + 0.018, 0.15, y + 0.018, 0.01, K6, { b: 0.5 * ap, wt: 0.06 }),
+          Ln(-0.09, y - 0.018, 0.08, y - 0.018, 0.01, K6, { b: 0.35 * ap, wt: 0.05 }));
+      }
+      if (Q) bars.push(Ac(0, 0.08, 0.09, 0.09, PI * 0.35, PI * 1.65, 0.03, K5, { b: 1.1, rot: -0.4, wt: 0.25 }));
+      const rot = Q ? 0 : 0.045 * sin(lt * 4.2) * (0.6 + 0.4 * sin(lt * 0.9));
+      const nP = floor(n * 0.72);
+      drawParts(o, nP, r, place([...body, ...bars], { s: S, rot, x: 0, y: 0.02 }));
+      for (let i = nP; i < n; i++) {
+        if (!Q && r0[i] < 0.55) { // buzz ripples from both sides
+          const side = r1[i] < 0.5 ? -1 : 1, f = fract(lt * 0.8 + floor(r3[i] * 3) / 3);
+          const R = (0.33 + 0.25 * f) * S, a = (r2[i] - 0.5) * 0.9;
+          o.x[i] = side * R * cos(a); o.y[i] = 0.02 + R * sin(a) * 1.3;
+          o.c[i] = 0.5 + 0.17 * r4[i]; o.b[i] = 0.7 * (1 - f) * smooth(0, 0.15, f); o.s[i] = 0.6 + 0.6 * r4[i];
+        } else {
+          const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r0[i] * 50);
+          o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = (r3[i] * 2 - 1) * 1.05;
+          o.c[i] = Q ? 0.9 : 0.33; o.b[i] = 0.03 + 0.17 * tw * tw; o.s[i] = 0.5 + 0.5 * r4[i];
+        }
+      }
+    },
+  },
+
+  alarmclock: {
+    describe: 'An alarm clock. fast:true gives it bells, and its hands race round while pages of a calendar fly past (deadlines, rushing, no time). melt (0..1) makes it melt slowly over the edge of a table like a dream, its hands stopping, with slow drips ("no clocks ticking", time stands still, timeless).',
+    params: { fast: false, melt: 0, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, m = p.melt * smooth(0.2, 2.6, lt), fast = !!p.fast;
+      const Y0 = -0.3, ex = 0.2, R = 0.34;
+      const cx = m > 0 || p.melt > 0 ? 0.05 : 0, cy = p.melt > 0 ? Y0 + R + 0.03 : -0.02;
+      const parts = [Ci(cx, cy, R, R, K5, { fill: 0.12, b: 1, wt: 1.6 }), Ci(cx, cy, R * 0.9, R * 0.9, K1, { fill: 0.9, b: 0.25, wt: 0.6 })];
+      for (let k = 0; k < 12; k++) {
+        const a = k / 12 * TAU, L = k % 3 ? 0.03 : 0.06;
+        parts.push(Ln(cx + (R * 0.86) * sin(a), cy + (R * 0.86) * cos(a), cx + (R * 0.86 - L) * sin(a), cy + (R * 0.86 - L) * cos(a), 0.016, K6, { b: 0.9, wt: 0.03 }));
+      }
+      const stop = p.melt > 0 ? 1 : 0;
+      const am = fast ? lt * 2.4 : stop ? 1.1 + 0.03 * lt : lt * TAU / 60 * 4 + 1.1;
+      const ah = fast ? lt * 0.4 : stop ? 5.2 + 0.005 * lt : am / 12 + 5.2;
+      parts.push(Ln(cx, cy, cx + 0.27 * sin(am), cy + 0.27 * cos(am), 0.02, K4, { b: 1.1, wt: 0.12 }),
+        Ln(cx, cy, cx + 0.17 * sin(ah), cy + 0.17 * cos(ah), 0.03, K4, { b: 1.1, wt: 0.1 }),
+        Ci(cx, cy, 0.025, 0.025, K6, { fill: 0.8, wt: 0.03 }));
+      if (fast) {
+        for (const s of [-1, 1]) parts.push(Ci(cx + s * 0.22, cy + 0.36, 0.1, 0.08, K4, { half: true, fill: 0.5, b: 0.9, wt: 0.2, rot: s * -0.5 }),
+          Ln(cx + s * 0.2, cy - R + 0.02, cx + s * 0.27, cy - R - 0.08, 0.025, K5, { wt: 0.05 }));
+        parts.push(Ln(cx, cy + R, cx, cy + R + 0.08, 0.02, K5, { wt: 0.03 }));
+      }
+      const nC = floor(n * 0.6);
+      drawParts(o, nC, r, place(parts, { s: S }));
+      if (m > 0) { // melt: flatten onto the table and droop over its edge
+        for (let i = 0; i < nC; i++) {
+          let x = o.x[i], y = o.y[i];
+          y = Y0 + (y - Y0) * (1 - 0.5 * m) + 0.01;
+          if (x > ex) { const dx = x - ex; y -= m * (2.2 * dx * dx + 1.1 * dx); x = ex + dx * (1 - 0.55 * m) + 0.04 * m * sin(dx * 9); }
+          o.x[i] = x; o.y[i] = y;
+        }
+      }
+      let i0 = nC;
+      if (p.melt > 0) { // the table and slow drips
+        const nT = floor(n * 0.16);
+        for (let i = i0; i < i0 + nT; i++) {
+          if (r0[i] < 0.75) { o.x[i] = -A * 1.05 + r1[i] * (ex + A * 1.05); o.y[i] = Y0 - (r0[i] < 0.35 ? 0 : r2[i] * 0.06); o.c[i] = 0.67; o.b[i] = r0[i] < 0.35 ? 0.55 : 0.15; }
+          else { const k = floor(r1[i] * 4), f = fract(lt * 0.18 + k * 0.27); o.x[i] = ex + 0.04 + k * 0.035 * m; o.y[i] = Y0 - 0.25 * m - 0.05 * k * m - f * 0.6 + r2[i] * 0.03; o.c[i] = 0.83; o.b[i] = 0.6 * m * sin(PI * f); }
+          o.s[i] = 0.6 + 0.6 * r4[i];
+        }
+        i0 += nT;
+      } else if (fast) { // calendar pages flying past
+        const nT = floor(n * 0.16);
+        for (let i = i0; i < i0 + nT; i++) {
+          const k = floor(r1[i] * 7), f = fract(lt * (0.12 + 0.05 * hash(k)) + hash(k * 9.1));
+          const px = A * 1.2 - f * A * 2.4, py = -0.75 + 1.5 * hash(k * 4.3) + 0.15 * sin(f * 6 + k), rot = f * 3 + k;
+          const u = (r2[i] - 0.5) * 0.16, v = (r3[i] - 0.5) * 0.2, edge = r0[i] < 0.6;
+          const uu = edge ? (r2[i] < 0.5 ? (r3[i] < 0.5 ? -0.08 : 0.08) : u) : u, vv = edge ? (r2[i] < 0.5 ? v : (r3[i] < 0.5 ? -0.1 : 0.1)) : v;
+          o.x[i] = px + uu * cos(rot) - vv * sin(rot); o.y[i] = py + uu * sin(rot) + vv * cos(rot);
+          o.c[i] = edge ? 0.9 : (vv > 0.06 ? 0.5 : 0.95); o.b[i] = edge ? 0.45 : 0.15; o.s[i] = 0.6 + 0.4 * r4[i];
+        }
+        i0 += nT;
+      }
+      for (let i = i0; i < n; i++) {
+        const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r0[i] * 50);
+        o.x[i] = (r1[i] * 2 - 1) * A * 1.05 + 0.03 * sin(t * 0.2 + r3[i] * 9); o.y[i] = (r3[i] * 2 - 1) * 1.05;
+        o.c[i] = 0.2 + 0.7 * r4[i]; o.b[i] = 0.03 + 0.15 * tw * tw; o.s[i] = 0.5 + 0.5 * r4[i];
+      }
+    },
+  },
+
+  bamboo: {
+    describe: 'Inside the lounge at night: bamboo poles for walls on both sides, a bamboo beam with paper lanterns hanging from it and swaying gently, each glowing warm, and through the open front a moonlit sea under the stars with a bamboo railing. Bamboo walls, lantern light, a tiki bar, a beach hut, "back inside the lounge".',
+    params: { lanterns: 3, moon: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.12, S = p.size, wx = min(A * 0.78, 1.25);
+      const parts = [];
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+        const x = s * (wx + k * 0.17);
+        parts.push(Ln(x, -1.05, x, 1.05, 0.06, K4, { b: 0.55 - 0.1 * k, fill: 0.3, wt: 0.5 }));
+        for (let q = 0; q < 6; q++) { const y = -0.95 + q * 0.38 + 0.11 * k; parts.push(Ln(x - 0.045, y, x + 0.045, y, 0.018, K5, { b: 0.7, wt: 0.04 })); }
+      }
+      parts.push(Ln(-wx - 0.05, 0.78, wx + 0.05, 0.78, 0.055, K4, { b: 0.7, fill: 0.3, wt: 0.9 }));
+      for (let q = 0; q < 7; q++) { const x = -wx + (q + 0.5) * 2 * wx / 7; parts.push(Ln(x, 0.75, x, 0.81, 0.015, K5, { b: 0.7, wt: 0.03 })); }
+      const RY = -0.5; // railing
+      parts.push(Ln(-wx, RY, wx, RY, 0.035, K4, { b: 0.6, wt: 0.7 }), Ln(-wx, RY - 0.18, wx, RY - 0.18, 0.025, K4, { b: 0.45, wt: 0.5 }));
+      for (let q = 0; q <= 8; q++) { const x = -wx + q * 2 * wx / 8; parts.push(Ln(x, RY + 0.03, x, -1.05, 0.03, K4, { b: 0.5, wt: 0.12 })); }
+      const L = max(1, min(5, floor(p.lanterns))), lan = [];
+      for (let k = 0; k < L; k++) {
+        const ax = L === 1 ? 0 : -wx * 0.62 + k * (wx * 1.24) / (L - 1), len = 0.22 + 0.12 * ((k * 0.618) % 1);
+        const a = 0.06 * sin(lt * 0.7 + k * 1.9), lx = ax + len * sin(a), ly = 0.78 - len * cos(a) - 0.11;
+        lan.push([lx, ly]);
+        parts.push(Ln(ax, 0.76, lx, ly + 0.11, 0.006, K5, { b: 0.5, wt: 0.05 }),
+          Ci(lx, ly, 0.085, 0.11, k % 2 ? K3 : K4, { fill: 0.3, b: 1.2, wt: 0.6, rot: a }),
+          Ln(lx - 0.04, ly + 0.11, lx + 0.04, ly + 0.11, 0.02, K5, { wt: 0.04 }), Ln(lx - 0.04, ly - 0.11, lx + 0.04, ly - 0.11, 0.02, K5, { wt: 0.04 }));
+      }
+      const nP = floor(n * 0.42);
+      drawParts(o, nP, r, place(parts, { s: S }));
+      let i0 = nP;
+      const nG = floor(n * 0.2), e = audio ? audio.energy : 0.5;
+      for (let k = 0; k < L; k++) {
+        const c0 = i0 + floor(k * nG / L), c1 = i0 + floor((k + 1) * nG / L);
+        softGlow(o, c0, c1 - c0, r, { lt, x: lan[k][0] * S, y: lan[k][1] * S, R: 0.05 * S, c: 0.85, b: 0.65 + 0.15 * e, halo: 2.6 });
+      }
+      i0 += nG;
+      const mx = 0.45, my = 0.12, mR = 0.07;
+      for (let i = i0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.5 + 0.6 * r4[i];
+        if (v < 0.12 && p.moon) { const rho = sqrt(r2[i]), th = r1[i] * TAU; x = mx + mR * rho * cos(th); y = my + mR * rho * sin(th); c = 1; b = 0.5 + 0.4 * (1 - rho); }
+        else if (v < 0.62) { // sea, with a silver moon path
+          const d = pow(r3[i], 1.4), path = r2[i] < 0.4 && p.moon, row = floor(d * 26);
+          y = H - 0.005 - d * 0.42; x = path ? mx + (r1[i] - 0.5) * (0.1 + d * 0.5) * (0.6 + 0.4 * sin(row * 2.1 + t * 0.8)) : (r1[i] * 2 - 1) * wx;
+          const sh = 0.5 + 0.5 * sin(x * 20 - t * 1.1 + row * 1.7);
+          c = path ? 0.95 : 0.33; b = path ? 0.2 + 0.6 * sh * sh : 0.1 + 0.3 * sh * sh + (d < 0.03 ? 0.25 : 0);
+        } else { // stars
+          const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r1[i] * 50);
+          x = (r1[i] * 2 - 1) * wx; y = H + 0.02 + r3[i] * 0.72; c = 0.95; b = 0.05 + 0.35 * tw * tw; s *= 0.8;
+        }
+        o.x[i] = x * S; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  velvet: {
+    describe: 'A deep velvet night sky full of soft stars that slowly drift closer and grow, a few big ones with gentle four-point sparkles, framed by heavy velvet curtains on both sides. "Stars lean close in the velvet night", a starry night, romance, a dreamy lounge.',
+    params: { speed: 1, curtains: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nCur = p.curtains ? floor(n * 0.3) : 0, nSp = floor(n * 0.12);
+      for (let i = 0; i < nCur; i++) { // curtains with soft folds
+        const s = r0[i] < 0.5 ? -1 : 1, top = 1.05, fy = r3[i];
+        const y = top - fy * 2.1, wd = 0.28 + 0.22 * fy;
+        const u = r1[i], x = s * (A * 1.05 - u * wd) + 0.015 * sin(lt * 0.5 + y * 2 + s);
+        const fold = 0.5 + 0.5 * sin(u * 30 + y * 1.5 + s);
+        o.x[i] = x; o.y[i] = y; o.c[i] = 0.5 - 0.15 * r4[i]; o.b[i] = (0.12 + 0.4 * fold * fold) * (r2[i] < 0.15 ? 1.6 : 1); o.s[i] = 0.8 + 0.8 * r4[i];
+      }
+      for (let i = nCur; i < nCur + nSp; i++) { // big sparkling stars
+        const k = floor(r1[i] * 7), sx = (hash(k * 3.1) * 2 - 1) * A * 0.55, sy = 0.95 * (hash(k * 7.7) * 2 - 1) * 0.8;
+        const lean = 1 + 0.35 * smooth(0, 12, lt), tw = 0.6 + 0.4 * sin(t * 0.5 + k * 2);
+        const arm = r2[i] < 0.25 ? 0 : 1 + min(3, floor((r2[i] - 0.25) / 0.75 * 4)), L = 0.12 * lean * tw * (0.5 + 0.5 * hash(k));
+        let x = sx * lean, y = sy * lean, b;
+        if (arm === 0) { const rho = sqrt(r3[i]) * 0.02 * lean, th = r4[i] * TAU; x += rho * cos(th); y += rho * sin(th); b = 1; }
+        else { const u = r3[i], dir = (arm - 1) * PI / 2; x += cos(dir) * u * L; y += sin(dir) * u * L; b = 0.8 * (1 - u) * (1 - u); }
+        o.x[i] = x; o.y[i] = y; o.c[i] = 0.95; o.b[i] = b * (0.6 + 0.4 * tw); o.s[i] = 0.7 + 0.8 * r4[i];
+      }
+      for (let i = nCur + nSp; i < n; i++) { // the starfield, leaning closer
+        const z = 1 - fract(r1[i] + lt * 0.018 * p.speed);
+        const k = 0.5 / (0.25 + z);
+        const x = (r2[i] * 2 - 1) * A * k, y = (r3[i] * 2 - 1) * k;
+        const tw = 0.5 + 0.5 * sin(t * (0.3 + r4[i]) + r0[i] * 60);
+        o.x[i] = x; o.y[i] = y; o.c[i] = r0[i] < 0.12 ? 0.83 : 0.95 - 0.2 * r4[i];
+        o.b[i] = (0.06 + 0.4 * tw * tw) * smooth(1, 0.9, z) * smooth(0, 0.1, z) * (0.5 + 0.7 * (1 - z)); o.s[i] = 0.5 + 1.1 * (1 - z) * (0.5 + r4[i]);
+      }
+    },
+  },
+
+  tide: {
+    describe: 'A moonlit sea at night seen from the shore: a silver moon path, rows of gentle waves slowly pulling out towards the horizon, and a little glowing swim ring drifting out along the moonlight towards a small palm island with a warm light on the far side. "Feel the tide, let it pull you to the other side", drifting away, letting go, the far shore.',
+    params: { drift: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = 0.02, mx = 0.15, my = 0.5;
+      const sea = (d) => H - (H + 1.05) * pow(d, 1.3);
+      // the island with palms and a warm light, far away on the horizon
+      const ix = -0.55;
+      const isl = [Ci(ix, H, 0.32, 0.05, K2, { half: true, fill: 0.7, b: 0.6, wt: 0.25 }),
+        Ln(ix - 0.08, H + 0.03, ix - 0.11, H + 0.24, 0.012, K4, { b: 0.7, wt: 0.06 }), Ln(ix + 0.07, H + 0.03, ix + 0.1, H + 0.2, 0.012, K4, { b: 0.7, wt: 0.06 })];
+      for (const [px, py] of [[ix - 0.11, H + 0.24], [ix + 0.1, H + 0.2]]) for (let f = 0; f < 6; f++) {
+        const a = PI * (-0.1 + f * 0.24) + 0.05 * sin(lt * 1.1 + f);
+        isl.push(Ln(px, py, px + 0.09 * cos(a), py + 0.04 * sin(a) - 0.01, 0.01, K2, { b: 0.8, wt: 0.025 }));
+      }
+      const nI = floor(n * 0.1);
+      drawParts(o, nI, r, isl);
+      let i0 = nI;
+      const nL = floor(n * 0.04);
+      softGlow(o, i0, nL, r, { lt, x: ix + 0.01, y: H + 0.04, R: 0.012, c: 0.8, b: 1, halo: 5 }); i0 += nL;
+      // the swim ring drifting out along the moon path
+      const f = smooth(0, 18 / max(0.2, p.drift), lt), d = 0.75 - 0.68 * f;
+      const rx = mx + (ix + 0.2 - mx) * f * f * 0.9 + 0.01 * sin(lt * 0.9), ry = sea(d) + 0.01 * sin(lt * 1.3), rs = (0.06 + 0.25 * pow(d, 1.3)) * p.size;
+      const nR = floor(n * 0.08);
+      for (let i = i0; i < i0 + nR; i++) {
+        const th = r1[i] * TAU, w = 0.75 + 0.25 * r2[i];
+        o.x[i] = rx + rs * w * cos(th); o.y[i] = ry + rs * 0.32 * w * sin(th) + (sin(th) > 0 ? 0.25 : 0) * rs * 0.15 * (r3[i] - 0.5);
+        o.c[i] = fract(th / TAU * 8) < 0.5 ? 0.5 : 1; o.b[i] = 0.6 + 0.3 * r4[i]; o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      i0 += nR;
+      const nM = floor(n * 0.08);
+      softGlow(o, i0, nM, r, { lt, x: mx, y: my, R: 0.1, c: 0.95, b: 0.9, halo: 2.2 }); i0 += nM;
+      const nS = floor(n * 0.12);
+      nightStars(o, i0, nS, r, { t, A, floor: H + 0.08 }); i0 += nS;
+      for (let i = i0; i < n; i++) { // waves pulling out towards the horizon
+        const rows = 30, row = floor(r3[i] * rows);
+        const d = fract((row + 0.5) / rows + lt * 0.012 * p.drift);
+        const dd = pow(d, 1.1), y = sea(dd);
+        const path = r0[i] < 0.42;
+        const x = path ? mx + (r1[i] - 0.5) * (0.06 + 0.9 * dd) * (0.7 + 0.3 * sin(row * 2.3 + t * 0.7)) : (r1[i] * 2 - 1) * A * 1.05;
+        const crest = 0.5 + 0.5 * sin(x * (3 + 10 * (1 - dd)) + row * 1.9 - t * 0.6);
+        o.x[i] = x; o.y[i] = y + 0.006 * sin(x * 14 + t); o.c[i] = path ? 0.95 : 0.33;
+        o.b[i] = (path ? 0.12 + 0.6 * crest * crest : 0.05 + 0.2 * crest * crest) * smooth(0, 0.05, d) * smooth(1, 0.9, d);
+        o.s[i] = 0.5 + 1.1 * dd * (0.5 + r4[i]);
+      }
+    },
+  },
 };
 
 // ---------- helpers for the resilience scenes ----------

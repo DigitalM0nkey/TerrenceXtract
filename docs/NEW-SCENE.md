@@ -69,6 +69,10 @@ For anything else:
    If a scene with your name already exists and looks right, use it instead of
    adding your own; otherwise pick a different name. Two scenes or helpers with
    the same name break the whole site.
+   Check again right before you merge: while you work, another song can add
+   a scene with your name (a `clock` was added twice in one evening). If that
+   happens, rename yours (for example `alarmclock`) in `scenes.js` and in your
+   `song.json`, and run `node tools/list-scenes.js` again.
 2. Edit `describe` to one sentence saying what it looks like and which lyrics it
    suits. This text appears in `docs/SCENES.md`.
 3. Edit `params` for the options a song can change, with sensible defaults.
@@ -94,6 +98,14 @@ For anything else:
 9. Run `node tools/list-scenes.js` to update `docs/SCENES.md`, then
    `node tools/check-song.js`, then look at it with `node tools/snapshot.js <slug> <time>`
    and preview with `node tools/serve.js`.
+
+**Fading something out.** `smooth(a, b, v)` also works with `a` larger than
+`b`: `smooth(1, 0.9, d)` is 1 below 0.9 and fades to 0 at 1. Use it to fade
+pixels out at the far end of a loop (stars flying past, waves reaching the
+horizon) so they never pop. For a scene where something happens over time
+(a clock melting, a ring drifting away), make it finish within about 2 to 3
+seconds of `lt`, or give it an option for that, because lines in fast songs
+change every 2 to 3 seconds.
 
 Quick visual test without music: in a song.json temporarily put your scene at
 `"at": 0` and open the song in the preview.
