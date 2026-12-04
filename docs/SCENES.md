@@ -9,10 +9,10 @@ Every scene entry in a song.json can also use these engine options:
 | `at` | (required) | Song time in seconds when the pixels start moving into this scene. Start about 0.6s before the lyric line. |
 | `scene` | (required) | One of the scene names below. |
 | `morph` | 2.4 | Seconds the swirl from the previous scene takes. Use 1 to 1.5 for quick changes, 3 to 4 for slow dreamy ones. |
-| `intensity` | 1 | Energy of the scene: stronger beat pulse, brighter, faster. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
+| `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 14 scenes
+## The 21 scenes
 
 ### `dust`
 
@@ -125,4 +125,60 @@ A slowly turning spiral galaxy with a bright core. Big endings, dreams, the univ
 Options: `arms` (default 3), `size` (default 1), `spin` (default 0.15)
 
 Example: `{ "at": 12.0, "scene": "galaxy", "arms": 3 }`
+
+### `gas`
+
+A wobbly gas cloud puffs out and floats up, with wavy stink lines above it. Farts, smells, "the air goes bad". x/y move where it puffs from, drift makes it roll sideways (bouncing off the edges), color picks the palette colour (0..1).
+
+Options: `x` (default 0), `y` (default -0.45), `size` (default 1), `puff` (default 1.2), `drift` (default 0), `lines` (default 3), `color` (default 0.83)
+
+Example: `{ "at": 12.0, "scene": "gas", "x": 0 }`
+
+### `face`
+
+A cartoon face. eyes: "normal", "wide" or "closed"; mouth: "smile", "o", "flat", "laugh" or "whistle"; shake 0..1 shakes the head "no"; nose:"wrinkle" scrunches the nose; halo:true for innocence; sweat:true adds a nervous drop; hands:true holds two open hands out ("hands held apart"). Faces, noses, eyes, shock, laughing, denying.
+
+Options: `size` (default 1), `eyes` (default "normal"), `mouth` (default "smile"), `shake` (default 0), `nose` (default "normal"), `halo` (default false), `sweat` (default false), `hands` (default false)
+
+Example: `{ "at": 12.0, "scene": "face", "size": 1 }`
+
+### `point`
+
+A cartoon hand pointing its finger. dir: "right", "left", "swap" (points left, then turns right, left, ... every `every` seconds), "both" (two hands pointing outwards), or "in" (`count` hands around the edge all pointing at a little face in the middle: blaming, pointing fingers).
+
+Options: `dir` (default "swap"), `every` (default 1.6), `count` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "point", "dir": "swap" }`
+
+### `dog`
+
+A cartoon dog trotting on the spot and wagging its tail, with a little gas cloud behind it (gas:false to remove it). Dogs, pets, "must have been the dog".
+
+Options: `size` (default 1), `gas` (default true)
+
+Example: `{ "at": 12.0, "scene": "dog", "size": 1 }`
+
+### `chair`
+
+A cartoon chair rocking and creaking, with a little gas cloud puffing out of the seat (gas:false to remove it). Chairs, furniture, sitting, "must have been the chair".
+
+Options: `size` (default 1), `gas` (default true)
+
+Example: `{ "at": 12.0, "scene": "chair", "size": 1 }`
+
+### `couch`
+
+A cartoon couch bouncing on its little legs, with a gas cloud rising from the cushions (gas:false to remove it). Couch, sofa, living room, "blame the couch".
+
+Options: `size` (default 1), `gas` (default true)
+
+Example: `{ "at": 12.0, "scene": "couch", "size": 1 }`
+
+### `shoe`
+
+A cartoon sneaker tapping its toe, with stinky gas rising out of it (gas:false to remove it). Shoes, feet, socks, "blame the shoe".
+
+Options: `size` (default 1), `gas` (default true)
+
+Example: `{ "at": 12.0, "scene": "shoe", "size": 1 }`
 

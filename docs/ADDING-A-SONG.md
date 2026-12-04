@@ -4,8 +4,12 @@ Follow these steps in order. Do not skip the checks. You do **not** need to edit
 any JavaScript or CSS to add a song. You only add files inside
 `public/songs/<slug>/` and one line in `public/songs/index.json`.
 
-The worked example in this guide is the first song,
-`public/songs/breathe-like-the-breeze/`. Open its `song.json` and copy its style.
+The worked examples are the two songs already on the site. Open their
+`song.json` files and copy the style of the one closest to your song:
+
+- `public/songs/breathe-like-the-breeze/`: calm, slow, nature pictures.
+- `public/songs/i-didnt-fart/`: funny, fast, cartoon pictures (faces, a dog,
+  a chair, gas clouds), lots of short scenes.
 
 ---
 
@@ -13,7 +17,8 @@ The worked example in this guide is the first song,
 
 - The song as an MP3 file.
 - The song title.
-- Optional: the real lyrics (helps you choose scenes).
+- The real lyrics, if you have them (strongly recommended: they give the
+  correct words, and Step 3 uses them to get the times).
 
 Tools (install once):
 
@@ -21,8 +26,16 @@ Tools (install once):
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r tools/requirements.txt          # beat analysis
 pip install -r tools/requirements-lyrics.txt   # only if you need to make lyrics.lrc
-npm install && npx playwright install chromium # only needed to render videos
+npm install && npx playwright install chromium # only needed for pictures and videos
 ```
+
+If Playwright and Chromium are already installed on the machine (for example
+in a cloud session), skip `npx playwright install`; installing a second copy
+can break it.
+
+The first lyrics run downloads two models (from huggingface.co and
+dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
+connection error: ask the person to allow them.
 
 `ffmpeg` must be installed for transcription and video rendering.
 
@@ -57,8 +70,36 @@ Write down:
 
 ## Step 3. Get the timed lyrics (`lyrics.lrc`)
 
-If you already have a `.lrc` file with times, copy it to
-`public/songs/<slug>/lyrics.lrc`. Otherwise run:
+Pick **one** of these three ways:
+
+**A. You have a `.lrc` file with times.** Copy it to
+`public/songs/<slug>/lyrics.lrc`. Go to Step 4.
+
+**B. You have the real lyrics as text (best).** Save them as
+`public/songs/<slug>/lyrics.txt`, exactly as the person wrote them: one sung line
+per line. Keep section labels like `[Chorus]` on their own line (they are skipped,
+but they help you later). Then run:
+
+```bash
+python tools/align.py public/songs/<slug>/audio.mp3 public/songs/<slug>/lyrics.txt
+```
+
+It takes about 5 minutes. It listens to the singing, finds where each of your
+lines is sung, and writes `lyrics.lrc` with **your** words and the heard times.
+It prints every line like this:
+
+```
+          [Chorus]
+  ok [00:23.66] I didn't fart, no way, no how,
+  ~  [00:26.10] Don't look at me, don't blame me now!
+```
+
+`ok` means the time was heard. `~` means few words were heard and the time is
+a guess between its neighbours: check those lines when you watch in Step 8, and
+fix the time in `lyrics.lrc` by hand if needed. Running it again is instant (the
+heard words are saved in `.words.json`, which is not committed).
+
+**C. You have only the song.** Run:
 
 ```bash
 python tools/transcribe.py public/songs/<slug>/audio.mp3
@@ -71,8 +112,7 @@ It writes `lyrics.lrc`, one line per sung phrase, like:
 [00:13.65]Feel the air
 ```
 
-A few wrong words are fine. If the real lyrics are known, you may fix the words
-by hand, but never change the `[mm:ss.xx]` times.
+A few wrong words are fine. If the real lyrics turn up later, use way B instead.
 
 ## Step 4. Write `song.json`
 
@@ -112,6 +152,13 @@ Fill it in like this:
    | Dark, intense, electronic | `#07001a #2b0a6b #6a1bff #00d4ff #8affef #ffffff` |
    | Dreamy, night, sleepy | `#050816 #1b1f5e #4b3fa8 #8f7bea #c7bfff #fff4d6` |
    | Nature, forest, growing | `#03140a #0b4d2a #1f8f4e #7ed957 #d8f5a2 #fffbe0` |
+   | Funny, cartoon, kids (I Didn't Fart) | `#14061f #4a1d78 #e0338f #ff8a2b #ffd93d #8cf25a #f6fff0` |
+
+   Where a colour lands: a scene's `c` value 0..1 picks a spot along the
+   palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
+   4th, 0.67 the 5th, 0.83 the 6th and 1 the 7th. The cartoon scenes use 0.33
+   for outlines of furniture, 0.5 to 0.66 for skin and fur, and 0.83 for gas, so
+   in a funny song put a green near the 6th spot for green gas.
 
 4. `background`: nearly black. Use a very dark version of the first palette colour,
    or keep `#010409`.
@@ -131,14 +178,23 @@ Go through `lyrics.lrc` line by line and make a scene list:
    words: "sea" → `waves`, "sky"/"clouds" → `clouds`, "love"/"heart" → `heart`,
    "world" → `globe`, "night"/"stillness"/"moon" → `moon`, "grow"/"flower" →
    `flower`, "breathe" → `breath` or `breeze`, "eyes" → `eye`, "harmony"/"calm" →
-   `mandala`, "stars"/"dream"/"universe" → `galaxy`, "ground"/"earth" → `grass`.
-3. If nothing fits, use `mandala`, `breeze` or `galaxy`. Use `text` only for a
-   short word or number that is hard to draw, like counting `["1","2","3"]`.
+   `mandala`, "stars"/"dream"/"universe" → `galaxy`, "ground"/"earth"/"yard" → `grass`.
+   Cartoon words: "smell"/"fart"/"air goes bad"/"toot" → `gas`, "face"/"nose"/
+   "look"/"laugh"/"shake my head"/"innocent" → `face` (pick its `eyes`, `mouth`,
+   `shake`, `nose`, `halo`, `hands`), "point"/"blame"/"fingers" → `point`,
+   "dog" → `dog`, "chair" → `chair`, "couch"/"sofa" → `couch`, "shoe"/"feet" → `shoe`,
+   "wind"/"blew" → `breeze`.
+3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
+   or `gas` for funny ones. Use `text` for a short shouted phrase or something
+   hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
+   under about 12 letters; use `words` to show a long phrase in pieces.
 4. **Timing:** set `at` to the lyric time **minus 0.6 seconds**, so the pixels
    are already forming when the word is sung. Example: lyric at `[00:41.15]` →
    `"at": 40.5`.
-5. **Change every 5 to 12 seconds.** Do not change faster than every 3 seconds.
-   If two lines are about the same picture, keep one scene for both.
+5. **Change every 5 to 12 seconds** in a slow song. In a fast song where
+   lines come every 2 to 3 seconds, change on every line or two, but give each
+   scene at least 2.5 seconds and use `"morph": 1.2` to `1.5` so the pixels
+   arrive in time. If two lines are about the same picture, keep one scene for both.
 6. **Choruses:** the chorus repeats, so repeat the same scenes each time, with
    `"intensity": 1.4` to `1.6`. Make later choruses a little stronger than the
    first (1.4, then 1.5, then 1.6).
@@ -148,6 +204,10 @@ Go through `lyrics.lrc` line by line and make a scene list:
    with `"morph": 3.5`. The engine fades everything to black over the last 5 seconds.
 9. Add a `"note"` with the lyric to every scene so humans can follow along.
 10. Times must always go **up**. No two scenes at the same time.
+
+Shouted ad-libs in brackets like `(Pfft!)` are sounds, not sung words: give them
+the scene that fits (a `gas` puff) at the time `align.py` printed for them, and
+check by ear in Step 8 because they are often marked `~`.
 
 Example (from Breathe Like the Breeze):
 
@@ -181,7 +241,20 @@ node tools/check-song.js <slug>
 It must end with `All good ✓`. If it prints `✗` lines, fix each one and run it
 again. Lines starting with `!` are warnings and are fine if you meant them.
 
-## Step 8. Watch it
+## Step 8. Look at it, then watch it
+
+First take a still picture of every scene (no sound needed, takes a minute):
+
+```bash
+node tools/snapshot.js <slug> --scenes
+```
+
+It saves `renders/snapshots/<slug>-<time>.png` and prints which scene each one
+is. Open the pictures and check that each one shows what the lyric is about,
+that nothing is cut off at the edges, and that text is readable. You can also
+give exact times: `node tools/snapshot.js <slug> 41 42.5`.
+
+Then watch it with sound:
 
 ```bash
 node tools/serve.js
@@ -198,11 +271,12 @@ Reload the page after each change to song.json.
 
 ## Step 9. Publish
 
-Commit and push to the `main` branch on GitHub. Vercel publishes the site
+Do not commit `renders/` or `.words.json` (git already ignores them). Commit and
+push to the `main` branch on GitHub. Vercel publishes the site
 automatically within a minute.
 
 ```bash
-git add public/songs
+git add public/songs public/songs/index.json
 git commit -m "Add song: <Title>"
 git push
 ```

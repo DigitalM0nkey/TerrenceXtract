@@ -12,7 +12,7 @@ const { pathToFileURL } = require('url');
   md += '| `at` | (required) | Song time in seconds when the pixels start moving into this scene. Start about 0.6s before the lyric line. |\n';
   md += '| `scene` | (required) | One of the scene names below. |\n';
   md += '| `morph` | 2.4 | Seconds the swirl from the previous scene takes. Use 1 to 1.5 for quick changes, 3 to 4 for slow dreamy ones. |\n';
-  md += '| `intensity` | 1 | Energy of the scene: stronger beat pulse, brighter, faster. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |\n';
+  md += '| `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |\n';
   md += '| `note` | | Free text for humans, usually the lyric. Ignored by the engine. |\n\n';
   md += `## The ${Object.keys(SCENES).length} scenes\n\n`;
   for (const [name, s] of Object.entries(SCENES)) {
