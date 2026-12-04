@@ -2282,4 +2282,330 @@ export const SCENES = {
       }
     },
   },
+
+  // ---------- cosmic spice scenes (first used by "Cosmic Salt Spice It Up") ----------
+  // They all share a deep-space backdrop (spaceFill, at the end of this file).
+
+  cosmos: {
+    describe: 'Deep space: a dense field of twinkling stars, a big slowly turning spiral galaxy, a smaller one far away, soft nebula clouds and now and then a shooting star. Space, stars, cosmic, intros, outros, "magic", "higher".',
+    params: { size: 1, spin: 0.08 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nb = floor(n * 0.45);
+      spaceFill(o, 0, nb, r, t, A, 1.6);
+      for (let i = nb; i < n; i++) {
+        const v = r1[i];
+        let x, y, c, b, s = 0.55 + 0.8 * r4[i];
+        if (v < 0.72) { // the big galaxy, tilted, left of centre
+          const S = 0.72 * p.size, arm = floor(r2[i] * 2);
+          const rr = pow(r3[i], 0.75) * S + (r0[i] - 0.5) * 0.05;
+          const th = arm * PI + rr / S * 5 + lt * p.spin + (r4[i] - 0.5) * 1.1 * (1 - 0.4 * rr / S);
+          const gx = rr * cos(th), gy = rr * sin(th) * 0.42;
+          const core = r0[i] < 0.12;
+          const cx = core ? 0.09 * S * sqrt(r3[i]) * cos(r2[i] * TAU * 7) : gx, cy = core ? 0.05 * S * sqrt(r3[i]) * sin(r2[i] * TAU * 7) : gy;
+          const tilt = -0.35;
+          x = -0.15 + cx * cos(tilt) - cy * sin(tilt); y = 0.08 + cx * sin(tilt) + cy * cos(tilt);
+          c = core ? 0.92 + 0.08 * r4[i] : 0.25 + 0.55 * (rr / S) * (0.6 + 0.4 * r0[i]);
+          b = core ? 1.1 : 0.2 + 0.7 * (1 - rr / S);
+        } else if (v < 0.88) { // a small distant galaxy
+          const rr = pow(r3[i], 0.8) * 0.2, th = floor(r2[i] * 3) * TAU / 3 + rr * 18 + lt * 0.12 + (r4[i] - 0.5) * 0.7;
+          x = 0.62 * min(A, 1.6) + rr * cos(th); y = -0.48 + rr * sin(th) * 0.55;
+          c = 0.5 + 0.45 * (1 - rr / 0.2); b = 0.25 + 0.6 * (1 - rr / 0.2);
+        } else { // shooting stars, one every few seconds
+          const k = floor(lt / 3.2), f = fract(lt / 3.2), q = r2[i];
+          const sx = (hash(k + 1) * 1.4 - 0.2) * A, sy = 0.95 - hash(k + 7) * 0.3;
+          const u = f * 1.6 - q * 0.35;
+          x = sx - u * 0.9; y = sy - u * 0.45;
+          c = 1 - 0.4 * q; b = u > 0 && u < 1 ? (1 - q) * 1.1 * sin(PI * min(1, f * 1.5)) : 0; s *= 1 - 0.5 * q;
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  shaker: {
+    describe: 'A glass spice shaker tipped upside down, shaking smoothly from side to side, sprinkling glittering red, orange and gold grains that drift down and slowly turn into twinkling stars, in deep space. Sprinkle, shake, dash, spice, salt, "magic dust". shake is how fast it shakes (0 holds it still); x/y move it.',
+    params: { size: 1, shake: 1, x: -0.3, y: 0.42 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, sh = p.shake;
+      const pose = (tt) => {
+        const w = sin(tt * 4.2 * sh), a = -PI * 0.8 + 0.16 * w * min(1, sh);
+        return { a, gx: p.x + 0.07 * w * min(1, sh), gy: p.y + 0.025 * sin(tt * 8.4 * sh) * min(1, sh) };
+      };
+      const P = pose(lt);
+      const nb = floor(n * 0.2), np = floor(n * 0.38);
+      spaceFill(o, 0, nb, r, t, A, 1);
+      const star = (cx, cy, R) => {
+        const pts = [];
+        for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([cx + R * cos(a), cy + R * sin(a)]); }
+        return [0, 2, 4, 1, 3].map((k, j, arr) => { const a = pts[k], b2 = pts[arr[(j + 1) % 5]]; return { k: 'line', x1: a[0], y1: a[1], x2: b2[0], y2: b2[1], w: 0.012, c: 1, b: 1.2, wt: 0.06 }; });
+      };
+      const parts = [
+        { k: 'rect', x: 0, y: -0.06, w: 0.3, h: 0.44, c: 0.9, b: 0.75, fill: 0.08 },
+        { k: 'rect', x: 0, y: -0.12, w: 0.25, h: 0.3, c: 0.55, b: 0.5, fill: 0.95 },
+        { k: 'rect', x: 0, y: -0.05, w: 0.305, h: 0.15, c: 0.83, b: 0.75, fill: 0.55 },
+        { k: 'rect', x: 0, y: 0.185, w: 0.26, h: 0.05, c: 0.85, b: 0.6, fill: 0.3 },
+        { k: 'rect', x: 0, y: 0.27, w: 0.32, h: 0.12, c: 0.72, b: 0.95, fill: 0.4 },
+        { k: 'circ', x: 0, y: 0.33, rx: 0.16, ry: 0.025, c: 0.95, b: 1, fill: 0.2 },
+        ...star(0, -0.05, 0.055),
+      ];
+      for (let k = -2; k <= 2; k++) parts.push({ k: 'circ', x: k * 0.05, y: 0.33, rx: 0.011, c: 0.17, b: 0.2, fill: 1, wt: 0.03 });
+      drawParts(o, np, r, place(parts, { x: P.gx, y: P.gy, s: S, rot: P.a }), nb);
+      // the grains: each one leaves the holes at its own moment and follows where the shaker was then
+      const life = 3.4;
+      for (let i = nb + np; i < n; i++) {
+        const f = fract(r1[i] + lt / life), te = lt - f * life;
+        const Q = pose(te), off = (r2[i] - 0.5) * 0.24 * S;
+        const lx = off, ly = 0.34 * S, ca = cos(Q.a), sa = sin(Q.a);
+        const nx = Q.gx + lx * ca - ly * sa, ny = Q.gy + lx * sa + ly * ca;
+        const tau = f * life, d = (1 - Math.exp(-1.5 * tau)) / 1.5;
+        const spd = (0.55 + 0.6 * r3[i]) * (0.85 + 0.15 * intensity);
+        const ang = -PI / 2 + (r2[i] - 0.5) * 1.3 + 0.35 + 0.6 * (r4[i] - 0.5);
+        let x = nx + spd * cos(ang) * d + 0.03 * sin(tau * 2 + r0[i] * 30);
+        let y = ny + spd * sin(ang) * d - 0.03 * tau;
+        const toStar = smooth(0.25, 0.75, f);
+        const tw = 0.5 + 0.5 * sin(t * (2 + 3 * r4[i]) + r0[i] * 50);
+        o.x[i] = x; o.y[i] = y;
+        o.c[i] = (0.5 + 0.4 * r4[i]) * (1 - toStar) + (0.9 + 0.1 * r3[i]) * toStar;
+        o.b[i] = (0.5 + 0.7 * tw) * smooth(0, 0.04, f) * (1 - smooth(0.85, 1, f) * 0.7);
+        o.s[i] = (0.5 + 0.6 * r4[i]) * (1 + 0.5 * toStar * (r3[i] > 0.8 ? 1 : 0));
+      }
+    },
+  },
+
+  fries: {
+    describe: 'A carton of hot fries with spice sprinkles glittering down onto them and steam curling up, in deep space. flames:true lights warm flames around the carton. Fries, food, "hot fries", a dish, bakin\', the meal.',
+    params: { size: 1, flames: false, sprinkle: true },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, cy = -0.12 + 0.015 * sin(lt * 1.1);
+      const nb = floor(n * 0.16), nf = p.flames ? floor(n * 0.2) : 0, ns = floor(n * 0.16), nc = n - nb - nf - ns;
+      spaceFill(o, 0, nb, r, t, A, 1);
+      if (nf) flameFill(o, nb, nf, r, lt, { x: 0, y: cy - 0.5 * S, w: 1.6 * S, h: 0.95 * S * (0.85 + 0.15 * intensity) });
+      drawParts(o, nc, r, place(friesParts(lt), { x: 0, y: cy, s: S }), nb + nf);
+      for (let i = nb + nf + nc; i < n; i++) {
+        let x, y, c, b, s = 0.5 + 0.6 * r4[i];
+        if (r0[i] < 0.7 && p.sprinkle) { // sprinkles falling onto the fries
+          const f = fract(r1[i] + lt * (0.45 + 0.25 * r2[i]));
+          x = ((r3[i] - 0.5) * (0.35 + 0.4 * f) + 0.04 * sin(f * 5 + r2[i] * 20)) * S; y = cy + (1.0 - f * 0.72) * S;
+          c = 0.5 + 0.5 * r2[i]; b = (0.3 + 0.8 * pow(0.5 + 0.5 * sin(t * 6 + r0[i] * 60), 3)) * smooth(0, 0.35, f) * (1 - smooth(0.85, 1, f)) * (r1[i] < 0.6 ? 1 : 0.35);
+        } else { // steam
+          const k = floor(r3[i] * 4), f = fract(r1[i] + lt * 0.22);
+          x = ((k - 1.5) * 0.14 + 0.05 * sin(f * 7 - lt * 1.6 + k * 2) * (0.3 + f)) * S; y = cy + (0.45 + f * 0.6) * S;
+          c = 0.95; b = 0.28 * sin(PI * f);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  chili: {
+    describe: 'A big curved red chili pepper with a little gold stem, gently rocking, with warm flames rising around it (flames 0 to 1.5, 0 for none) and sparks drifting up, in deep space. Heat, spice, hot, bold, fire, "turn up the heat".',
+    params: { size: 1, flames: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size;
+      const nb = floor(n * 0.15), nf = p.flames > 0 ? floor(n * 0.32) : 0, np = n - nb - nf;
+      spaceFill(o, 0, nb, r, t, A, 1);
+      if (nf) flameFill(o, nb, nf, r, lt, { x: 0, y: -0.85 * S, w: 1.7 * S, h: 1.2 * S * p.flames * (0.85 + 0.15 * intensity) });
+      const parts = [];
+      const body = (u) => { const a = PI * (0.95 - 0.75 * u); return [0.55 * cos(a) + 0.05, -0.05 + 0.32 * sin(a) - 0.25 * u * u]; };
+      for (let j = 0; j < 14; j++) {
+        const u = j / 13, [x, y] = body(u), rad = 0.13 * (1 - pow(u, 1.6)) + 0.018;
+        parts.push({ k: 'circ', x, y, rx: rad, ry: rad * 0.95, c: 0.5 + 0.04 * (j % 2), b: 0.75, fill: 0.92 });
+      }
+      const [hx, hy] = body(0);
+      parts.push({ k: 'arc', x: hx - 0.03, y: hy + 0.05, rx: 0.11, ry: 0.06, a0: -0.3, a1: 1.3, w: 0.05, c: 0.6, b: 0.9 }); // the calyx
+      parts.push({ k: 'line', x1: hx - 0.04, y1: hy + 0.1, x2: hx - 0.13, y2: hy + 0.27, w: 0.04, c: 0.83, b: 1 }); // stem
+      parts.push({ k: 'arc', x: 0.0, y: 0.12, rx: 0.35, ry: 0.12, a0: PI * 0.25, a1: PI * 0.75, w: 0.025, c: 1, b: 1.2, wt: 0.15 }); // shine
+      drawParts(o, np, r, place(parts, { x: 0, y: 0.08 + 0.02 * sin(lt * 1.2), s: 1.1 * S, rot: 0.06 * sin(lt * 0.9) }), nb + nf);
+    },
+  },
+
+  chefhat: {
+    describe: 'A puffy white chef\'s hat tipping and bobbing proudly, with gold sparkles twinkling around it, in deep space. Chefs, cooking, "yes, chef!", game-changer, pride.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, nb = floor(n * 0.18);
+      spaceFill(o, 0, nb, r, t, A, 1);
+      const parts = [
+        { k: 'circ', x: -0.24, y: 0.16, rx: 0.19, c: 0.96, b: 0.7, fill: 0.8 },
+        { k: 'circ', x: 0.24, y: 0.16, rx: 0.19, c: 0.96, b: 0.7, fill: 0.8 },
+        { k: 'circ', x: 0, y: 0.28, rx: 0.24, c: 1, b: 0.75, fill: 0.8 },
+        { k: 'circ', x: 0, y: 0.08, rx: 0.3, ry: 0.15, c: 0.95, b: 0.45, fill: 1 },
+        { k: 'rect', x: 0, y: -0.1, w: 0.46, h: 0.26, c: 0.95, b: 0.5, fill: 0.85 },
+        { k: 'rect', x: 0, y: -0.28, w: 0.5, h: 0.12, c: 0.83, b: 0.9, fill: 0.4 },
+      ];
+      for (const lx of [-0.13, 0, 0.13]) parts.push({ k: 'line', x1: lx, y1: -0.21, x2: lx * 1.2, y2: 0.06, w: 0.012, c: 0.75, b: 0.6, wt: 0.08 });
+      for (let k = 0; k < 7; k++) { // twinkling four-point sparkles
+        const a = k * 0.9 + 0.3, d = 0.62 + 0.12 * (k % 3), sx = d * 1.15 * cos(a), sy = 0.05 + d * 0.75 * sin(a);
+        const tw = pow(0.5 + 0.5 * sin(lt * 2.1 + k * 1.9), 2), R = 0.05 + 0.03 * (k % 2);
+        parts.push({ k: 'line', x1: sx - R, y1: sy, x2: sx + R, y2: sy, w: 0.012, c: 0.83 + 0.17 * (k % 2), b: 0.2 + 1.0 * tw, wt: 0.06 });
+        parts.push({ k: 'line', x1: sx, y1: sy - R, x2: sx, y2: sy + R, w: 0.012, c: 0.83 + 0.17 * (k % 2), b: 0.2 + 1.0 * tw, wt: 0.06 });
+      }
+      const tip = 0.12 * sin(PI * smooth(0.2, 1.6, lt)) + 0.05 * sin(lt * 1.3);
+      drawParts(o, n - nb, r, place(parts, { x: 0, y: 0.02 * sin(lt * 1.7), s: 1.15 * S, rot: tip }), nb);
+    },
+  },
+
+  zing: {
+    describe: 'A comic-book burst: a spiky gold star slowly turning, sparks flying out of its points and a shouted word in the middle (text, default "ZING!"; keep it short, like "GO!" or "YUM!"). Shouts, flavour hits, "Zing!", "Go!", big moments.',
+    params: { text: 'ZING!', size: 1, spikes: 14 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size * (0.75 + 0.25 * smooth(0, 0.6, lt)), K = p.spikes;
+      const rot = 0.12 * lt, R1 = 0.68 * S, R2 = 0.46 * S;
+      const T = sampleText(p.text || ' '), fit = min(0.42 * S * 1.9, (R2 * 1.55) / max(0.01, T.half));
+      const nb = floor(n * 0.1);
+      spaceFill(o, 0, nb, r, t, A, 1);
+      const pt = (k) => { const R = k % 2 ? R2 : R1 * (1 + 0.06 * sin(lt * 1.5 + k)); const a = rot + k * PI / K; return [R * cos(a) * 1.15, R * sin(a)]; };
+      for (let i = nb; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.45) { // the word
+          const j = floor(r1[i] * T.count);
+          x = T.pts[j * 2] * fit + (r2[i] - 0.5) * 0.005; y = T.pts[j * 2 + 1] * fit + (r3[i] - 0.5) * 0.005;
+          c = 0.92 + 0.08 * r4[i]; b = 1.05;
+        } else if (v < 0.7) { // the spiky outline
+          const k = floor(r1[i] * 2 * K), [ax, ay] = pt(k), [bx, by] = pt(k + 1), u = r2[i];
+          x = ax + (bx - ax) * u + (r3[i] - 0.5) * 0.012; y = ay + (by - ay) * u + (r4[i] - 0.5) * 0.012;
+          c = 0.83; b = 1;
+        } else if (v < 0.84) { // a warm glow inside the burst
+          const a = r1[i] * TAU, d = sqrt(r2[i]) * R2 * 0.95;
+          x = d * cos(a) * 1.15; y = d * sin(a); c = 0.55 + 0.15 * r3[i]; b = 0.16 + 0.12 * r4[i];
+        } else { // sparks flying out of the points
+          const k = floor(r1[i] * K) * 2, a = rot + k * PI / K + (r3[i] - 0.5) * 0.25;
+          const f = fract(r2[i] + lt * 0.55 * (0.8 + 0.2 * intensity)), d = R1 * (1.05 + f * 0.9);
+          x = d * cos(a) * 1.15; y = d * sin(a); c = 0.6 + 0.4 * r3[i]; b = 1.1 * (1 - f);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  tongue: {
+    describe: 'Big smiling cartoon lips with a tongue licking slowly across the top lip, and little gold sparkles of flavour popping around it, in deep space. lick is how many licks per second (0 keeps the tongue still, poking out). Tongue, taste, lick, yum, "taste buds tingle", crave.',
+    params: { size: 1, lick: 0.6 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, nb = floor(n * 0.16);
+      spaceFill(o, 0, nb, r, t, A, 1);
+      const ph = p.lick > 0 ? sin(lt * PI * p.lick) : 0.4;
+      const tx = 0.3 * ph, ty = 0.09 - 0.05 * ph * ph;
+      const parts = [
+        { k: 'circ', x: 0, y: -0.06, rx: 0.38, ry: 0.19, c: 0.12, b: 0.35, fill: 0.9 }, // inside the mouth
+        { k: 'arc', x: 0, y: 0.06, rx: 0.48, ry: 0.36, a0: PI * 1.04, a1: PI * 1.96, w: 0.1, c: 0.5, b: 0.95 }, // lower lip
+        { k: 'arc', x: 0, y: 0.12, rx: 0.48, ry: 0.1, a0: PI * 1.02, a1: PI * 1.98, w: 0.07, c: 0.5, b: 0.95 }, // upper lip
+        { k: 'arc', x: -0.13, y: 0.04, rx: 0.14, ry: 0.06, a0: 0.15, a1: PI - 0.4, w: 0.05, c: 0.52, b: 0.9 }, // cupid's bow
+        { k: 'arc', x: 0.13, y: 0.04, rx: 0.14, ry: 0.06, a0: 0.4, a1: PI - 0.15, w: 0.05, c: 0.52, b: 0.9 },
+        { k: 'rect', x: 0, y: 0.0, w: 0.5, h: 0.055, c: 1, b: 0.45, fill: 0.9 }, // teeth
+        { k: 'circ', x: tx, y: ty, rx: 0.15, ry: 0.1, c: 0.64, b: 1.1, fill: 0.75, rot: -0.5 * ph }, // tongue
+        { k: 'line', x1: tx, y1: ty - 0.06, x2: tx * 0.4, y2: -0.08, w: 0.11, c: 0.58, b: 0.6 },
+        { k: 'line', x1: tx - 0.05, y1: ty, x2: tx + 0.05, y2: ty + 0.005, w: 0.008, c: 0.45, b: 0.7, wt: 0.03 },
+      ];
+      for (let k = 0; k < 9; k++) { // flavour sparkles popping around the mouth
+        const f = fract(lt * 0.35 + k / 9), a = k * 2.4 + 0.5, d = 0.55 + 0.25 * f;
+        const sx = d * 1.2 * cos(a), sy = d * 0.8 * sin(a), R = 0.035 * sin(PI * f) + 0.01;
+        parts.push({ k: 'line', x1: sx - R, y1: sy, x2: sx + R, y2: sy, w: 0.01, c: 0.83, b: sin(PI * f), wt: 0.05 });
+        parts.push({ k: 'line', x1: sx, y1: sy - R, x2: sx, y2: sy + R, w: 0.01, c: 0.83, b: sin(PI * f), wt: 0.05 });
+      }
+      drawParts(o, n - nb, r, place(parts, { x: 0, y: 0.02 * sin(lt * 1.1), s: 1.25 * S, rot: 0.03 * sin(lt * 0.8) }), nb);
+    },
+  },
+
+  launch: {
+    describe: 'The meal takes off: a carton of fries rises up with a warm rocket flame under it while stars streak past faster and faster and glittering spice trails behind. "Take it higher", "to the stars", endings, lift-off. rise is the seconds it takes to climb.',
+    params: { size: 1, rise: 6 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size * 0.8, e = smooth(0, p.rise, lt);
+      const cy = -0.45 + 0.6 * e + 0.015 * sin(lt * 1.3), cx = 0.02 * sin(lt * 0.9);
+      const warp = 0.15 + 1.4 * e;
+      const ns = floor(n * 0.34), nf = floor(n * 0.2), nt = floor(n * 0.1), nc = n - ns - nf - nt;
+      for (let i = 0; i < ns; i++) { // stars streaking down past us
+        const y0 = 1.1 - fract(r3[i] + lt * warp * (0.15 + 0.35 * r2[i]) + lt * 0.02) * 2.2;
+        const len = 0.02 + 0.25 * e * (0.3 + r2[i]);
+        o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = y0 + r4[i] * len;
+        o.c[i] = r0[i] < 0.75 ? 0.95 : 0.33 + 0.5 * r2[i];
+        o.b[i] = (0.15 + 0.5 * pow(0.5 + 0.5 * sin(t * (0.7 + r2[i]) + r0[i] * 40), 2)) * (1 - 0.6 * r4[i] * e);
+        o.s[i] = 0.5 + 0.6 * r2[i];
+      }
+      flameFill(o, ns, nf, r, lt * 1.4, { x: cx, y: cy - 0.36 * S, w: 0.42 * S, h: -(0.55 + 0.35 * e) * S * (0.85 + 0.15 * intensity) });
+      for (let i = ns + nf; i < ns + nf + nt; i++) { // glittering spice trail
+        const f = fract(r1[i] + lt * 0.5);
+        o.x[i] = cx + (r2[i] - 0.5) * 0.25 * S * (1 + 2 * f) + 0.04 * sin(f * 9 + r3[i] * 30);
+        o.y[i] = cy - 0.4 * S - f * 1.2;
+        o.c[i] = 0.5 + 0.5 * r3[i]; o.b[i] = (1 - f) * (0.5 + 0.6 * (0.5 + 0.5 * sin(t * 7 + r0[i] * 70))); o.s[i] = 0.5 + 0.6 * r4[i];
+      }
+      drawParts(o, nc, r, place(friesParts(lt), { x: cx, y: cy, s: S, rot: 0.03 * sin(lt * 1.1) }), ns + nf + nt);
+    },
+  },
 };
+
+// ---------- helpers for the cosmic spice scenes ----------
+
+// Deep space behind a scene: twinkling stars, a far-off galaxy and a faint nebula.
+// Fills pixels i0 .. i0+n-1. glow > 1 makes it brighter (for scenes that are only space).
+function spaceFill(o, i0, n, r, t, A, glow = 1) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + n; i++) {
+    const v = r0[i];
+    let x, y, c, b, s = 0.45 + 0.6 * r4[i];
+    if (v < 0.78) {
+      x = (r1[i] * 2 - 1) * A * 1.05 + 0.01 * sin(t * 0.05 + r2[i] * 30); y = (r3[i] * 2 - 1) * 1.05;
+      const tw = 0.5 + 0.5 * sin(t * (0.5 + 1.8 * r2[i]) + r4[i] * 60);
+      c = r2[i] < 0.6 ? 0.95 + 0.05 * r4[i] : r2[i] < 0.85 ? 0.33 : 0.83;
+      b = (0.05 + 0.35 * tw * tw) * glow * (r4[i] > 0.93 ? 2 : 1);
+    } else if (v < 0.88) { // a little far galaxy, upper left
+      const rr = pow(r3[i], 0.8) * 0.16, th = floor(r2[i] * 2) * PI + rr * 22 + t * 0.05 + (r4[i] - 0.5) * 0.6;
+      x = -0.68 * min(A, 1.6) + rr * cos(th); y = 0.62 + rr * sin(th) * 0.45;
+      c = 0.33 + 0.6 * (1 - rr / 0.16); b = (0.08 + 0.35 * (1 - rr / 0.16)) * glow;
+    } else { // nebula haze, lower right
+      const a = r1[i] * TAU, d = pow(r3[i], 0.7) * 0.5;
+      x = 0.55 * min(A, 1.6) + d * 1.3 * cos(a) + 0.08 * sin(a * 3 + t * 0.07); y = -0.55 + d * 0.6 * sin(a);
+      c = 0.17 + 0.4 * r2[i]; b = 0.07 * glow * (1 - d * 1.4);
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Warm flames: pixels i0 .. i0+n-1 rise from a base at (x, y), w wide and h tall,
+// gold at the bottom fading to red at the tips. A negative h makes them point down (a rocket).
+function flameFill(o, i0, n, r, lt, { x: X, y: Y, w, h }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const NT = 9;
+  for (let i = i0; i < i0 + n; i++) {
+    const k = floor(r1[i] * NT), xk = ((k + 0.5) / NT - 0.5) * w * (0.85 + 0.1 * sin(k * 3.1));
+    const edge = 1 - abs((k + 0.5) / NT - 0.5) * 1.3;
+    const hk = edge * (0.55 + 0.45 * (0.5 + 0.5 * sin(lt * (1.3 + 0.4 * hash(k)) + k * 2.3)));
+    const f = fract(r2[i] + lt * (0.8 + 0.4 * r3[i]));
+    const wid = (w / NT) * 1.1 * pow(1 - f, 0.9) * (0.4 + 0.6 * edge);
+    const sway = 0.06 * abs(h) * f * f * sin(lt * 2.2 + k * 1.7);
+    o.x[i] = X + xk + (r4[i] - 0.5) * 2 * wid + sway;
+    o.y[i] = Y + f * h * hk;
+    o.c[i] = 0.9 - 0.42 * f - 0.08 * r0[i];
+    o.b[i] = (1 - f) * (0.55 + 0.5 * r0[i]) * smooth(0, 0.05, f);
+    o.s[i] = 0.6 + 0.8 * r0[i] * (1 - f);
+  }
+}
+
+// A red fry carton with a gold star on it and a bunch of fries (used by fries and launch).
+function friesParts(lt) {
+  const parts = [
+    { k: 'tri', x1: -0.3, y1: 0.08, x2: 0.3, y2: 0.08, x3: 0.22, y3: -0.36, c: 0.5, b: 0.6, fill: 1 },
+    { k: 'tri', x1: -0.3, y1: 0.08, x2: 0.22, y2: -0.36, x3: -0.22, y3: -0.36, c: 0.5, b: 0.6, fill: 1 },
+    { k: 'line', x1: -0.3, y1: 0.08, x2: -0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'line', x1: 0.3, y1: 0.08, x2: 0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'line', x1: -0.22, y1: -0.36, x2: 0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'arc', x: 0, y: 0.2, rx: 0.32, ry: 0.13, a0: PI * 1.15, a1: PI * 1.85, w: 0.03, c: 0.58, b: 1.1 },
+  ];
+  const pts = [];
+  for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([0.09 * cos(a), -0.15 + 0.09 * sin(a)]); }
+  [0, 2, 4, 1, 3].forEach((k, j, arr) => { const a = pts[k], b = pts[arr[(j + 1) % 5]]; parts.push({ k: 'line', x1: a[0], y1: a[1], x2: b[0], y2: b[1], w: 0.018, c: 0.83, b: 1.1, wt: 0.07 }); });
+  for (let j = 0; j < 11; j++) { // fries, back row first
+    const u = (j + 0.5) / 11 - 0.5, hgt = 0.26 + 0.14 * hash(j + 3), ang = u * 0.6 + 0.08 * (hash(j + 9) - 0.5) + 0.015 * sin(lt * 1.3 + j);
+    const x0 = u * 0.48, y0 = 0.02 + (j % 2) * 0.04;
+    parts.push({ k: 'line', x1: x0, y1: y0, x2: x0 + hgt * sin(ang), y2: y0 + hgt * cos(ang), w: 0.045, c: 0.8 + 0.06 * (j % 2), b: 0.85, wt: 0.12 });
+  }
+  return parts;
+}
