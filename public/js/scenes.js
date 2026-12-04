@@ -1050,6 +1050,78 @@ function softGlow(o, i0, cnt, r, { lt, x, y, R, c, b = 1, halo = 3 }) {
   }
 }
 
+// ---------- bright-side parade kit (added for Oom Pa Pa the Bright Side Way) ----------
+// Colour spots for its palette: 0.17 deep blue, 0.33 sky blue, 0.5 cherry red, 0.67 brass gold,
+// 0.83 bright gold, 1 cream. Other palettes still work, just recoloured.
+
+// A string of little triangle flags hanging across the top of the screen at height y.
+function buntingParts(y, lt, A, sag = 0.08, N = 13) {
+  const W = A * 1.05, parts = [];
+  const yy = (x) => y - sag * (1 - (x / W) * (x / W)) + 0.012 * sin(lt * 1.3 + x * 2.2);
+  const S = 16;
+  for (let j = 0; j < S; j++) {
+    const xa = -W + 2 * W * j / S, xb = -W + 2 * W * (j + 1) / S;
+    parts.push({ k: 'line', x1: xa, y1: yy(xa), x2: xb, y2: yy(xb), w: 0.008, c: 1, b: 0.6, wt: 2 * W / S * 0.6 });
+  }
+  for (let j = 0; j < N; j++) {
+    const x = -W + (j + 0.5) * 2 * W / N, top = yy(x), sw = 0.015 * sin(lt * 1.7 + j);
+    parts.push({ k: 'tri', x1: x - 0.055, y1: top, x2: x + 0.055, y2: top, x3: x + sw, y3: top - 0.13, c: [0.5, 0.33, 0.83][j % 3], b: 0.95, fill: 0.6, wt: 0.14 });
+  }
+  return parts;
+}
+
+// A top hat sitting on x, y (the brim), about 0.2 wide.
+function topHatParts(x, y, s = 1, c = 0.17, band = 0.5) {
+  return [
+    { k: 'rect', x, y: y + 0.08 * s, w: 0.13 * s, h: 0.16 * s, c, b: 1.4, fill: 0.7 },
+    { k: 'line', x1: x - 0.11 * s, y1: y, x2: x + 0.11 * s, y2: y, w: 0.022 * s, c, b: 1.5, wt: 0.06 * s },
+    { k: 'line', x1: x - 0.065 * s, y1: y + 0.025 * s, x2: x + 0.065 * s, y2: y + 0.025 * s, w: 0.02 * s, c: band, b: 1.1, wt: 0.04 * s },
+  ];
+}
+
+// A tuba held in front of a figPerson's chest (figure coordinates, facing right).
+function tubaParts(c = 0.7) {
+  return [
+    { k: 'arc', x: 0.06, y: 0.6, rx: 0.13, ry: 0.13, a0: 0, a1: TAU, w: 0.045, c, b: 1 },
+    { k: 'line', x1: 0.15, y1: 0.68, x2: 0.2, y2: 0.92, w: 0.06, c, b: 1 },
+    { k: 'tri', x1: 0.17, y1: 0.9, x2: 0.08, y2: 1.08, x3: 0.36, y3: 1.06, c: c + 0.1, b: 1, fill: 0.5 },
+    { k: 'circ', x: 0.22, y: 1.07, rx: 0.14, ry: 0.035, c: 1, b: 1, fill: 0.3, rot: -0.05 },
+    { k: 'line', x1: 0.0, y1: 0.72, x2: 0.07, y2: 0.82, w: 0.02, c: c + 0.15, b: 1, wt: 0.04 },
+  ];
+}
+
+// A clarinet from the mouth down and forward (figure coordinates, facing right).
+function clarinetParts() {
+  const parts = [
+    { k: 'line', x1: 0.08, y1: 0.85, x2: 0.3, y2: 0.42, w: 0.035, c: 0.17, b: 1.7 },
+    { k: 'tri', x1: 0.28, y1: 0.46, x2: 0.26, y2: 0.38, x3: 0.36, y3: 0.42, c: 0.17, b: 1.7, fill: 0.6, wt: 0.05 },
+  ];
+  for (let k = 0; k < 4; k++) { const u = 0.25 + k * 0.17; parts.push({ k: 'circ', x: 0.08 + 0.22 * u, y: 0.85 - 0.43 * u, rx: 0.012, c: 1, b: 1.2, fill: 0.9, wt: 0.02 }); }
+  return parts;
+}
+
+// One drifting music note per k, rising from x0, y0 and fading.
+function risingNotes(N, x0, y0, lt, dir = 1, sp = 0.3) {
+  const parts = [];
+  for (let k = 0; k < N; k++) {
+    const f = fract(lt * sp + k / N);
+    parts.push(...place(noteParts(0, 0, 1, [1, 0.5, 0.83, 0.33][k % 4], 1.05 * sin(PI * f)), { x: x0 + dir * (f * 0.45 + 0.05 * sin(f * TAU + k)), y: y0 + f * 0.65, s: 0.75, rot: 0.25 * sin(f * TAU + k) }));
+  }
+  return parts;
+}
+
+// Ground line with rounded cobbles below it (for parades and marches).
+function cobbleParts(G, A, lt = 0, speed = 0) {
+  const W = A * 1.05, parts = [{ k: 'line', x1: -W, y1: G, x2: W, y2: G, w: 0.015, c: 0.67, b: 0.7, wt: 0.6 }];
+  for (let row = 0; row < 2; row++) {
+    for (let k = 0; k < 11; k++) {
+      const x = -W + 2 * W * fract((k + row * 0.5) / 11 - lt * speed);
+      parts.push({ k: 'circ', x, y: G - 0.09 - row * 0.15, rx: 0.13, ry: 0.05, c: 0.17, b: 0.9, fill: 0.15, wt: 0.12 });
+    }
+  }
+  return parts;
+}
+
 export const SCENES = {
   dust: {
     describe: 'Faint pixels scattered across the whole screen, twinkling and drifting. Good for intros, outros and quiet gaps.',
@@ -5450,6 +5522,372 @@ export const SCENES = {
       }
     },
   },
+
+  boots: {
+    describe: 'A pair of sturdy laced boots marching on the spot on a cobbled street, one lifting while the other stamps down softly, under a little morning sun. Boots, "boots on tight", marching, stepping out, getting ready.',
+    params: { size: 1, speed: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.45, S = 1.25 * p.size, ph = lt * 3.2 * p.speed;
+      const boot = (c) => [
+        { k: 'rect', x: -0.06, y: 0.27, w: 0.2, h: 0.34, c, b: 1, fill: 0.45 },
+        { k: 'rect', x: 0.06, y: 0.07, w: 0.42, h: 0.13, c, b: 1, fill: 0.45 },
+        { k: 'circ', x: 0.25, y: 0.08, rx: 0.06, ry: 0.065, c, b: 1, fill: 0.5, wt: 0.12 },
+        { k: 'line', x1: -0.17, y1: 0, x2: 0.3, y2: 0, w: 0.035, c: 0.17, b: 1.7 },
+        { k: 'rect', x: -0.06, y: 0.45, w: 0.25, h: 0.05, c: 0.83, b: 1, fill: 0.6 },
+        ...[0, 1, 2].flatMap((k) => [
+          { k: 'line', x1: -0.02, y1: 0.16 + k * 0.08, x2: 0.04, y2: 0.21 + k * 0.08, w: 0.012, c: 1, b: 1.1, wt: 0.04 },
+          { k: 'line', x1: 0.04, y1: 0.16 + k * 0.08, x2: -0.02, y2: 0.21 + k * 0.08, w: 0.012, c: 1, b: 1.1, wt: 0.04 },
+        ]),
+      ];
+      let parts = [];
+      [[-0.32, 0], [0.18, PI]].forEach(([bx, q]) => {
+        const up = max(0, sin(ph + q)), lift = 0.13 * up * up;
+        parts = parts.concat(place(boot(0.5), { x: bx, y: G + lift, s: S, rot: 0.18 * up * up }));
+      });
+      parts = parts.concat(cobbleParts(G, A));
+      const sx = 0.85 * min(A, 1.3), sy = 0.62;
+      parts.push({ k: 'circ', x: sx, y: sy, rx: 0.13, c: 0.83, b: 1, fill: 0.7 });
+      for (let k = 0; k < 10; k++) {
+        const a = k * TAU / 10 + lt * 0.15;
+        parts.push({ k: 'line', x1: sx + 0.18 * cos(a), y1: sy + 0.18 * sin(a), x2: sx + 0.27 * cos(a), y2: sy + 0.27 * sin(a), w: 0.015, c: 0.83, b: 0.8, wt: 0.05 });
+      }
+      parts.push(...sparkle(-0.85, 0.55, 0.05, lt, 1, 1), ...sparkle(0.05, 0.75, 0.04, lt, 1, 3));
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  sprout: {
+    describe: 'A seed in a little mound of garden soil cracks open and a shoot grows up, unfolds two leaves and opens a small golden flower, with a little picket fence and the sun behind. Seeds, dreams, hope, "a seed in a hopeful plot", growing, new beginnings. grow is the seconds it takes.',
+    params: { size: 1, grow: 5 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.5, S = p.size, g = smooth(0.2, p.grow, lt);
+      const stem = smooth(0, 0.6, g), leaf = smooth(0.35, 0.8, g), bloom = smooth(0.75, 1, g);
+      const h = 0.62 * stem * S, sw = 0.03 * sin(lt * 1.1) * stem;
+      const parts = [
+        { k: 'circ', x: 0, y: G, rx: 0.55 * S, ry: 0.14 * S, half: true, c: 0.17, b: 1.1, fill: 0.5, wt: 0.9 },
+        { k: 'circ', x: -0.02, y: G + 0.05, rx: 0.05 * S, ry: 0.035 * S, c: 0.67, b: 1, fill: 0.6, rot: 0.4, wt: 0.06 },
+        { k: 'line', x1: 0, y1: G + 0.05, x2: sw, y2: G + 0.05 + h, w: 0.03 * S, c: 0.33, b: 0.3 + 0.8 * stem, wt: 0.35 },
+      ];
+      for (const sd of [-1, 1]) {
+        const ly = G + 0.05 + h * 0.55, L = 0.16 * S * (0.2 + 0.8 * leaf);
+        parts.push({ k: 'circ', x: sd * L * 0.9 + sw * 0.5, y: ly + L * 0.3, rx: L, ry: L * 0.4, rot: sd * 0.45 + 0.05 * sin(lt * 1.3 + sd), c: 0.33, b: 0.2 + 0.9 * leaf, fill: 0.5, wt: 0.2 });
+      }
+      const fx = sw, fy = G + 0.05 + h + 0.04;
+      for (let k = 0; k < 7; k++) {
+        const a = k * TAU / 7 + lt * 0.1, R = 0.03 + 0.08 * bloom;
+        parts.push({ k: 'circ', x: fx + R * cos(a) * S, y: fy + R * sin(a) * S, rx: 0.06 * S, ry: 0.035 * S, rot: a, c: 0.83, b: 0.2 + 0.9 * bloom, fill: 0.5, wt: 0.06 });
+      }
+      parts.push({ k: 'circ', x: fx, y: fy, rx: 0.045 * S, c: 0.5, b: 0.3 + 0.9 * bloom, fill: 0.7, wt: 0.06 });
+      for (let k = 0; k < 9; k++) {
+        const x = -A * 1.05 + k * 0.16, x2 = A * 1.05 - k * 0.16;
+        for (const xx of [x, x2]) parts.push({ k: 'line', x1: xx, y1: G - 0.02, x2: xx, y2: G + 0.2, w: 0.04, c: 1, b: 0.55, wt: 0.06 });
+      }
+      for (const sd of [-1, 1]) parts.push({ k: 'line', x1: sd * A * 1.05, y1: G + 0.12, x2: sd * (A * 1.05 - 1.4), y2: G + 0.12, w: 0.02, c: 1, b: 0.5, wt: 0.3 });
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G - 0.02, x2: A * 1.05, y2: G - 0.02, w: 0.015, c: 0.17, b: 1, wt: 0.5 });
+      parts.push({ k: 'circ', x: -0.75, y: 0.55, rx: 0.15, c: 0.83, b: 0.8, fill: 0.7 });
+      parts.push(...sparkle(0.6, 0.55, 0.05, lt, 1, 1), ...sparkle(fx + 0.2, fy + 0.15, 0.04 * (0.3 + bloom), lt, 1, 2));
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  parade: {
+    describe: 'A grand parade marching on the spot under flags: a drum major with a tall hat twirling a baton, then a tuba, a drum and a trumpet player in red and blue uniforms, high-stepping over the cobbles. Parades, marching bands, "life\'s a grand parade", oompah, celebrating together.',
+    params: { size: 1, speed: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.62, S = 0.72 * p.size, ph = lt * 3.4 * p.speed;
+      let parts = buntingParts(0.95, lt, A);
+      const band = [
+        { x: 0.82, c: 0.5, kind: 'major' }, { x: 0.27, c: 0.33, kind: 'tuba' },
+        { x: -0.27, c: 0.5, kind: 'drum' }, { x: -0.82, c: 0.33, kind: 'trumpet' },
+      ];
+      band.forEach((m, j) => {
+        const q = ph + j * 0.0;
+        let armF = [0.45 * sin(q + PI), 0.3], armB = [0.45 * sin(q), 0.3];
+        if (m.kind === 'major') armF = [PI * 0.82 + 0.15 * sin(lt * 2.2), 0.1];
+        if (m.kind === 'tuba') { armF = [1.2, 0.9]; armB = [1.0, 1.1]; }
+        if (m.kind === 'drum') { armF = [0.9 + 0.35 * sin(lt * 5), 0.9]; armB = [0.9 + 0.35 * sin(lt * 5 + PI), 0.9]; }
+        if (m.kind === 'trumpet') { armF = [1.45, 0.1]; armB = [1.3, 0.3]; }
+        const fig = figParts({ ph: q, stride: 0.5, knee: 0.55, c: m.c, b: 1, smile: true, armF, armB });
+        const hd = fig.head, extra = [];
+        if (m.kind === 'major') {
+          extra.push({ k: 'rect', x: hd[0], y: hd[1] + 0.16, w: 0.13, h: 0.2, c: 0.83, b: 1, fill: 0.6 });
+          extra.push({ k: 'circ', x: hd[0], y: hd[1] + 0.3, rx: 0.04, ry: 0.06, c: 1, b: 1, fill: 0.7, wt: 0.06 });
+          const [hx, hy] = fig.hand[0], a = lt * 2.6;
+          extra.push({ k: 'line', x1: hx - 0.14 * cos(a), y1: hy - 0.14 * sin(a), x2: hx + 0.14 * cos(a), y2: hy + 0.14 * sin(a), w: 0.018, c: 1, b: 1.1, wt: 0.1 });
+          extra.push({ k: 'circ', x: hx + 0.15 * cos(a), y: hy + 0.15 * sin(a), rx: 0.025, c: 0.83, b: 1.2, fill: 0.8, wt: 0.03 });
+        } else {
+          extra.push({ k: 'rect', x: hd[0], y: hd[1] + 0.1, w: 0.17, h: 0.07, c: 0.83, b: 1, fill: 0.6 });
+          extra.push({ k: 'line', x1: hd[0] - 0.02, y1: hd[1] + 0.065, x2: hd[0] + 0.14, y2: hd[1] + 0.065, w: 0.02, c: 0.17, b: 1.5, wt: 0.03 });
+        }
+        if (m.kind === 'tuba') extra.push(...tubaParts(0.7));
+        if (m.kind === 'drum') {
+          extra.push({ k: 'rect', x: 0.14, y: 0.45, w: 0.2, h: 0.17, c: 1, b: 0.9, fill: 0.3 });
+          extra.push({ k: 'line', x1: 0.04, y1: 0.54, x2: 0.24, y2: 0.54, w: 0.02, c: 0.67, b: 1, wt: 0.05 });
+          extra.push({ k: 'line', x1: 0.04, y1: 0.36, x2: 0.24, y2: 0.36, w: 0.02, c: 0.67, b: 1, wt: 0.05 });
+          for (const h of fig.hand) extra.push({ k: 'line', x1: h[0], y1: h[1], x2: h[0] + 0.1, y2: h[1] - 0.06, w: 0.012, c: 1, b: 1, wt: 0.03 });
+        }
+        if (m.kind === 'trumpet') {
+          extra.push({ k: 'line', x1: hd[0] + 0.07, y1: hd[1] - 0.04, x2: hd[0] + 0.34, y2: hd[1] - 0.04, w: 0.025, c: 0.75, b: 1 });
+          extra.push({ k: 'tri', x1: hd[0] + 0.3, y1: hd[1] - 0.04, x2: hd[0] + 0.42, y2: hd[1] + 0.04, x3: hd[0] + 0.42, y3: hd[1] - 0.12, c: 0.8, b: 1, fill: 0.5, wt: 0.06 });
+        }
+        parts = parts.concat(place([...fig.parts, ...extra], { x: m.x, y: G, s: S }));
+      });
+      parts = parts.concat(cobbleParts(G, A, lt, 0.03));
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  climb: {
+    describe: 'A little figure walking bravely up a steep hill towards a red flag on the top, leaning into the climb, with the sun behind the peak. Steep roads, climbing, "climb that hill", courage, getting there. climb is the seconds it takes to reach the top.',
+    params: { size: 1, climb: 10 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nS = floor(n * 0.12);
+      skyFill(o, 0, nS, r, { t, lt, A, kind: 'stars', floor: -0.2 });
+      const P0 = [-0.95, -0.72], P1 = [0.55, 0.32];
+      const u = 0.06 + 0.9 * smooth(0, p.climb, lt) * 0.92;
+      const x = P0[0] + (P1[0] - P0[0]) * u, y = P0[1] + (P1[1] - P0[1]) * u;
+      const ph = lt * 3;
+      const fig = figParts({ ph, stride: 0.6, knee: 0.35, lean: 0.35, tilt: -0.3, c: 0.5, b: 1, smile: true, armF: [0.6 + 0.5 * sin(ph + PI), 0.4], armB: [0.6 + 0.5 * sin(ph), 0.4] });
+      let parts = place(fig.parts, { x, y, s: 0.42 * p.size });
+      parts.push(
+        { k: 'tri', x1: -A * 1.05, y1: -1.05, x2: P1[0], y2: P1[1], x3: A * 1.05, y3: -1.05, c: 0.17, b: 0.9, fill: 0.35, wt: 1.6 },
+        { k: 'line', x1: P0[0] - 0.4, y1: P0[1] - 0.28, x2: P1[0], y2: P1[1], w: 0.02, c: 0.33, b: 1, wt: 0.6 },
+        { k: 'line', x1: P1[0], y1: P1[1], x2: P1[0], y2: P1[1] + 0.32, w: 0.015, c: 1, b: 1, wt: 0.1 },
+        { k: 'tri', x1: P1[0], y1: P1[1] + 0.32, x2: P1[0], y2: P1[1] + 0.2, x3: P1[0] + 0.2 + 0.02 * sin(lt * 3), y3: P1[1] + 0.26 + 0.02 * sin(lt * 3), c: 0.5, b: 1.1, fill: 0.7, wt: 0.12 },
+        { k: 'circ', x: P1[0] + 0.45, y: P1[1] + 0.35, rx: 0.2, c: 0.83, b: 0.75, fill: 0.7 },
+        ...sparkle(P1[0] + 0.1, P1[1] + 0.48, 0.05, lt, 1, 1), ...sparkle(-0.5, 0.6, 0.045, lt, 1, 2),
+      );
+      for (let k = 0; k < 8; k++) {
+        const a = k * TAU / 8 + lt * 0.12, cx = P1[0] + 0.45, cy = P1[1] + 0.35;
+        parts.push({ k: 'line', x1: cx + 0.26 * cos(a), y1: cy + 0.26 * sin(a), x2: cx + 0.36 * cos(a), y2: cy + 0.36 * sin(a), w: 0.015, c: 0.83, b: 0.6, wt: 0.05 });
+      }
+      drawParts(o, n - nS, r, parts, nS);
+    },
+  },
+
+  tiphat: {
+    describe: 'A smiling cartoon face in a top hat who lifts the hat off and tips it with a laugh, every few seconds, while a small grey rain cloud drifts away and fades. Tipping your hat, politeness, "tip your hat to trouble", laughing it away, a cheerful hello. every is the seconds between tips.',
+    params: { size: 1, every: 3.2, laugh: true, cloud: true },
+    fill(o, n, { lt, A, r, p }) {
+      const f = fract(lt / p.every), tip = pow(sin(PI * smooth(0.1, 0.9, f)), 2);
+      let parts = faceParts({ eyes: p.laugh && tip > 0.4 ? 'closed' : 'normal', mouth: p.laugh ? 'laugh' : 'smile' }, lt);
+      const hat = topHatParts(0, 0, 2.2, 0.17, 0.5).map((q) => ({ ...q }));
+      parts = parts.concat(place(hat, { x: 0.12 * tip, y: 0.42 + 0.2 * tip, rot: -0.45 * tip }));
+      const hand = place(handParts(lt), { x: 0.35 + 0.05 * tip, y: 0.55 + 0.2 * tip, s: 0.7, rot: -0.4 });
+      parts = place(parts, { y: -0.08, s: 1.05 * p.size, rot: 0.05 * sin(lt * 1.2) });
+      parts = parts.concat(place(hand, { y: -0.08, s: 1.05 * p.size }).map((q) => ({ ...q, b: (q.b ?? 1) * (0.2 + 0.8 * tip) })));
+      if (p.cloud) {
+        const go = smooth(0, 7, lt), cx = -0.85 - 0.8 * go, cb = 0.9 * (1 - 0.7 * go);
+        for (let k = 0; k < 4; k++) parts.push({ k: 'circ', x: cx + (k - 1.5) * 0.12, y: 0.6 + (k % 2) * 0.06, rx: 0.12, ry: 0.09, c: 0.17, b: cb * 1.4, fill: 0.4, wt: 0.25 });
+        for (let k = 0; k < 4; k++) { const d = fract(lt * 0.8 + k * 0.25); parts.push({ k: 'line', x1: cx - 0.15 + k * 0.1, y1: 0.48 - d * 0.35, x2: cx - 0.16 + k * 0.1, y2: 0.44 - d * 0.35, w: 0.012, c: 0.33, b: cb * sin(PI * d), wt: 0.03 }); }
+      }
+      parts.push(...sparkle(0.85, 0.5, 0.05, lt, 1, 1), ...sparkle(0.7, -0.55, 0.04, lt, 1, 2), ...sparkle(-0.75, -0.4, 0.045, lt, 1, 3));
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  handshake: {
+    describe: 'Two cheerful people meeting in the street and shaking hands, their clasped hands bobbing up and down, one tipping a top hat, with flags overhead and little hearts floating up. Meeting new friends, "shake a stranger\'s hand", hello, welcome, teamwork.',
+    params: { size: 1, hearts: 4 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.6, S = 0.95 * p.size, shake = 0.12 * sin(lt * 4.5);
+      const arm = [1.35 + shake, 0.2];
+      let parts = buntingParts(0.95, lt, A);
+      const figA = figParts({ c: 0.5, b: 1, smile: true, lean: 0.04, armF: arm, armB: [0.15, 0.3], y: 0.01 * sin(lt * 2) });
+      const figB = figParts({ c: 0.33, b: 1, smile: true, lean: 0.04, armF: arm, armB: [0.15 + 0.05 * sin(lt), 0.3] });
+      const dx = figA.hand[0][0] * S;
+      parts = parts.concat(place([...figA.parts, ...topHatParts(figA.head[0], figA.head[1] + 0.07, 0.9, 0.83, 0.5)], { x: -dx, y: G, s: S }));
+      parts = parts.concat(place([...figB.parts, { k: 'rect', x: figB.head[0], y: figB.head[1] + 0.1, w: 0.17, h: 0.07, c: 0.83, b: 1, fill: 0.6 }], { x: dx, y: G, s: S, fx: -1 }));
+      const hy = G + figA.hand[0][1] * S;
+      parts.push({ k: 'circ', x: 0, y: hy, rx: 0.06, ry: 0.045, c: 0.66, b: 1.1, fill: 0.6, wt: 0.1 });
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.015, c: 0.67, b: 0.7, wt: 0.5 });
+      for (let k = 0; k < p.hearts; k++) {
+        const f = fract(lt * 0.18 + k / max(1, p.hearts)), hx = (k % 2 ? 1 : -1) * (0.15 + 0.12 * k);
+        parts.push(...heartParts(hx + 0.04 * sin(lt + k), hy + 0.15 + f * 0.8, 0.055, 0.5, 1.1 * sin(PI * f)));
+      }
+      parts.push(...sparkle(0, hy + 0.12, 0.05, lt, 1, 1));
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  opendoor: {
+    describe: 'A red front door in its frame swings wide open (the welcome door; for a slammed door see door), and bright light pours out from a little sunny world on the other side (a sun, rolling hills and a rainbow), with sparkles drifting through. Doors, hello, welcome, new chances, "a door swung wide", a world of wonders. open is the seconds the door takes to open.',
+    params: { size: 1, open: 2.5 },
+    fill(o, n, { lt, A, r, p }) {
+      const S = p.size, G = -0.6, W = 0.5 * S, H = 1.0 * S, L = -W / 2;
+      const op = smooth(0.3, 0.3 + p.open, lt), a = op * PI * 0.47;
+      const xe = L + W * cos(a), sk = 0.08 * sin(a) * S;
+      const glow = 0.25 + 0.85 * op;
+      const parts = [
+        { k: 'rect', x: 0, y: G + H / 2, w: W, h: H, c: 1, b: 0.55 * glow, fill: 0.85, wt: 1.2 },
+        { k: 'circ', x: 0.02, y: G + H * 0.66, rx: 0.07 * S, c: 0.83, b: glow, fill: 0.7, wt: 0.12 },
+        { k: 'circ', x: 0, y: G, rx: W * 0.5, ry: 0.15 * S, half: true, c: 0.33, b: glow, fill: 0.5, wt: 0.25 },
+        { k: 'arc', x: 0, y: G + H * 0.3, rx: 0.17 * S, ry: 0.17 * S, a0: 0, a1: PI, w: 0.02, c: 0.5, b: glow, wt: 0.1 },
+        { k: 'arc', x: 0, y: G + H * 0.3, rx: 0.14 * S, ry: 0.14 * S, a0: 0, a1: PI, w: 0.02, c: 0.83, b: glow, wt: 0.1 },
+        { k: 'arc', x: 0, y: G + H * 0.3, rx: 0.11 * S, ry: 0.11 * S, a0: 0, a1: PI, w: 0.02, c: 0.33, b: glow, wt: 0.1 },
+        { k: 'rect', x: 0, y: G + H / 2, w: W + 0.08, h: H + 0.04, c: 0.67, b: 1, fill: 0 },
+        { k: 'tri', x1: L, y1: G, x2: L, y2: G + H, x3: xe, y3: G + H + sk, c: 0.5, b: 1, fill: 0.55, wt: 0.5 },
+        { k: 'tri', x1: L, y1: G, x2: xe, y2: G + H + sk, x3: xe, y3: G - sk, c: 0.5, b: 1, fill: 0.55, wt: 0.5 },
+        { k: 'circ', x: L + (xe - L) * 0.85, y: G + H * 0.48, rx: 0.025 * S, c: 0.83, b: 1.3, fill: 0.8, wt: 0.04 },
+        { k: 'tri', x1: -W / 2, y1: G, x2: W / 2, y2: G, x3: 0.9 * W * 1.6, y3: G - 0.4, c: 0.83, b: 0.35 * op, fill: 0.9, wt: 0.25 },
+        { k: 'tri', x1: -W / 2, y1: G, x2: 0.9 * W * 1.6, y2: G - 0.4, x3: -W * 1.2, y3: G - 0.4, c: 0.83, b: 0.35 * op, fill: 0.9, wt: 0.25 },
+        { k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.015, c: 0.17, b: 1.2, wt: 0.4 },
+      ];
+      for (let k = 0; k < 10; k++) {
+        const f = fract(lt * 0.15 + hash(k + 2)), sx = (hash(k * 3.1) - 0.5) * W * 0.8;
+        parts.push(...sparkle(sx + f * (hash(k + 7) - 0.5) * 2.2, G + H * 0.3 + f * 0.9, 0.035 * op, lt, [1, 0.83, 0.5][k % 3], k));
+      }
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  paintclouds: {
+    describe: 'Grey clouds hang in a dark sky until a big paintbrush sweeps across and paints them in bright stripes of colour as it passes, leaving sparkles behind. Clouds, gloom turning cheerful, "paint them bright with a different hue", rainbows, colouring the world. start is the seconds before the brush sets off; paint is the seconds it takes to cross.',
+    params: { size: 1, start: 0.2, paint: 5 },
+    fill(o, n, { lt, A, r, p }) {
+      const S = p.size, cl = [];
+      const clouds = [[-0.95, 0.35, 1], [0.0, 0.15, 1.2], [0.95, 0.4, 0.95], [-0.45, -0.35, 0.8], [0.55, -0.3, 0.85]];
+      clouds.forEach(([cx, cy, s], j) => {
+        const x = cx + 0.04 * sin(lt * 0.4 + j), y = cy + 0.02 * sin(lt * 0.7 + j * 2);
+        for (const [ox, oy, rr] of [[-0.18, 0, 0.13], [0, 0.07, 0.17], [0.18, 0.01, 0.13], [0.05, -0.04, 0.14]]) cl.push({ k: 'circ', x: x + ox * s * S, y: y + oy * s * S, rx: rr * s * S, ry: rr * 0.85 * s * S, c: 0.17, b: 1, fill: 0.55 });
+      });
+      const nC = floor(n * 0.82);
+      drawParts(o, nC, r, cl);
+      const go = smooth(p.start, p.start + p.paint, lt), bx = -A * 1.15 + go * A * 2.3, by = 0.05 + 0.35 * sin(go * PI * 3);
+      const hues = [0.5, 0.67, 0.83, 0.33, 1];
+      for (let i = 0; i < nC; i++) {
+        const k = smooth(-0.05, 0.15, bx - o.x[i]);
+        const band = hues[floor((o.y[i] + 1) * 9) % 5];
+        o.c[i] = 0.17 + (band - 0.17) * k; o.b[i] *= 0.6 + 0.6 * k;
+      }
+      const br = [
+        { k: 'line', x1: bx + 0.05, y1: by + 0.08, x2: bx + 0.42, y2: by + 0.5, w: 0.04, c: 0.5, b: 1 },
+        { k: 'rect', x: bx + 0.02, y: by + 0.04, w: 0.1, h: 0.08, c: 1, b: 1, fill: 0.6, rot: -0.85 },
+        { k: 'tri', x1: bx - 0.04, y1: by + 0.09, x2: bx + 0.07, y2: by - 0.02, x3: bx - 0.1, y3: by - 0.12, c: hues[floor(lt * 0.7) % 5], b: 1.2, fill: 0.7 },
+      ];
+      for (let k = 0; k < 6; k++) br.push(...sparkle(bx - 0.25 - k * 0.3, by + 0.2 * sin(k * 1.7 + lt), 0.035 * go * (go < 1 ? 1 : 0.6), lt, hues[k % 5], k));
+      drawParts(o, n - nC, r, br, nC);
+    },
+  },
+
+  toast: {
+    describe: 'Two hands raise frothy golden mugs from the bottom of the screen and clink them together over and over, foam splashing and sparkles bursting at every clink, under strings of flags. A toast, cheers, celebrating, "raise a toast", good fortune, friendship. every is the seconds between clinks.',
+    params: { size: 1, every: 2.6 },
+    fill(o, n, { lt, A, r, p }) {
+      const S = p.size, f = fract(lt / p.every);
+      const meet = pow(0.5 + 0.5 * cos(TAU * f), 3);
+      const mug = [
+        { k: 'rect', x: 0, y: 0, w: 0.26, h: 0.36, c: 0.83, b: 0.9, fill: 0.55 },
+        { k: 'arc', x: -0.16, y: 0, rx: 0.08, ry: 0.1, a0: PI / 2, a1: PI * 1.5, w: 0.035, c: 1, b: 0.9, wt: 0.15 },
+        { k: 'circ', x: -0.07, y: 0.2, rx: 0.08, ry: 0.06, c: 1, b: 1, fill: 0.6, wt: 0.1 },
+        { k: 'circ', x: 0.04, y: 0.22, rx: 0.09, ry: 0.07, c: 1, b: 1, fill: 0.6, wt: 0.1 },
+        { k: 'circ', x: 0.12, y: 0.2, rx: 0.06, ry: 0.05, c: 1, b: 1, fill: 0.6, wt: 0.08 },
+        { k: 'line', x1: -0.06, y1: -0.12, x2: -0.06, y2: 0.1, w: 0.015, c: 1, b: 0.6, wt: 0.05 },
+        { k: 'line', x1: 0.04, y1: -0.12, x2: 0.04, y2: 0.1, w: 0.015, c: 1, b: 0.6, wt: 0.05 },
+      ];
+      let parts = buntingParts(0.97, lt, A, 0.06);
+      for (const sd of [-1, 1]) {
+        const x = sd * (0.2 + 0.25 * (1 - meet)), y = 0.12 + 0.06 * meet, rot = -sd * 0.25 * meet;
+        parts = parts.concat(place(mug, { x, y, s: S, fx: -sd, rot }));
+        const hx = x + sd * 0.17 * S, hy = y - 0.02;
+        parts.push({ k: 'line', x1: hx, y1: hy, x2: hx + sd * 0.35, y2: -1.05, w: 0.09 * S, c: sd < 0 ? 0.5 : 0.33, b: 0.9 });
+        parts.push({ k: 'circ', x: hx, y: hy, rx: 0.065 * S, c: 0.66, b: 1, fill: 0.55, wt: 0.1 });
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = PI / 2 + (k - 3.5) * 0.35, d = 0.15 + 0.35 * (1 - meet);
+        parts.push({ k: 'circ', x: d * cos(a) * 0.9, y: 0.35 + d * sin(a), rx: 0.025, c: k % 2 ? 1 : 0.83, b: 1.2 * meet * (1 - 0.6 * (1 - meet)), fill: 0.7, wt: 0.03 });
+      }
+      parts.push(...sparkle(0, 0.38, 0.09 * S, lt, 1, 0).map((q) => ({ ...q, b: 1.3 * meet })), ...sparkle(-0.8, 0.5, 0.05, lt, 0.83, 2), ...sparkle(0.8, 0.45, 0.05, lt, 0.83, 3));
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  dawn: {
+    describe: 'A sun sinking into the sea at sunset while stars come out, then rising again at dawn on cue, the sky glowing red and gold at the horizon and a shimmering path on the water. Sunsets, dawns, "every sunset means dawn\'s on cue", new days, hope. period is the seconds for one full set and rise.',
+    params: { size: 1, period: 8 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.25, ph = TAU * lt / p.period;
+      const sy = H + 0.48 * cos(ph) - 0.06, sx = 0.0, day = smooth(-0.15, 0.25, sy - H);
+      const R = 0.2 * p.size;
+      for (let i = 0; i < n; i++) {
+        let x, y, c, b, s = 0.6 + 0.7 * r4[i];
+        const v = r0[i];
+        if (v < 0.3) {
+          const th = r1[i] * TAU, rho = sqrt(r2[i]);
+          x = sx + R * rho * cos(th); y = sy + R * rho * sin(th);
+          c = 0.67 + 0.2 * (1 - rho) * day; b = (0.35 + 0.5 * (1 - rho) + (rho > 0.93 ? 0.45 : 0)) * (y > H ? 1 : 0);
+          if (y <= H) y = H;
+        } else if (v < 0.4) {
+          const k = floor(r1[i] * 14), a = k * TAU / 14 + lt * 0.12, u = R * 1.3 + r2[i] * 0.15;
+          x = sx + u * cos(a); y = sy + u * sin(a); c = 0.83; b = 0.5 * (1 - r2[i]) * (y > H ? 1 : 0) * (0.3 + 0.7 * day);
+        } else if (v < 0.47) {
+          const th = r1[i] * TAU, rho = sqrt(r2[i]), mx = -0.7 * min(A, 1.4), my = 0.55;
+          x = mx + 0.09 * rho * cos(th); y = my + 0.09 * rho * sin(th);
+          c = 1; b = (0.35 + 0.4 * (1 - rho) + (rho > 0.93 ? 0.4 : 0)) * (1 - day);
+        } else if (v < 0.62) {
+          const tw = 0.5 + 0.5 * sin(t * (0.6 + r2[i] * 1.4) + r1[i] * 50);
+          x = (r1[i] * 2 - 1) * A * 1.05; y = H + 0.1 + r3[i] * (1.1 - H); c = r4[i] < 0.7 ? 1 : 0.83; b = (0.1 + 0.7 * tw * tw) * (1 - 0.85 * day) * smooth(H, H + 0.4, y);
+        } else if (v < 0.76) {
+          x = (r1[i] * 2 - 1) * A * 1.05; const d = pow(r3[i], 2); y = H + d * 0.55;
+          c = 0.5 + 0.33 * (1 - d) * day; b = (0.05 + 0.25 * (1 - d)) * (0.4 + 0.6 * smooth(-0.6, 0.1, sy - H + 0.1));
+        } else if (v < 0.9) {
+          const d = pow(r3[i], 1.3), w = (0.15 + 0.6 * d) * (r1[i] * 2 - 1);
+          x = sx + w + 0.03 * sin(t * 2 + r2[i] * 30); y = H - 0.02 - d * (1.05 + H);
+          const sh = 0.5 + 0.5 * sin(t * 3 + r2[i] * 40 + y * 30);
+          c = 0.83; b = (0.1 + 0.6 * sh * (1 - abs(w))) * (0.15 + 0.85 * day);
+        } else {
+          x = (r1[i] * 2 - 1) * A * 1.05; const d = pow(r3[i], 1.4); y = H - 0.02 - d * (1.05 + H) + 0.008 * sin(t + x * 6);
+          c = 0.33; b = 0.12 + 0.2 * (1 - d) + (r2[i] < 0.15 ? 0.2 : 0);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  bandstand: {
+    describe: 'A two-piece brass band on a little bandstand stage under flags: a tuba player and a clarinet player facing each other, swaying and bouncing to the tune, notes pouring out of their instruments. Instrumental breaks, brass and clarinet solos, oompah dance breaks, live music.',
+    params: { size: 1, notes: 5 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.55, S = 0.95 * p.size, sway = sin(lt * 2.0), bob = 0.025 * abs(sin(lt * 2.0));
+      let parts = buntingParts(0.97, lt, A);
+      const tuba = figParts({ c: 0.5, b: 1, smile: true, lean: 0.06 * sway, y: bob, armF: [1.2, 0.9], armB: [1.0, 1.1],
+        legs: [[0.15 + 0.1 * sway, -0.1 - 0.15 * max(0, sway)], [-0.12, 0.05]] });
+      parts = parts.concat(place([...tuba.parts, ...tubaParts(0.7), { k: 'rect', x: tuba.head[0], y: tuba.head[1] + 0.1, w: 0.17, h: 0.07, c: 0.83, b: 1, fill: 0.6 }], { x: -0.55, y: G, s: S }));
+      const cl = figParts({ c: 0.33, b: 1, lean: 0.12 - 0.06 * sway, tilt: 0.2, y: 0.025 * abs(sin(lt * 2.0 + 1)), armF: [0.75, 0.75], armB: [0.45, 1.1],
+        legs: [[0.12 - 0.1 * sway, -0.1 - 0.15 * max(0, -sway)], [-0.12, 0.05]] });
+      parts = parts.concat(place([...cl.parts, ...clarinetParts(), ...topHatParts(cl.head[0], cl.head[1] + 0.07, 0.85, 0.83, 0.5)], { x: 0.55, y: G, s: S, fx: -1 }));
+      parts.push(...risingNotes(p.notes, -0.55 + 0.22 * S, G + 1.1 * S, lt, 1, 0.28));
+      parts.push(...risingNotes(p.notes, 0.55 - 0.33 * S, G + 0.42 * S, lt + 1.3, -1, 0.3));
+      parts.push(
+        { k: 'rect', x: 0, y: G - 0.07, w: 2.2, h: 0.14, c: 0.5, b: 0.8, fill: 0.3 },
+        { k: 'line', x1: -1.1, y1: G - 0.07, x2: 1.1, y2: G - 0.07, w: 0.012, c: 1, b: 0.6, wt: 0.2 },
+        { k: 'line', x1: -1.05, y1: G - 0.14, x2: -1.05, y2: 0.82, w: 0.025, c: 1, b: 0.6 },
+        { k: 'line', x1: 1.05, y1: G - 0.14, x2: 1.05, y2: 0.82, w: 0.025, c: 1, b: 0.6 },
+      );
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  hopskip: {
+    describe: 'Three happy dancers hop-skipping on the spot in a row, knees high and arms waving in the air, each in a different colour, with flags overhead and sparkles. Dancing, "a hop and a skip", joy, having fun, "dance through life". speed changes how fast they skip.',
+    params: { size: 1, speed: 1, count: 3 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.6, S = 0.8 * p.size, N = max(1, floor(p.count));
+      let parts = buntingParts(0.97, lt, A);
+      for (let k = 0; k < N; k++) {
+        const ph = lt * 3.0 * p.speed + k * 1.2, s = sin(ph);
+        const x = (N === 1 ? 0 : -0.75 + 1.5 * k / (N - 1)) + 0.08 * sin(lt * 0.7 + k * 2);
+        const fig = figParts({ c: [0.5, 0.33, 0.83][k % 3], b: 1, smile: true, y: 0.09 * abs(s),
+          legs: [[0.9 * max(0, s), -1.4 * max(0, s)], [-0.9 * max(0, -s) + 0.05, -1.4 * max(0, -s)]],
+          armF: [PI * 0.8 + 0.25 * sin(ph), 0.25], armB: [PI * 0.7 + 0.25 * sin(ph + 1), 0.3] });
+        parts = parts.concat(place(fig.parts, { x, y: G, s: S, fx: k % 2 ? -1 : 1 }));
+      }
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.015, c: 0.67, b: 0.7, wt: 0.5 });
+      parts.push(...sparkle(-0.9, 0.45, 0.05, lt, 1, 1), ...sparkle(0.9, 0.5, 0.05, lt, 0.83, 2), ...sparkle(0, 0.6, 0.045, lt, 1, 3));
+      drawParts(o, n, r, parts);
+    },
+  },
   // ---------- beer hall scenes (Risk It for the Biscuit) ----------
   // They expect a palette with blues at 0.17-0.33, wood brown at 0.5, amber at 0.67,
   // gold at 0.83 and cream white at 1, and all stand in a cosy beer hall (hallFill).
@@ -6150,6 +6588,74 @@ function figureParts(kind, { lt, dance = false, bow = 0 }) {
   });
   const dy = dance ? 0.02 * abs(sin(lt * 2.4)) : 0;
   return place(legs.concat(bent), { y: dy });
+}
+
+// ---------- helpers for the cosmic spice scenes ----------
+
+// Deep space behind a scene: twinkling stars, a far-off galaxy and a faint nebula.
+// Fills pixels i0 .. i0+n-1. glow > 1 makes it brighter (for scenes that are only space).
+function spaceFill(o, i0, n, r, t, A, glow = 1) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + n; i++) {
+    const v = r0[i];
+    let x, y, c, b, s = 0.45 + 0.6 * r4[i];
+    if (v < 0.78) {
+      x = (r1[i] * 2 - 1) * A * 1.05 + 0.01 * sin(t * 0.05 + r2[i] * 30); y = (r3[i] * 2 - 1) * 1.05;
+      const tw = 0.5 + 0.5 * sin(t * (0.5 + 1.8 * r2[i]) + r4[i] * 60);
+      c = r2[i] < 0.6 ? 0.95 + 0.05 * r4[i] : r2[i] < 0.85 ? 0.33 : 0.83;
+      b = (0.05 + 0.35 * tw * tw) * glow * (r4[i] > 0.93 ? 2 : 1);
+    } else if (v < 0.88) { // a little far galaxy, upper left
+      const rr = pow(r3[i], 0.8) * 0.16, th = floor(r2[i] * 2) * PI + rr * 22 + t * 0.05 + (r4[i] - 0.5) * 0.6;
+      x = -0.68 * min(A, 1.6) + rr * cos(th); y = 0.62 + rr * sin(th) * 0.45;
+      c = 0.33 + 0.6 * (1 - rr / 0.16); b = (0.08 + 0.35 * (1 - rr / 0.16)) * glow;
+    } else { // nebula haze, lower right
+      const a = r1[i] * TAU, d = pow(r3[i], 0.7) * 0.5;
+      x = 0.55 * min(A, 1.6) + d * 1.3 * cos(a) + 0.08 * sin(a * 3 + t * 0.07); y = -0.55 + d * 0.6 * sin(a);
+      c = 0.17 + 0.4 * r2[i]; b = 0.07 * glow * (1 - d * 1.4);
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Warm flames: pixels i0 .. i0+n-1 rise from a base at (x, y), w wide and h tall,
+// gold at the bottom fading to red at the tips. A negative h makes them point down (a rocket).
+function flameFill(o, i0, n, r, lt, { x: X, y: Y, w, h }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const NT = 9;
+  for (let i = i0; i < i0 + n; i++) {
+    const k = floor(r1[i] * NT), xk = ((k + 0.5) / NT - 0.5) * w * (0.85 + 0.1 * sin(k * 3.1));
+    const edge = 1 - abs((k + 0.5) / NT - 0.5) * 1.3;
+    const hk = edge * (0.55 + 0.45 * (0.5 + 0.5 * sin(lt * (1.3 + 0.4 * hash(k)) + k * 2.3)));
+    const f = fract(r2[i] + lt * (0.8 + 0.4 * r3[i]));
+    const wid = (w / NT) * 1.1 * pow(1 - f, 0.9) * (0.4 + 0.6 * edge);
+    const sway = 0.06 * abs(h) * f * f * sin(lt * 2.2 + k * 1.7);
+    o.x[i] = X + xk + (r4[i] - 0.5) * 2 * wid + sway;
+    o.y[i] = Y + f * h * hk;
+    o.c[i] = 0.9 - 0.42 * f - 0.08 * r0[i];
+    o.b[i] = (1 - f) * (0.55 + 0.5 * r0[i]) * smooth(0, 0.05, f);
+    o.s[i] = 0.6 + 0.8 * r0[i] * (1 - f);
+  }
+}
+
+// A red fry carton with a gold star on it and a bunch of fries (used by fries and launch).
+function friesParts(lt) {
+  const parts = [
+    { k: 'tri', x1: -0.3, y1: 0.08, x2: 0.3, y2: 0.08, x3: 0.22, y3: -0.36, c: 0.5, b: 0.6, fill: 1 },
+    { k: 'tri', x1: -0.3, y1: 0.08, x2: 0.22, y2: -0.36, x3: -0.22, y3: -0.36, c: 0.5, b: 0.6, fill: 1 },
+    { k: 'line', x1: -0.3, y1: 0.08, x2: -0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'line', x1: 0.3, y1: 0.08, x2: 0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'line', x1: -0.22, y1: -0.36, x2: 0.22, y2: -0.36, w: 0.025, c: 0.55, b: 1 },
+    { k: 'arc', x: 0, y: 0.2, rx: 0.32, ry: 0.13, a0: PI * 1.15, a1: PI * 1.85, w: 0.03, c: 0.58, b: 1.1 },
+  ];
+  const pts = [];
+  for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([0.09 * cos(a), -0.15 + 0.09 * sin(a)]); }
+  [0, 2, 4, 1, 3].forEach((k, j, arr) => { const a = pts[k], b = pts[arr[(j + 1) % 5]]; parts.push({ k: 'line', x1: a[0], y1: a[1], x2: b[0], y2: b[1], w: 0.018, c: 0.83, b: 1.1, wt: 0.07 }); });
+  for (let j = 0; j < 11; j++) { // fries, back row first
+    const u = (j + 0.5) / 11 - 0.5, hgt = 0.26 + 0.14 * hash(j + 3), ang = u * 0.6 + 0.08 * (hash(j + 9) - 0.5) + 0.015 * sin(lt * 1.3 + j);
+    const x0 = u * 0.48, y0 = 0.02 + (j % 2) * 0.04;
+    parts.push({ k: 'line', x1: x0, y1: y0, x2: x0 + hgt * sin(ang), y2: y0 + hgt * cos(ang), w: 0.045, c: 0.8 + 0.06 * (j % 2), b: 0.85, wt: 0.12 });
+  }
+  return parts;
 }
 
 // ---------- helpers for the beer hall scenes ----------
