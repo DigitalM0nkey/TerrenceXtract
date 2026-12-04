@@ -77,28 +77,240 @@ async function showHome() {
   const pal = songs[0] ? songs[0].palette : undefined;
   engine.setSong({ palette: pal || ['#06223a', '#23a7b8', '#d9c7ff', '#ffc9b0'], background: '#000', particles: 9000,
     scenes: [{ at: 0, scene: 'galaxy', size: 1.35, spin: 0.05 }] }, null, Math.round(9000 * (innerWidth < 600 ? 0.6 : 1)));
-  const ul = $('songs');
-  ul.innerHTML = '';
-  songs.forEach((s, i) => {
-    const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.className = 'song';
-    btn.style.animationDelay = `${0.5 + i * 0.08}s`;
-    const p = s.palette || [];
-    btn.style.setProperty('--c1', p[1] || '#0f5f86');
-    btn.style.setProperty('--c2', p[Math.floor(p.length / 2)] || '#6fe3cf');
-    btn.style.setProperty('--c3', p[p.length - 1] || '#d9c7ff');
-    btn.innerHTML = `<span class="num">${String(i + 1).padStart(2, '0')}</span><h3></h3>
-      <p class="meta"><span class="info"></span><span class="go"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></p>`;
-    btn.querySelector('h3').textContent = s.title;
-    btn.querySelector('.info').textContent = `${s.tagline ? s.tagline + ' · ' : ''}${fmt(s.duration)}`;
-    btn.addEventListener('click', () => openSong(s.slug, true));
-    li.appendChild(btn);
-    ul.appendChild(li);
-  });
+  renderHome(songs);
   hideLoader();
   requestAnimationFrame(() => body.classList.remove('leaving'));
 }
+
+
+// ---------- home page: featured song, search, filters, list ----------
+// Songs can say what they are like in song.json (both optional):
+//   "mood": "Island"            (or a list: ["Island", "Party"])
+//   "collection": "Coconut Lounge"  (songs that belong together)
+// Filter chips are built from whatever moods and collections the songs use.
+const moodsOf = (s) => (Array.isArray(s.mood) ? s.mood : s.mood ? [s.mood] : []);
+const filter = { q: '', chip: '', sort: 'new', group: '' };
+try { Object.assign(filter, JSON.parse(sessionStorage.getItem('xt-filter') || '{}')); } catch { /* ignore */ }
+
+function songColours(el, s) {
+  const p = s.palette || [];
+  el.style.setProperty('--c1', p[1] || '#0f5f86');
+  el.style.setProperty('--c2', p[Math.floor(p.length / 2)] || '#6fe3cf');
+  el.style.setProperty('--c3', p[p.length - 1] || '#d9c7ff');
+}
+
+function chipMatches(s, chip) {
+  if (!chip) return true;
+  const [kind, val] = chip.split(':');
+  return kind === 'c' ? s.collection === val : moodsOf(s).includes(val);
+}
+
+const SORTS = {
+  new: null,
+  old: (a, b) => b.order - a.order,
+  az: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', ignorePunctuation: true }),
+  short: (a, b) => (a.duration || 0) - (b.duration || 0),
+  long: (a, b) => (b.duration || 0) - (a.duration || 0),
+};
+// Songs after search, filter chip and sort, in the order they are shown.
+function visibleSongs(songs) {
+  const q = filter.q.trim().toLowerCase();
+  const list = songs.map((s, order) => ({ ...s, order })).filter((s) => chipMatches(s, filter.chip) && (!q ||
+    [s.title, s.tagline, s.collection, ...moodsOf(s)].filter(Boolean).join(' ').toLowerCase().includes(q)));
+  if (SORTS[filter.sort]) list.sort(SORTS[filter.sort]);
+  return list;
+}
+// Split the shown songs into headed groups (or one group with no heading).
+function groupSongs(list) {
+  if (!filter.group) return [['', list]];
+  const key = (s) => (filter.group === 'mood' ? moodsOf(s)[0] : s.collection) || (filter.group === 'mood' ? 'Other' : 'Singles');
+  const groups = new Map();
+  for (const s of list) { const k = key(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+  const last = filter.group === 'mood' ? 'Other' : 'Singles';
+  return [...groups].sort((a, b) => (a[0] === last) - (b[0] === last) || b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}
+
+function renderFeatured(songs) {
+  const f = $('featured');
+  const s = songs[0];
+  f.hidden = !s;
+  if (!s) return;
+  songColours(f, s);
+  f.innerHTML = `<button class="feat" type="button">
+      <span class="feat-orb" aria-hidden="true"></span>
+      <span class="feat-text"><span class="feat-label">Newest</span><span class="feat-title"></span><span class="feat-info"></span></span>
+      <span class="go big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+    </button>`;
+  f.querySelector('.feat-title').textContent = s.title;
+  f.querySelector('.feat-info').textContent = `${s.tagline ? s.tagline + ' · ' : ''}${fmt(s.duration)}`;
+  f.querySelector('button').addEventListener('click', () => startQueue(songs.map((x) => x.slug), s.slug));
+}
+
+function renderChips(songs) {
+  const box = $('chips');
+  const count = (pred) => songs.filter(pred).length;
+  const cols = [...new Set(songs.map((s) => s.collection).filter(Boolean))].filter((c) => count((s) => s.collection === c) > 1);
+  const moods = [...new Set(songs.flatMap(moodsOf))].sort();
+  const chips = [['', 'All', songs.length],
+    ...moods.map((m) => [`m:${m}`, m, count((s) => moodsOf(s).includes(m))]),
+    ...cols.map((c) => [`c:${c}`, c, count((s) => s.collection === c)])];
+  if (!chips.some(([k]) => k === filter.chip)) filter.chip = '';
+  box.innerHTML = '';
+  box.hidden = chips.length < 3;
+  for (const [key, label, n] of chips) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (key.startsWith('c:') ? ' coll' : '');
+    b.setAttribute('aria-pressed', String(filter.chip === key));
+    b.innerHTML = '<span></span><i></i>';
+    b.firstChild.textContent = label;
+    b.lastChild.textContent = n;
+    b.addEventListener('click', () => { filter.chip = key; saveFilter(); renderHome(songsCache); });
+    box.appendChild(b);
+  }
+}
+
+function saveFilter() { try { sessionStorage.setItem('xt-filter', JSON.stringify(filter)); } catch { /* ignore */ } }
+
+let homeRendered = false;
+function renderHome(songs) {
+  renderFeatured(songs);
+  renderChips(songs);
+  const shown = visibleSongs(songs);
+  const box = $('songs');
+  box.innerHTML = '';
+  $('lib-count').textContent = shown.length === songs.length ? songs.length : `${shown.length} of ${songs.length}`;
+  $('nomatch').hidden = shown.length > 0 || !songs.length;
+  $('playall').disabled = !shown.length;
+  if ($('search').value !== filter.q) $('search').value = filter.q;
+  $('sort').value = filter.sort;
+  $('group').value = filter.group;
+  const groups = groupSongs(shown);
+  const order = groups.flatMap(([, g]) => g.map((x) => x.slug)); // play order = shown order
+  let i = 0;
+  for (const [name, list] of groups) {
+    if (name) {
+      const h = document.createElement('h3');
+      h.className = 'group-title';
+      h.innerHTML = '<span></span><i></i>';
+      h.firstChild.textContent = name;
+      h.lastChild.textContent = list.length;
+      box.appendChild(h);
+    }
+    const ol = document.createElement('ol');
+    ol.className = 'songs';
+    for (const s of list) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'song';
+      if (!homeRendered) btn.style.animationDelay = `${0.45 + Math.min(i, 14) * 0.04}s`;
+      else btn.style.animation = 'none';
+      i++;
+      songColours(btn, s);
+      btn.innerHTML = `<span class="orb" aria-hidden="true"></span>
+        <span class="txt"><span class="t"></span><span class="info"></span></span>
+        <span class="tags"></span>
+        <span class="dur"></span>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`;
+      btn.querySelector('.t').textContent = s.title;
+      btn.querySelector('.info').textContent = s.tagline || '';
+      btn.querySelector('.tags').textContent = (filter.group === 'collection' ? moodsOf(s)[0] : s.collection || moodsOf(s)[0]) || '';
+      btn.querySelector('.dur').textContent = fmt(s.duration);
+      btn.addEventListener('click', () => startQueue(order, s.slug));
+      li.appendChild(btn);
+      ol.appendChild(li);
+    }
+    box.appendChild(ol);
+  }
+  homeRendered = true;
+}
+
+$('search').addEventListener('input', (e) => { filter.q = e.target.value; saveFilter(); if (songsCache) renderHome(songsCache); });
+$('clearfilter').addEventListener('click', () => { filter.q = ''; filter.chip = ''; saveFilter(); renderHome(songsCache || []); });
+$('playall').addEventListener('click', () => {
+  const order = groupSongs(visibleSongs(songsCache || [])).flatMap(([, g]) => g.map((x) => x.slug));
+  if (order.length) startQueue(order, order[0]);
+});
+for (const id of ['sort', 'group']) {
+  $(id).addEventListener('change', (e) => { filter[id] = e.target.value; saveFilter(); if (songsCache) renderHome(songsCache); });
+}
+addEventListener('keydown', (e) => {
+  if (mode === 'home' && e.key === '/' && document.activeElement !== $('search')) { e.preventDefault(); $('search').focus(); }
+});
+try { $('how').open = localStorage.getItem('xt-how') === '1'; } catch { /* ignore */ }
+$('how').addEventListener('toggle', () => { try { localStorage.setItem('xt-how', $('how').open ? '1' : '0'); } catch { /* ignore */ } });
+
+// ---------- play queue and autoplay ----------
+// The queue is the list the visitor picked from (after search and filters), in
+// the order shown. When a song ends, the next one in the queue plays, through the
+// usual fade to black and title card. It wraps around at the end.
+let queue = [];
+let autoplay = true;
+try { autoplay = localStorage.getItem('xt-autoplay') !== '0'; } catch { /* ignore */ }
+
+function setQueue(slugs) {
+  queue = slugs.slice();
+  try { sessionStorage.setItem('xt-queue', JSON.stringify(queue)); } catch { /* ignore */ }
+}
+try { queue = JSON.parse(sessionStorage.getItem('xt-queue') || '[]'); } catch { queue = []; }
+
+function startQueue(slugs, slug) {
+  setQueue(slugs);
+  openSong(slug, true);
+}
+
+function nextSlug() {
+  if (!current) return null;
+  let q = queue.includes(current.slug) && queue.length > 1 ? queue : (songsCache || []).map((s) => s.slug);
+  const i = q.indexOf(current.slug);
+  if (q.length < 2) return null;
+  return q[(i + 1) % q.length];
+}
+const titleOf = (slug) => ((songsCache || []).find((s) => s.slug === slug) || {}).title || '';
+
+function setAutoplay(on) {
+  autoplay = on;
+  $('autobtn').setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('xt-autoplay', on ? '1' : '0'); } catch { /* ignore */ }
+  updateUpNext(true);
+}
+$('autobtn').addEventListener('click', () => setAutoplay(!autoplay));
+$('autobtn').setAttribute('aria-pressed', String(autoplay));
+
+let switching = false;
+function playNext() {
+  const slug = nextSlug();
+  if (!slug || switching || RENDER) return;
+  switching = true;
+  clearTimeout(introTimer);
+  body.classList.add('leaving');
+  $('upnext').classList.remove('show');
+  audio.pause();
+  setTimeout(() => { switching = false; openSong(slug, true); }, 800);
+}
+$('nextbtn').addEventListener('click', playNext);
+$('upnext-go').addEventListener('click', playNext);
+$('upnext-stop').addEventListener('click', () => setAutoplay(false));
+
+// "Up next" note that fades in during the last seconds of a song.
+const UPNEXT_LEAD = 12;
+let upnextFor = '';
+function updateUpNext(force) {
+  const box = $('upnext');
+  const t = current ? audio.currentTime : 0;
+  const left = current ? (current.song.duration || audio.duration || 0) - t : Infinity;
+  const show = autoplay && mode === 'player' && !switching && !body.classList.contains('intro') && left < UPNEXT_LEAD && left > 0.2 && !!nextSlug();
+  if (show) {
+    const slug = nextSlug();
+    if (upnextFor !== slug || force) { upnextFor = slug; $('upnext-title').textContent = titleOf(slug); }
+    if (box.hidden) { box.hidden = false; void box.offsetWidth; }
+    box.classList.add('show');
+  } else if (box.classList.contains('show') || force) {
+    box.classList.remove('show');
+  }
+}
+$('upnext').addEventListener('transitionend', () => { if (!$('upnext').classList.contains('show')) $('upnext').hidden = true; });
 
 // ---------- player ----------
 async function loadSong(slug) {
@@ -190,6 +402,7 @@ async function openSong(slug, fromGesture) {
   if (audio.src !== src && !(src === url && audio.src.endsWith(url))) audio.src = src;
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: song.title, artist: song.artist || 'TerrenceXtract' });
+    try { navigator.mediaSession.setActionHandler('nexttrack', playNext); } catch { /* ignore */ }
   }
   if (RENDER) { body.classList.remove('leaving'); return; }
   loadingSong = true;
@@ -240,7 +453,10 @@ function songTime() {
 
 audio.addEventListener('play', () => body.classList.add('playing'));
 audio.addEventListener('pause', () => body.classList.remove('playing'));
-audio.addEventListener('ended', () => { body.classList.remove('playing', 'idle'); });
+audio.addEventListener('ended', () => {
+  body.classList.remove('playing', 'idle');
+  if (mode === 'player' && autoplay && !RENDER) playNext();
+});
 
 // ---------- controls ----------
 const scrub = $('scrub');
@@ -287,6 +503,8 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0, audio.currentTime - 5); }
   else if (e.key === 'l' || e.key === 'L') setLyrics(!body.classList.contains('show-lyrics'));
   else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  else if (e.key === 'n' || e.key === 'N') playNext();
+  else if (e.key === 'a' || e.key === 'A') setAutoplay(!autoplay);
   else if (e.key === 'Escape' && !document.fullscreenElement) goHome();
   nudgeIdle();
 });
@@ -324,6 +542,7 @@ function frame() {
     scrub.style.setProperty('--p', `${(t / (current.song.duration || 1)) * 100}%`);
     $('cur').textContent = fmt(t);
     updateLyrics(t);
+    updateUpNext(false);
   }
   requestAnimationFrame(frame);
 }

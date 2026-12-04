@@ -31,6 +31,11 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/wrong-way-right-time/`: rowdy Aussie pub singalong about a
+  road trip gone wrong, in an outback ochre/eucalyptus/amber palette (car on
+  a dirt road, upside-down map, servo, pies, mates singing, clinking beers,
+  a spinning GPS), with a fast call-and-response breakdown shown as `text`.
+
 - `public/songs/being-bonus-is-freaking-awesome/`: high-energy pop-rap party
   anthem in gold, magenta and electric blue: fireworks, a cherry on top, a
   trophy, a crown, a "BONUS ROUND" game screen, a replay loop, a quiet whispered
@@ -84,6 +89,11 @@ The worked examples are the songs already on the site. Open their
   sprouting, a parade, a hill climb, a hat tip, a handshake, a door swinging
   open, clouds painted bright, a toast, a sunset turning to dawn), the `horn`
   on every "Oom pa pa!", and a `bandstand` tuba and clarinet for the dance break.
+- `public/songs/escape-to-the-coconut-lounge/`: a story that changes place
+  halfway: hectic neon city pictures first (`traffic`, an `alarmclock`, a
+  buzzing `phone`), then the lounge at night (`bamboo` with lanterns, `velvet`
+  stars, a `tide` pulling out to an island). Every chorus starts and ends at the
+  `lounge` (`"sun": false` for "tonight") and melts the clock for "no clocks".
 
 ---
 
@@ -190,6 +200,12 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Labels and emoji inside lines.** Speaker labels such as `Leader:` or
+`Crowd:` at the start of a line are not sung: delete the label and keep the
+words (`Leader: Did we get there?` becomes `Did we get there?`). Delete emoji
+too (`Wrong way… right time 🍻` becomes `Wrong way… right time`).
+
+
 **Notes on a line of their own.** A line that is only a note in round
 brackets, such as `(quiet, close mic)` or `(quiet)`, is not sung: put square
 brackets around it too (`[(quiet, close mic)]`). Delete lines that are only an
@@ -265,12 +281,21 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    "Un papa", "Ooh, Papa" and even "boom!". Check the first line of every
    chorus that starts with a chant, and use the heard time of the misheard
    chant word.
+   The same happens when one word is heard as two ("Inbox" heard as "In box"):
+   the line starts at the first of the two heard words.
 2. **A section is sung more times than the lyrics say.** Very common for
    choruses. If the heard words show a chorus twice in a row but the lyrics
    have it once, the aligner splits the lines between the two copies. Add the
    repeat to `lyrics.txt` as its own section (for example
    `[Chorus again: sung twice in the audio]`), run `align.py` again, then check
    the times with point 1. The scene list in Step 5 must cover the repeat too.
+3. **Words heard in the silence at the end** (ad-libs repeating the hook
+   after the last written line, like "Wrong way, right time!" sung once more)
+   can be real: if the heard words show them before the music stops, give
+   them a scene. Other **words heard in the silence at the end** ("Thanks for watching!") are
+   made up by the listening model. Ignore them.
+   This happens even on `ok` lines, often at a soft outro: "It don't
+
 3. **Words heard in the silence at the end** ("Thanks for watching!") are
    made up by the listening model. Ignore them. The same happens in long
    "oh, oh" ad-lib sections: the model may print words nobody sings (even rude
@@ -382,6 +407,7 @@ Create `public/songs/<slug>/song.json`. Start from this template:
   "audio": "audio.mp3",
   "duration": 199.24,
   "tagline": "Three or four words",
+  "mood": "Island",
   "palette": ["#06223a", "#0f5f86", "#23a7b8", "#6fe3cf", "#c9f7ec", "#d9c7ff", "#ffc9b0"],
   "background": "#010409",
   "particles": 18000,
@@ -395,6 +421,15 @@ Fill it in like this:
 
 1. `title`, `slug`, `duration`: from steps 1 and 2.
 2. `tagline`: a short phrase shown on the song card, often a lyric.
+   `mood`: one word that becomes a filter button on the home page. Use one
+   of these if it fits: `Chill`, `Feel-good`, `Island`, `Party`, `Funny`,
+   `Kids`, `Oompah`. Only invent a new mood if none fit (it becomes a new
+   filter button). For a song that fits two, use a list:
+   `"mood": ["Island", "Party"]` (the first one is used for grouping).
+   `collection` (optional): if the song is a version or sequel of another
+   song, give both the same collection name, for example
+   `"collection": "Coconut Lounge"` or `"collection": "Coconova"`. Copy the
+   name exactly from the other song's `song.json`. Leave it out otherwise.
 3. `palette`: 5 to 7 colours as `#rrggbb`, **ordered from darkest to
    brightest**. Scenes use the dark end for backgrounds and ground, the middle for
    most shapes, and the bright end for highlights, hearts, moons and flower
@@ -419,6 +454,7 @@ Fill it in like this:
    | Party anthem, gold, magenta and electric blue (Being Bonus) | `#0b0420 #2c0d66 #1f5bff #ff2fa8 #ffb21c #ffe27a #fff8e8` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Outback, Aussie pub, road trip (Wrong Way Right Time) | `#120904 #5a2412 #3f7a5a #b84a22 #e08a2e #f5c04a #fff1d6` |
    | Reflective, nature, change, warming to fire (The Only Constant Is Change) | `#06120c #16452e #2f8a55 #2a8fb8 #8fd6cf #f2852e #fff1d8` |
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Oompah beer hall, Bavarian blue and white, golden biscuits (Risk It for the Biscuit) | `#0a0f1e #143f7a #2e7cd6 #8a4a18 #d98d2b #f5c158 #fff8ea` |
@@ -428,6 +464,7 @@ Fill it in like this:
    | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
    | Sunny brass parade, gold, cherry red, sky blue (Oom Pa Pa the Bright Side Way) | `#0b1026 #1d3f8a #3fa7e6 #d62839 #e8a317 #ffd34d #fff6dc` |
    | Irish pub, emerald, gold and warm wood (To Be Sure To Be Sure) | `#0b1f14 #5a3418 #0f7a45 #3fbf6a #c8862e #f2c14e #fff4dc` |
+   | Neon city blues into a warm lantern-lit night (Escape to the Coconut Lounge) | `#0a0a1e #1f2266 #1f9fb8 #e04f86 #ff9a4a #ffcf6a #fff4de` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -542,6 +579,27 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Outback, road-trip and pub words (these scenes share a red-dirt outback
+   backdrop and are drawn for the outback palette above: dark red-brown,
+   eucalyptus green, ochre, amber, gold, cream): "set off"/"the journey"/
+   "driving"/"road" → `roadtrip` (`"sky": "dawn"` for "early", `"stars"` for
+   night, `"goat": true` for a bumpy track, `"sign": "20 KM"` for a roadside
+   sign), "map"/"upside-down"/"topsy-turvy" → `roadmap` (`"flip": true`; there is also `map` for a wrong-turn trail),
+   "snacks"/"chips" → `chips`, "the view"/"scenic"/"lookout" → `lookout`,
+   "fuel"/"petrol"/"servo" → `servo`, "pie"/"food"/"well fed" → `pie`
+   (`count` 1 to 3), "shed"/"a bloke"/"come on in" → `shed` (`notes` for
+   music coming out), "mates"/"crew"/"singing"/"crowd" → `mates` (`count`,
+   `"glasses": true` for beers raised, `"wrong": 2` turns the 2nd one around),
+   "raise your glass"/"cheers"/"beers" or the title hook → `pintclink` (set
+   `clinkAt` so the glasses meet on the shouted word), "GPS"/"lost"/"no clue
+   where we are" → `gps`, "stories"/"yarns"/"fire at night"/"a laugh" →
+   `campfire`, "chairs"/"camping"/"billy" → `campchair`, "boots"/"walking"/
+   "dust" → `dustboots`, "gum tree"/"the bush" → `gumtree` (`dance` 0 to 1),
+   "town"/"a sign" → `town` (`text` on its cracked sign), "friends"/"hand in
+   hand"/"together" → `handhold`, "nowhere"/"sunrise"/"red soil"/"gold" or an
+   ending → `outback` (`sky`: `dawn`, `sun`, `noon` or `stars`).
+
+
    Change and life-journey words: "road"/"plans"/"the way ahead" → `road`
    (`wind` 0 neat and straight, 1 winding wildly; `"sun": true` for "better
    days"), "river"/"flowing"/"never the same" → `river`, "wind"/"carried away"/
@@ -583,6 +641,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    "let come close"/"together"/"us" → `people` (`"mode": "close"`), "let go"/
    "drift apart" → `people` (`"mode": "away"`), "come back home"/"the way back"
    → `pathhome`, "steady light"/"never lied"/"always there"/"truth" → `lantern`.
+   City stress and escape words: "city lights"/"racing"/"rush"/"traffic"/
+   "the fast world" → `traffic` (`"speed": 0.2` for "leave the race", when
+   it should slow right down), "deadlines"/"no time"/"rushing" → `alarmclock` with
+   `"fast": true`, "no clocks ticking"/"timeless" → `alarmclock` with
+   `"melt": 1` (or `clock`, which stops and dissolves), "buzzing phone"/"messages"/"notifications" → `phone` (`every`
+   is the seconds between notifications), "inbox waits"/"switch off" → `phone`
+   with `"quiet": true`, "bamboo"/"lantern light"/"tiki bar"/"beach hut" →
+   `bamboo`, "velvet night"/"stars lean close"/"starry night" → `velvet`,
+   "feel the tide"/"pull you to the other side"/"drift out" → `tide` (`drift`
+   2 to 3 for a short scene so the ring reaches the island in time).
+   A song that starts somewhere stressful and escapes somewhere calm reads best
+   when the first half uses only the stressful scenes and the second half never
+   goes back to them (except once, slowed down, for "leave the race").
    All of these take `warm` (0 to 1): 0 uses the blues in the middle of the
    palette, 1 its golds. To make a song warm up as it builds, use a palette
    that goes dark blue → gold and raise `warm` section by section (verse 0.1 to
@@ -699,6 +770,12 @@ Go through `lyrics.lrc` line by line and make a scene list:
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
    under about 12 letters; use `words` to show a long phrase in pieces.
+   **Call and response** (a leader sings a short question, the crowd shouts
+   back, about one line a second, as in Wrong Way Right Time's breakdown):
+   give every line its own `text` scene with `"morph": 0.8`, starting 0.5 s
+   before the line, and shorten the question to a word or two
+   (`"Did we get there?"` → `"GET THERE?"`). `check-song.js` then warns that
+   these scenes are shorter than their morph; that is fine.
    For a shouted hook, spell it out in time with the shout: in Coconova,
    `"words": ["COCO", "CO", "NOVA!"]` with `"every": 0.85` and `"morph": 1`,
    starting 0.6 s before the shout (use a smaller `every` when a later chorus
@@ -750,8 +827,10 @@ Example (from Breathe Like the Breeze):
 
 ## Step 6. Add the song to the site list
 
-Edit `public/songs/index.json` and add the slug. The order here is the order on
-the home page (newest song first is a good habit):
+Edit `public/songs/index.json` and add the slug **at the top** of the list.
+The first song in this list is shown as the big "Newest" song on the home
+page, and the order here is the default order of the song list and of
+autoplay (visitors can re-sort, filter and group it themselves):
 
 ```json
 {

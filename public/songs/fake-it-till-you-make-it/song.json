@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 148.92,
   "tagline": "Strut, don't break it",
+  "mood": "Funny",
   "palette": ["#050818", "#0f1c4d", "#2c4fa3", "#ff2d87", "#ff8cc0", "#ffc531", "#fff4d8"],
   "background": "#03040d",
   "particles": 18000,

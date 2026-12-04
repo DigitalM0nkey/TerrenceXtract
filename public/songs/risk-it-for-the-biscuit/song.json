@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 165.0,
   "tagline": "Climb the shelf and twist it",
+  "mood": "Oompah",
   "palette": ["#0a0f1e", "#143f7a", "#2e7cd6", "#8a4a18", "#d98d2b", "#f5c158", "#fff8ea"],
   "background": "#05070f",
   "particles": 18000,

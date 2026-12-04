@@ -6696,6 +6696,783 @@ export const SCENES = {
       }
     },
   },
+  // ---------- outback scenes (first used by "Wrong Way Right Time" and "It's the Journey") ----------
+  // Colour spots (K0 .. K6) for a 7-colour palette ordered: near black, deep red-brown,
+  // eucalyptus green, ochre red, pub amber, gold, cream. Most share a red-dirt outback
+  // backdrop (outbackFill), a bloke in a bush hat (blokeParts) and a pub glow (pubGlow),
+  // all at the end of this file.
+
+  outback: {
+    describe: 'A wide outback landscape: red soil plains with spinifex tufts, flat-topped mesas on the horizon and a big sky. sky: "dawn" (the sun rises slowly; sunrise, new days, "set off early"), "sun" (a low golden sun), "noon" (sun high overhead) or "stars" (a starry night with the Milky Way). Red soil, open road, wide open spaces, "nowhere", calm endings.',
+    params: { sky: 'dawn', rise: 9 },
+    fill(o, n, { t, lt, A, r, p }) {
+      outbackFill(o, 0, n, r, { t, lt, A, floor: -0.35, sky: p.sky, rise: smooth(0, p.rise, lt), big: true });
+    },
+  },
+
+  roadmap: {
+    describe: 'A folded paper road map with a winding dotted route, little gum trees, a compass and an X marking the spot, held up over the red outback. flip:true slowly turns it upside down (the compass arrow ends up pointing down). Maps, plans, directions, "upside-down", "topsy-turvy", lost.',
+    params: { size: 1, flip: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nb = floor(n * 0.24);
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: -0.62, sky: 'sun' });
+      const parts = [
+        Rb(0, -0.38, 1.24, 0.76, K6, { fill: 0.25, b: 0.4 }),
+        Ln(-0.207, -0.38, -0.207, 0.38, 0.008, K5, { b: 0.5, wt: 0.06 }), Ln(0.207, -0.38, 0.207, 0.38, 0.008, K5, { b: 0.5, wt: 0.06 }),
+        Ln(-0.62, 0, 0.62, 0, 0.006, K5, { b: 0.35, wt: 0.05 }),
+        Ac(-0.62, 0.38, 0.3, 0.22, -PI / 2, 0, 0.018, K2, { b: 0.9 }), // a coastline in the corner
+      ];
+      let px = 0, py = 0;
+      for (let k = 0; k < 16; k++) {
+        const u = k / 15, x = -0.48 + 0.86 * u, y = -0.18 + 0.2 * sin(u * 7.5) * (1 - 0.3 * u) + 0.1 * u;
+        parts.push(Ci(x, y, 0.017, 0.017, K3, { fill: 0.8, b: 1.4, wt: 0.03 }));
+        px = x; py = y;
+      }
+      parts.push(Ln(px - 0.05, py - 0.05, px + 0.05, py + 0.05, 0.022, K3, { b: 1.5 }), Ln(px - 0.05, py + 0.05, px + 0.05, py - 0.05, 0.022, K3, { b: 1.5 }));
+      parts.push(Ci(-0.48, -0.18, 0.03, 0.03, K2, { fill: 0.6, b: 1.3, wt: 0.04 }));
+      for (const [tx, ty] of [[-0.3, 0.2], [-0.12, -0.28], [0.08, 0.22], [0.3, -0.27], [-0.42, 0.05]]) {
+        parts.push(Ci(tx, ty + 0.03, 0.04, 0.035, K2, { fill: 0.7, wt: 0.03 }), Ln(tx, ty - 0.03, tx, ty + 0.01, 0.008, K6, { b: 0.6, wt: 0.01 }));
+      }
+      const cx = 0.46, cy = 0.23;
+      parts.push(Ci(cx, cy, 0.085, 0.085, K5, { fill: 0.05, wt: 0.07 }),
+        Tr(cx, cy + 0.08, cx - 0.03, cy, cx + 0.03, cy, K5, { b: 1.6, wt: 0.06 }), Tr(cx, cy - 0.08, cx - 0.03, cy, cx + 0.03, cy, K3, { wt: 0.04 }),
+        Ln(cx - 0.02, cy + 0.11, cx - 0.02, cy + 0.15, 0.01, K6, { b: 1.3, wt: 0.015 }), Ln(cx - 0.02, cy + 0.15, cx + 0.02, cy + 0.11, 0.01, K6, { b: 1.3, wt: 0.015 }), Ln(cx + 0.02, cy + 0.11, cx + 0.02, cy + 0.15, 0.01, K6, { b: 1.3, wt: 0.015 }));
+      const rot = (p.flip ? PI * smooth(0.4, 2.8, lt) : 0) + 0.04 * sin(lt * 1.1);
+      drawParts(o, n - nb, r, place(parts, { x: 0, y: 0.08 + 0.02 * sin(lt * 0.9), s: 1.1 * p.size, rot }), nb);
+      soften(o, nb, n - nb, 0.85);
+    },
+  },
+
+  chips: {
+    describe: 'A puffed-up packet of chips gently swelling like it is mostly air, with golden chips tumbling out of the top and little air bubbles floating away, over the red outback at night. Snacks, chips, "mostly chips and air", road-trip food, treats.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nb = floor(n * 0.2);
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: -0.7, sky: 'stars' });
+      const puff = 1 + 0.05 * sin(lt * 1.3), W2 = 0.3 * puff;
+      const parts = [
+        Ci(0, -0.02, W2 + 0.02, 0.44, K4, { fill: 0.3, b: 0.75 }), Rb(0, -0.4, 2 * W2, 0.8, K4, { fill: 0.25, b: 0.5 }),
+        Ln(-W2, -0.24, W2, -0.24, 0.05, K3, { b: 1.1 }),
+        Ci(0, -0.1, 0.09, 0.055, K5, { fill: 0.85, b: 1, rot: 0.3 }), Ci(0.08, -0.07, 0.07, 0.045, K5, { fill: 0.85, b: 0.9, rot: -0.4 }),
+      ];
+      for (let k = 0; k < 9; k++) {
+        const x0 = (k / 9 - 0.5) * 2 * W2, x1 = ((k + 0.5) / 9 - 0.5) * 2 * W2;
+        parts.push(Ln(x0, 0.4, x1, 0.45, 0.012, K5, { wt: 0.02 }), Ln(x0, -0.4, x1, -0.45, 0.012, K5, { wt: 0.02 }));
+      }
+      for (let k = 0; k < 6; k++) { // chips tumbling out of the top
+        const f = fract(lt * 0.22 + k / 6), side = k % 2 ? 1 : -1;
+        const x = 0.04 * (k - 2.5) + side * f * (0.35 + 0.08 * k), y = 0.45 + sin(PI * f * 0.9) * 0.42 - f * f * 0.25;
+        parts.push(Ci(x, y, 0.065, 0.04, K5, { fill: 0.8, b: 0.15 + 1.0 * sin(PI * f), wt: 0.05, rot: f * 6 + k }));
+      }
+      for (let k = 0; k < 7; k++) { // air bubbles
+        const f = fract(lt * 0.15 + k / 7), x = (hash(k + 1) - 0.5) * 1.3 + 0.05 * sin(lt + k), R = 0.03 + 0.04 * hash(k + 5);
+        parts.push(Ci(x, -0.1 + f * 1.0, R, R, K6, { fill: 0.05, b: 0.6 * sin(PI * f), wt: 0.04 }));
+      }
+      const nt = floor(n * 0.08), g = { x: 0, y: 0.04 + 0.02 * sin(lt * 1.1), s: 1.1 * p.size, rot: 0.05 * sin(lt * 0.8) };
+      drawParts(o, n - nb - nt, r, place(parts, g), nb);
+      labelText(o, n - nt, nt, r, 'CHIPS', { x: g.x - sin(g.rot) * 0.1 * g.s, y: g.y + cos(g.rot) * 0.1 * g.s, h: 0.09 * g.s, c: K6, rot: g.rot });
+    },
+  },
+
+  roadtrip: {
+    describe: 'A little amber station wagon with an esky on the roof driving along a red dirt road through the outback, wheels turning, dust puffing behind and spinifex sliding past. goat:true makes it a bumpy goat track, rocking the car, with a winding track and goats watching. sign:"20 KM" sends a roadside sign sliding past. sky: "sun", "dawn" (for "set off early") or "stars". Road trips, driving, the journey, missed turns.',
+    params: { size: 1, goat: false, sky: 'sun', speed: 1, sign: '' },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, F = -0.4, sp = p.speed;
+      const nb = floor(n * 0.4), ns = p.sign ? floor(n * 0.08) : 0, nc = n - nb - ns;
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F, sky: p.sky, move: lt * 0.55 * sp, rise: smooth(0, 9, lt) });
+      const bump = p.goat ? 0.022 * sin(lt * 4.3) + 0.012 * sin(lt * 7.1 + 1) : 0.006 * sin(lt * 7);
+      const rock = p.goat ? 0.07 * sin(lt * 2.3) + 0.03 * sin(lt * 3.7) : 0.01 * sin(lt * 3);
+      const car = carParts(lt * sp);
+      for (let k = 0; k < 5; k++) {
+        const f = fract(lt * 0.8 * sp + k / 5);
+        car.push(Ci(-0.58 - f * 0.55, 0.02 + f * 0.16, 0.04 + 0.09 * f, 0.03 + 0.07 * f, K3, { fill: 0.6, b: 0.7 * (1 - f), wt: 0.06 }));
+      }
+      let parts = place(car, { x: -0.1, y: F - 0.16 + 0.11 * 1.25 * S + bump, s: 1.25 * S, rot: rock });
+      if (p.goat) {
+        const track = [];
+        for (let k = 0; k < 18; k++) {
+          const u0 = k / 18, u1 = (k + 1) / 18, pt = (u) => [0.55 * A * 0.6 + 0.35 * sin(u * 8) * (1 - u) * 0.8, -0.95 + (F + 0.95 + 0.25) * pow(u, 0.8)];
+          const [x0, y0] = pt(u0), [x1, y1] = pt(u1);
+          track.push(Ln(x0, y0, x1, y1, 0.1 * (1 - u0) + 0.012, K3, { b: 0.35, fill: 0.5 }));
+        }
+        track.push(Tr(0.3 * A, F, 0.95 * A, F, 0.7 * A, F + 0.3, K3, { b: 0.6 }));
+        for (const [gx, gy, fx] of [[-0.75, F - 0.25, 1], [0.62 * A, F + 0.31, -1], [-0.55 * A, F + 0.03, 1]]) {
+          track.push(Ci(gx, gy - 0.06, 0.12, 0.06, K3, { half: true, fill: 0.5, b: 0.6 }), ...place(goatParts(lt), { x: gx, y: gy, s: 0.7, fx }));
+        }
+        parts = track.concat(parts);
+      }
+      drawParts(o, nc, r, parts, nb);
+      if (ns) {
+        const sx = A * 1.15 - fract(lt * 0.08 * sp) * A * 2.6, sy = F + 0.18;
+        drawParts(o, floor(ns * 0.5), r, [Ln(sx, F - 0.15, sx, sy, 0.02, K3, { b: 1 }), Rb(sx, sy, 0.34, 0.14, K5, { fill: 0.15, b: 0.9 })], nb + nc);
+        labelText(o, nb + nc + floor(ns * 0.5), ns - floor(ns * 0.5), r, p.sign, { x: sx, y: sy + 0.07, h: 0.06, c: K6 });
+      }
+    },
+  },
+
+  lookout: {
+    describe: 'A scenic lookout high above a wide red gorge at sunset: layers of ranges fading into the distance, a river winding through the valley, a railing in front and two mates leaning on it from behind, cold beers in hand. The view, "scenic", "the view was mint", sunsets, taking it all in.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nb = floor(n * 0.62);
+      const ridge = (L, x) => [0.12, -0.08, -0.3][L] + 0.06 * sin(x * (1.6 + L * 0.7) + L * 2.1) + 0.035 * sin(x * (4.1 + L) + L) + (L === 2 ? 0.08 * abs(x) : 0);
+      for (let i = 0; i < nb; i++) {
+        const v = r0[i];
+        let x = (r1[i] * 2 - 1) * A * 1.05, y, c, b, s = 0.5 + 0.6 * r4[i];
+        if (v < 0.62) { // three ranges
+          const L = floor(v / 0.62 * 3), top = ridge(L, x), d = r3[i] < 0.3 ? r3[i] * 0.03 : pow(r3[i], 1.5) * 0.55;
+          y = top - d; c = [K4, K3, K2][L]; b = r3[i] < 0.3 ? [0.55, 0.7, 0.6][L] : [0.2, 0.22, 0.2][L] * (1 - d);
+        } else if (v < 0.78) { // sun
+          const th = r1[i] * TAU, rho = sqrt(r3[i]), R = 0.14;
+          x = 0.55 * min(A, 1.4) + R * rho * cos(th); y = 0.3 + R * rho * sin(th);
+          c = K5 + 0.1 * (1 - rho); b = 0.35 + 0.45 * (1 - rho) + (rho > 0.94 ? 0.4 : 0);
+        } else { // glowing sky band and a few early stars
+          y = 0.1 + pow(r3[i], 2) * 0.95; c = y < 0.4 ? K4 : K6; b = y < 0.4 ? 0.1 * (1 - (y - 0.1) / 0.3) : 0.05 + 0.25 * pow(0.5 + 0.5 * sin(t * (0.6 + r2[i]) + r1[i] * 40), 3);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      const parts = [Ln(-A, -0.62, A, -0.62, 0.025, K3, { b: 1.1 }), Ln(-A, -0.8, A, -0.8, 0.02, K3, { b: 0.8 })];
+      for (let k = -3; k <= 3; k++) parts.push(Ln(k * 0.45, -1.05, k * 0.45, -0.6, 0.03, K3, { b: 0.9 }));
+      for (const [mx, ph, fx] of [[-0.35, 0, 1], [0.3, 1.7, -1]]) {
+        const lean = 0.03 * sin(lt * 0.7 + ph);
+        parts.push(...place([
+          Rb(0, -0.5, 0.3, 0.42, K2, { fill: 0.3, b: 0.9 }), Ci(0, 0.02, 0.09, 0.1, K4, { fill: 0.3 }),
+          Ln(-0.17, 0.08, 0.17, 0.08, 0.025, K5), Rb(0, 0.08, 0.13, 0.07, K5, { fill: 0.4 }),
+          Ln(-0.15, -0.14, -0.2, -0.17, 0.05, K2), Ln(0.15, -0.14, 0.2, -0.05, 0.05, K2),
+          Rb(0.21, -0.07, 0.065, 0.11, K4, { fill: 0.75, b: 1 }), Ci(0.21, 0.05, 0.04, 0.02, K6, { fill: 0.7, b: 0.9 }),
+        ], { x: mx * 1.4 + lean, y: -0.35 + 0.02 * sin(lt * 1.1 + ph), s: 1.6, rot: lean, fx }));
+      }
+      drawParts(o, n - nb, r, place(parts, { s: p.size }), nb);
+    },
+  },
+
+  servo: {
+    describe: 'An outback petrol station (a servo) on a red dirt road at dusk: a flat canopy with glowing lights, an old fuel pump with its hose, a little shop with a warm window and a PIES banner, and a tall sign reading text (default "SERVO"). Petrol, fuel, "stopped for fuel", the servo, snacks.',
+    params: { size: 1, text: 'SERVO' },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = 0.95 * p.size, gy = -0.05, F = gy - 0.5 * S;
+      const nb = floor(n * 0.24), nt = floor(n * 0.07), nt2 = floor(n * 0.04), nc = n - nb - nt - nt2;
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F, sky: 'stars' });
+      const parts = [
+        Rb(-0.15, 0.15, 1.05, 0.08, K5, { fill: 0.4, b: 1 }),
+        Ln(-0.58, -0.5, -0.58, 0.15, 0.03, K3), Ln(0.28, -0.5, 0.28, 0.15, 0.03, K3),
+        Rb(-0.15, -0.5, 0.17, 0.36, K4, { fill: 0.35 }), Rb(-0.15, -0.3, 0.11, 0.07, K6, { fill: 0.8, b: 0.6 }),
+        Ac(-0.03, -0.25, 0.06, 0.12, -PI / 2, PI / 2, 0.015, K6, { b: 0.7 }), Ln(-0.03, -0.37, 0.0, -0.42, 0.02, K6, { b: 0.8 }),
+        Rb(0.7, -0.5, 0.5, 0.4, K3, { fill: 0.25, b: 0.8 }), Ln(0.43, -0.1, 0.97, -0.1, 0.025, K3, { b: 1 }),
+        Rb(0.62, -0.38, 0.22, 0.16, K5, { fill: 0.85, b: 0.85 }), Rb(0.85, -0.5, 0.1, 0.24, K4, { fill: 0.6, b: 0.6 }),
+        Rb(0.7, -0.04, 0.4, 0.12, K3, { fill: 0.1, b: 0.9 }),
+        Ln(-0.9, -0.5, -0.9, 0.32, 0.03, K3), Rb(-0.9, 0.32, 0.46, 0.17, K4, { fill: 0.08, b: 1 }),
+      ];
+      for (let k = 0; k < 5; k++) parts.push(Ci(-0.55 + k * 0.2, 0.135, 0.025, 0.012, K6, { fill: 0.8, b: 1.3, wt: 0.03 }));
+      for (let k = 0; k < 3; k++) { // a little steam from the pie warmer window
+        const f = fract(lt * 0.25 + k / 3);
+        parts.push(Ci(0.58 + 0.04 * k + 0.03 * sin(f * 6 + k), -0.2 + f * 0.25, 0.02 + 0.03 * f, 0.02 + 0.03 * f, K6, { fill: 0.4, b: 0.45 * sin(PI * f), wt: 0.03 }));
+      }
+      drawParts(o, nc, r, place(parts, { x: 0, y: gy, s: S }), nb);
+      labelText(o, nb + nc, nt, r, p.text, { x: -0.9 * S, y: gy + 0.405 * S, h: 0.07 * S, c: K6 });
+      labelText(o, nb + nc + nt, nt2, r, 'PIES', { x: 0.7 * S, y: gy + 0.02 * S, h: 0.055 * S, c: K5 });
+    },
+  },
+
+  pie: {
+    describe: 'A golden Aussie meat pie in its foil tray, with a crimped crust and a squiggle of red sauce, steam curling up, resting on an open hand (hand:false for none). count 1 to 3 pies. Pies, "pies in hand", "best meat pie", food, warm treats.',
+    params: { size: 1, count: 1, hand: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nb = floor(n * 0.15);
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: -0.8, sky: 'stars' });
+      const N = max(1, min(3, floor(p.count))), S = p.size * (N === 1 ? 1.35 : N === 2 ? 1.0 : 0.8);
+      let parts = [];
+      for (let k = 0; k < N; k++) {
+        const x = (k - (N - 1) / 2) * 0.8 * S, y = -0.05 + 0.02 * sin(lt * 1.2 + k * 1.3) + (N === 3 && k === 1 ? 0.12 : 0);
+        parts = parts.concat(place(pieParts(lt + k * 1.7, p.hand), { x, y, s: S, rot: 0.04 * sin(lt * 0.9 + k) }));
+      }
+      drawParts(o, n - nb, r, parts, nb);
+    },
+  },
+
+  shed: {
+    describe: 'A corrugated-iron shed at dusk with its door open and warm light spilling out, and a cheerful bloke in a bush hat with a crooked grin waving you in. notes (a number) floats music notes out of the door. Sheds, "a bloke with a crooked grin", "come on in", hospitality, a new mate.',
+    params: { size: 1, wave: true, notes: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, F = -0.6;
+      const nb = floor(n * 0.24);
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F, sky: 'stars' });
+      const shed = [
+        Rb(-0.35, 0, 1.0, 0.62, K3, { fill: 0.15, b: 0.75 }),
+        Tr(-0.9, 0.6, 0.2, 0.6, -0.35, 0.92, K3, { b: 0.8 }),
+        Rb(-0.35, 0, 0.26, 0.42, K5, { fill: 0.92, b: 0.85 }),
+        Ln(-0.22, 0, -0.08, 0.05, 0.015, K3, { b: 0.9 }), Ln(-0.08, 0.05, -0.08, 0.38, 0.015, K3, { b: 0.9 }), Ln(-0.08, 0.38, -0.22, 0.42, 0.015, K3, { b: 0.9 }),
+        Tr(-0.48, 0, -0.22, 0, -0.1, -0.25, K5, { b: 0.3, wt: 0.12 }),
+        Rb(-0.7, 0.3, 0.16, 0.13, K5, { fill: 0.85, b: 0.7 }),
+      ];
+      for (let k = 0; k < 11; k++) { const x = -0.83 + k * 0.096; if (abs(x + 0.35) > 0.15) shed.push(Ln(x, 0.02, x, 0.6, 0.006, K3, { b: 0.5, wt: 0.03 })); }
+      const NN = max(0, floor(p.notes));
+      for (let k = 0; k < NN; k++) {
+        const f = fract(lt * 0.25 + k / NN), x = -0.35 + f * 0.5 * (k % 2 ? 1 : -0.6) + 0.04 * sin(f * 9), y = 0.25 + f * 0.75;
+        shed.push(...place(tuneParts(K5 + 0.17 * (k % 2), sin(PI * f) * 1.1), { x, y, s: 1.1, rot: 0.25 * sin(f * TAU + k) }));
+      }
+      const wv = p.wave ? 0.5 + 0.5 * sin(lt * 2.6) : 0;
+      const bloke = blokeParts({ grin: true, shirt: K2, armR: p.wave ? [0.2 + 0.08 * wv, 0.42 + 0.04 * wv] : [0.2, -0.15], armL: [-0.28, 0.02] }, lt);
+      const parts = place(shed, { x: -0.15 * S, y: F, s: S }).concat(place(bloke, { x: 0.45 * S, y: F + 0.6 * 1.05 * S, s: 1.05 * S, rot: 0.02 * sin(lt * 1.3) }));
+      drawParts(o, n - nb, r, parts, nb);
+    },
+  },
+
+  mates: {
+    describe: 'A row of mates in bush hats, arms around each other\'s shoulders, swaying together and singing with mouths wide open while music notes float up, under the warm glow of pub fairy lights. glasses:true has each hold a beer up high. count 2 to 6. wrong (a number from 1) turns that mate around to face the wrong way. Mates, crew, singing, "favourite crew", pub crowd, call and response.',
+    params: { count: 4, glasses: false, size: 1, notes: 4, wrong: 0 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const N = max(2, min(6, floor(p.count)));
+      const nb = floor(n * 0.2);
+      pubGlow(o, 0, nb, r, { t, lt, A });
+      const S = p.size * min(1, 1.9 / (0.42 * N + 0.25)), gap = 0.42;
+      let parts = [];
+      for (let k = 0; k < N; k++) {
+        const bx = (k - (N - 1) / 2) * gap, back = p.wrong === k + 1;
+        const sing = 0.35 + 0.65 * (0.5 + 0.5 * sin(lt * 2.1 * (0.8 + 0.2 * intensity) + k * 1.3));
+        const armL = k > 0 ? [-gap + 0.12, 0.09] : [-0.26, -0.18];
+        let armR = k < N - 1 ? [gap - 0.12, 0.09] : [0.26, -0.18];
+        if (p.glasses && !back) armR = [0.2 + 0.03 * sin(lt * 1.4 + k), 0.5];
+        parts = parts.concat(place(blokeParts({ sing, shirt: [K2, K3, K5][k % 3], armL, armR, beerR: p.glasses && !back, back }, lt + k), { x: bx, y: 0.01 * sin(lt * 2.6 + k * 0.7) }));
+      }
+      const NN = max(0, floor(p.notes));
+      for (let k = 0; k < NN; k++) {
+        const f = fract(lt * 0.22 + k / NN), x = (hash(k + 2) - 0.5) * gap * N + 0.06 * sin(f * 8 + k), y = 0.55 + f * 0.6;
+        parts.push(...place(tuneParts(K5 + 0.17 * (k % 2), sin(PI * f)), { x, y, s: 1, rot: 0.25 * sin(f * TAU + k) }));
+      }
+      drawParts(o, n - nb, r, place(parts, { x: 0, y: -0.05, s: 1.15 * S, rot: 0.04 * sin(lt * 1.2) }), nb);
+    },
+  },
+
+  pintclink: {
+    describe: 'Frothy pint glasses swinging in from the sides and clinking together in the middle (clinkAt seconds in), foam splashing up, bubbles rising, under warm pub fairy lights. count 2 or 3. Raise your glass, cheers, beers, "still cold", toasts, celebrations.',
+    params: { size: 1, clinkAt: 1.2, count: 3 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nb = floor(n * 0.2);
+      pubGlow(o, 0, nb, r, { t, lt, A });
+      const N = p.count >= 3 ? 3 : 2, m = smooth(p.clinkAt - 1.0, p.clinkAt, lt);
+      let parts = [];
+      for (let k = 0; k < N; k++) {
+        const u = N === 3 ? k - 1 : (k - 0.5) * 2;
+        const x = u * (1.0 - 0.62 * m) + 0.015 * sin(lt * 1.3 + k), y = -0.3 + 0.2 * m + (u === 0 ? 0.08 * m : 0) + 0.015 * sin(lt * 1.1 + k);
+        parts = parts.concat(place(pintParts(lt + k * 0.9), { x, y, s: 1.55 * p.size, rot: u * 0.3 * m, fx: u < 0 ? -1 : 1 }));
+      }
+      const f = clamp01((lt - p.clinkAt) / 1.4);
+      if (f > 0 && f < 1) for (let k = 0; k < 10; k++) {
+        const a = PI * (0.15 + 0.7 * k / 9), d = 0.1 + 0.6 * f;
+        parts.push(Ci(d * cos(a) * 1.2, 0.38 + d * sin(a) - 0.35 * f * f, 0.02 + 0.01 * (k % 3), 0.02 + 0.01 * (k % 3), K6, { fill: 0.7, b: 1.2 * (1 - f), wt: 0.03 }));
+      } else for (let k = 0; k < 10; k++) parts.push(Ci(0, 0.42, 0.02, 0.02, K6, { fill: 0.7, b: 0, wt: 0.03 }));
+      drawParts(o, n - nb, r, place(parts, { s: p.size }), nb);
+    },
+  },
+
+  gps: {
+    describe: 'A phone GPS screen with a little street map, a dotted route and a navigation arrow that goes squirrely: wandering about and spinning in circles while question marks float up. spin sets how wild it is. GPS, directions, "squirrely", lost, recalculating, the wrong way.',
+    params: { size: 1, spin: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, nb = floor(n * 0.16), nq = floor(n * 0.1), nc = n - nb - nq;
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: -0.8, sky: 'stars' });
+      const parts = [
+        Rb(0, -0.62, 0.66, 1.22, K6, { fill: 0.02, b: 0.8 }), Rb(0, -0.52, 0.56, 1.0, K1, { fill: 0.1, b: 0.5 }),
+        Ci(0, -0.57, 0.03, 0.03, K6, { fill: 0.1, b: 0.6, wt: 0.03 }),
+      ];
+      for (let k = 0; k < 4; k++) parts.push(Ln(-0.27, -0.4 + k * 0.25, 0.27, -0.33 + k * 0.25, 0.012, K3, { b: 0.55, wt: 0.06 }));
+      for (let k = 0; k < 3; k++) parts.push(Ln(-0.16 + k * 0.16, -0.5, -0.12 + k * 0.16, 0.46, 0.012, K3, { b: 0.55, wt: 0.06 }));
+      parts.push(Ln(-0.27, 0.3, 0.27, -0.2, 0.03, K5, { b: 0.6 }));
+      for (let k = 0; k < 10; k++) { const u = k / 9; parts.push(Ci(-0.2 + 0.3 * u + 0.08 * sin(u * 6), -0.42 + 0.8 * u, 0.012, 0.012, K4, { fill: 0.8, b: 1.2, wt: 0.02 })); }
+      const sp = p.spin, ax = sp * (0.11 * sin(lt * 0.9) + 0.05 * sin(lt * 2.3)), ay = 0.02 + sp * 0.18 * sin(lt * 0.7 + 1);
+      const arot = sp * (lt * 2.4 + 1.3 * sin(lt * 1.3));
+      parts.push(...place([
+        Ci(0, 0, 0.11, 0.11, K5, { fill: 0.3, b: 0.25, wt: 0.06 }),
+        Tr(0, 0.1, -0.065, -0.07, 0, -0.02, K5, { b: 1.6 }), Tr(0, 0.1, 0.065, -0.07, 0, -0.02, K4, { b: 1.6 }),
+      ], { x: ax, y: ay, rot: arot }));
+      drawParts(o, nc, r, place(parts, { x: 0, y: 0.03 + 0.015 * sin(lt), s: S, rot: 0.05 * sin(lt * 0.8) }), nb);
+      for (let k = 0; k < 3; k++) {
+        const f = fract(lt * 0.3 + k / 3), i0 = nb + nc + floor(nq * k / 3), cnt = floor(nq / 3);
+        labelText(o, i0, cnt, r, '?', { x: (k - 1) * 0.55 * S + 0.05 * sin(f * 7), y: 0.15 + f * 0.75, h: 0.1 * S, c: K5 + 0.17 * (k % 2), b: 1.1 * sin(PI * f), rot: 0.3 * sin(f * 5 + k) });
+      }
+    },
+  },
+
+  dustboots: {
+    describe: 'A pair of worn leather work boots walking along a red dirt track, seen from the side, one step at a time, kicking up little puffs of dust, under the sun. Boots, walking, "boots in the dust", the road, setting out on foot.',
+    params: { size: 1, speed: 1, sky: 'noon' },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, F = -0.55, sp = 0.9 * p.speed, stride = 0.62;
+      const nb = floor(n * 0.4);
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F + 0.1, sky: p.sky, move: lt * sp * stride * 2 * 0.5 * S });
+      const hip = [0, 0.75];
+      let parts = [];
+      for (let k = 0; k < 2; k++) {
+        const c = fract(lt * sp + k * 0.5);
+        let fx, fy, tilt = 0;
+        if (c < 0.5) { fx = stride / 2 - (c / 0.5) * stride; fy = 0; }
+        else { const q = (c - 0.5) / 0.5; fx = -stride / 2 + smooth(0, 1, q) * stride; fy = 0.16 * sin(PI * q); tilt = 0.25 * sin(PI * q) * (q < 0.5 ? -1 : 0.6); }
+        const ax = fx - 0.05, ay = F + 0.2 + fy;
+        parts.push(Ln(hip[0], hip[1], ax, ay + 0.05, 0.16, K2, { fill: 0.6, b: k ? 0.8 : 0.55 }));
+        parts.push(...place([
+          Rb(-0.03, 0, 0.17, 0.3, K3, { fill: 0.4, b: 1 }), Ci(0.12, 0.05, 0.13, 0.08, K3, { fill: 0.5, b: 1 }),
+          Ln(-0.12, 0.0, 0.25, 0.0, 0.035, K5, { b: 0.9 }), Ln(-0.08, 0.23, 0.04, 0.23, 0.012, K5, { b: 0.8, wt: 0.03 }),
+          Ln(0.05, 0.17, 0.09, 0.12, 0.01, K6, { b: 0.7, wt: 0.02 }), Ln(0.05, 0.1, 0.1, 0.07, 0.01, K6, { b: 0.7, wt: 0.02 }),
+        ], { x: ax, y: F + 0.02 + fy, s: 1, rot: tilt }));
+        const dc = c < 0.5 ? c / 0.5 : 1, px = stride / 2 - dc * stride - 0.1;
+        for (let j = 0; j < 3; j++) parts.push(Ci(px - 0.06 * j - dc * 0.15, F + 0.03 + dc * 0.1 * (1 + j * 0.4), 0.03 + 0.08 * dc, 0.025 + 0.05 * dc, K3, { fill: 0.6, b: 0.75 * (1 - dc), wt: 0.05 }));
+      }
+      drawParts(o, n - nb, r, place(parts, { x: 0, y: 0, s: S }), nb);
+    },
+  },
+
+  gumtree: {
+    describe: 'A tall ghost gum with a pale twisting trunk and clumps of eucalyptus leaves, swaying and dancing in the golden afternoon light, with leaves drifting down onto red soil (dance 0 for a gentle sway, 1 for a happy dance). Gum trees, eucalyptus, the bush, "a gum tree dancing", afternoon light.',
+    params: { size: 1, dance: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, F = -0.6, nb = floor(n * 0.3);
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F, sky: 'sun', sunX: -0.62 });
+      const d = p.dance, b1 = d * (0.16 * sin(lt * 1.5) + 0.05 * sin(lt * 3.1)) + 0.04 * sin(lt * 0.8);
+      const parts = [];
+      let x = 0, y = F, a = PI / 2;
+      const seg = (len, w, da) => { a += da; const nx = x + len * cos(a), ny = y + len * sin(a); parts.push(Ln(x, y, nx, ny, w, K6, { b: 0.6 })); x = nx; y = ny; };
+      seg(0.32, 0.09, 0.05 + b1 * 0.3); seg(0.28, 0.075, -0.12 + b1 * 0.5);
+      const fx = x, fy = y, fa = a;
+      const branch = (da, l1, l2, da2, k) => {
+        x = fx; y = fy; a = fa;
+        seg(l1, 0.05, da + b1 * 0.6); seg(l2, 0.035, da2 + b1 * 0.8);
+        const sw = 0.06 * sin(lt * 1.7 + k);
+        parts.push(Ci(x, y + 0.04, 0.2, 0.12, K2, { fill: 0.75, b: 0.75, rot: sw + 0.2 * (da > 0 ? 1 : -1) }), Ci(x + 0.12 * cos(a - 0.9), y + 0.12 * sin(a - 0.9), 0.13, 0.08, K2, { fill: 0.75, b: 0.6, rot: sw }));
+      };
+      branch(0.7, 0.24, 0.22, 0.25, 0); branch(-0.65, 0.22, 0.25, -0.3, 1); branch(0.08, 0.3, 0.18, 0.1, 2);
+      for (let k = 0; k < 8; k++) {
+        const f = fract(lt * 0.12 + k / 8), lx = (hash(k + 3) - 0.5) * 1.4 + 0.15 * sin(f * 6 + k), ly = 0.55 - f * 1.15;
+        parts.push(Ci(lx, ly, 0.03, 0.012, K2 + 0.15 * (k % 2), { fill: 0.8, b: 0.9 * sin(PI * f), rot: f * 8 + k, wt: 0.02 }));
+      }
+      drawParts(o, n - nb, r, place(parts, { x: 0.1, y: 0, s: S }), nb);
+    },
+  },
+
+  campfire: {
+    describe: 'A crackling campfire under a starry outback night, two people sitting on logs either side of it sharing a laugh, warm sparks drifting up into the stars. Campfires, "by the fire at night", sharing a laugh with a stranger, yarns and stories.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, F = -0.45;
+      const nb = floor(n * 0.24), nf = floor(n * 0.2), ns = floor(n * 0.05), nc = n - nb - nf - ns;
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F, sky: 'stars' });
+      flameFill(o, nb, nf, r, lt, { x: 0, y: -0.62 * S, w: 0.42 * S, h: 0.55 * S });
+      const parts = [Ln(-0.25, -0.67, 0.25, -0.6, 0.05, K3, { b: 0.9 }), Ln(-0.25, -0.6, 0.25, -0.67, 0.05, K3, { b: 0.9 })];
+      for (const [sx, ph] of [[-0.62, 0], [0.62, 1.9]]) {
+        const laugh = 0.5 + 0.5 * sin(lt * 1.6 + ph);
+        parts.push(Ln(sx - 0.22, -0.72, sx + 0.22, -0.72, 0.07, K3, { b: 0.8 }));
+        parts.push(...place(sitterParts(laugh, ph > 0), { x: sx, y: -0.66, s: 0.95, fx: sx < 0 ? 1 : -1 }));
+      }
+      drawParts(o, nc, r, place(parts, { s: S }), nb + nf);
+      for (let i = nb + nf + nc; i < n; i++) {
+        const f = fract(r1[i] + lt * (0.18 + 0.1 * r2[i]));
+        o.x[i] = ((r3[i] - 0.5) * 0.25 + 0.15 * sin(f * 5 + r0[i] * 20) * f) * S; o.y[i] = (-0.35 + f * 1.3) * S;
+        o.c[i] = K5 + 0.1 * r2[i]; o.b[i] = 1.1 * (1 - f) * smooth(0, 0.1, f); o.s[i] = 0.5 + 0.5 * r4[i];
+      }
+    },
+  },
+
+  campchair: {
+    describe: 'A folding camp chair creaking gently back and forth next to a little campfire where a billy can is boiling, steam puffing out under its lid, a bush hat hanging on the chair, red soil underfoot and stars above. Camping, "camp chair creaking", "the billy on boil", resting in the bush.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, F = -0.55;
+      const nb = floor(n * 0.24), nf = floor(n * 0.12), ns = floor(n * 0.08), nc = n - nb - nf - ns;
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F + 0.05, sky: 'stars' });
+      flameFill(o, nb, nf, r, lt, { x: 0.5 * S, y: -0.72 * S, w: 0.32 * S, h: 0.3 * S });
+      const chair = [
+        Ln(-0.25, -0.35, 0.22, 0.0, 0.03, K3), Ln(0.22, -0.35, -0.25, 0.0, 0.03, K3),
+        { k: 'rect', x: -0.02, y: -0.01, w: 0.46, h: 0.08, c: K2, fill: 0.6, b: 0.85 },
+        { k: 'rect', x: -0.24, y: 0.25, w: 0.08, h: 0.5, c: K2, fill: 0.6, b: 0.85, rot: 0.25 },
+        Ln(-0.32, 0.0, -0.15, 0.48, 0.025, K3), Ln(-0.2, 0.0, -0.03, 0.5, 0.012, K3, { b: 0.6, wt: 0.03 }),
+        Ln(-0.27, 0.15, 0.22, 0.15, 0.025, K5, { b: 0.8 }), Ln(0.22, 0.15, 0.22, -0.02, 0.02, K3),
+        Ln(-0.27, 0.53, -0.07, 0.53, 0.02, K5), Rb(-0.17, 0.53, 0.12, 0.07, K5, { fill: 0.45 }),
+      ];
+      const parts = place(chair, { x: -0.3, y: -0.35, s: 1.15, rot: 0.04 * sin(lt * 1.3) });
+      parts.push(Ln(0.28, -0.75, 0.28, -0.22, 0.022, K3), Ln(0.72, -0.75, 0.72, -0.22, 0.022, K3), Ln(0.24, -0.24, 0.76, -0.24, 0.018, K3, { b: 1.1 }), Ln(0.5, -0.24, 0.5, -0.3, 0.008, K6, { b: 0.7, wt: 0.02 }),
+        Rb(0.5, -0.56, 0.17, 0.18, K6, { fill: 0.4, b: 0.6 }), Ln(0.4, -0.38, 0.6, -0.38, 0.02, K6, { b: 0.8 }),
+        Ac(0.5, -0.38, 0.09, 0.08, 0.1 * PI, 0.9 * PI, 0.008, K6, { b: 0.6, wt: 0.02 }));
+      drawParts(o, nc, r, place(parts, { s: S }), nb + nf);
+      for (let i = nb + nf + nc; i < n; i++) {
+        const k = floor(r0[i] * 3), f = fract(r1[i] + lt * 0.3 + k / 3);
+        o.x[i] = (0.5 + (k - 1) * 0.04 + 0.06 * sin(f * 7 - lt * 1.5 + k) * f + (r3[i] - 0.5) * 0.03 * (1 + 3 * f)) * S; o.y[i] = (-0.37 + f * 0.6) * S;
+        o.c[i] = K6; o.b[i] = 0.4 * sin(PI * f); o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+    },
+  },
+
+  town: {
+    describe: 'A little outback town at golden hour: a two-storey pub with a wide verandah, a water tank on stilts, and in front an old wooden sign on two posts with a crack running through it, reading text (default "WELCOME"). Little towns, "a cracked old sign", arriving somewhere, country pubs.',
+    params: { size: 1, text: 'WELCOME' },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, F = -0.6;
+      const nb = floor(n * 0.24), nt = floor(n * 0.1), nc = n - nb - nt;
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F, sky: 'sun', sunX: 0.75 });
+      const town = [
+        Rb(0.45, F, 0.9, 0.42, K3, { fill: 0.2, b: 0.6 }), Rb(0.45, F + 0.42, 0.9, 0.32, K3, { fill: 0.2, b: 0.6 }),
+        Ln(-0.02, F + 0.42, 0.92, F + 0.42, 0.03, K5, { b: 0.8 }), Ln(-0.02, F + 0.4, -0.06, F + 0.36, 0.02, K5, { b: 0.6 }),
+        Rb(0.45, F + 0.75, 0.5, 0.08, K5, { fill: 0.4, b: 0.8 }),
+      ];
+      for (let k = 0; k < 4; k++) {
+        const wx = 0.12 + k * 0.22;
+        town.push(Ln(wx - 0.08, F, wx - 0.08, F + 0.42, 0.015, K5, { b: 0.6 }), Rb(wx, F + 0.5, 0.1, 0.14, K5, { fill: 0.85, b: 0.75 }), Rb(wx, F + 0.08, 0.1, 0.2, K5, { fill: 0.85, b: 0.85 }));
+      }
+      town.push(Ln(-0.75, F, -0.7, F + 0.45, 0.015, K3, { b: 0.6 }), Ln(-0.45, F, -0.5, F + 0.45, 0.015, K3, { b: 0.6 }), Rb(-0.6, F + 0.45, 0.34, 0.22, K6, { fill: 0.2, b: 0.45 }));
+      for (let k = 0; k < 4; k++) town.push(Ln(-0.77, F + 0.49 + k * 0.05, -0.43, F + 0.49 + k * 0.05, 0.006, K6, { b: 0.4, wt: 0.03 }));
+      const sw = 0.02 * sin(lt * 0.9), sy = -0.05, sx = -0.25;
+      const crack = (yy) => 0.04 + 0.03 * sin(yy * 60);
+      const sign = [
+        Ln(sx - 0.32, F - 0.2, sx - 0.32, sy + 0.12, 0.035, K3, { b: 0.9 }), Ln(sx + 0.32, F - 0.2, sx + 0.32, sy + 0.12, 0.035, K3, { b: 0.9 }),
+        { k: 'rect', x: sx - 0.2 + 0.02, y: sy, w: 0.48 + 0.04, h: 0.24, c: K4, fill: 0.15, b: 0.75, rot: sw },
+        { k: 'rect', x: sx + 0.25 + 0.02, y: sy - 0.012, w: 0.34, h: 0.24, c: K4, fill: 0.15, b: 0.75, rot: sw - 0.06 },
+      ];
+      for (let k = 0; k < 6; k++) { const y0 = sy + 0.12 - k * 0.04, y1 = y0 - 0.04; sign.push(Ln(sx + crack(y0), y0, sx + crack(y1), y1, 0.01, K6, { b: 0.35, wt: 0.02 })); }
+      drawParts(o, nc, r, place(town.concat(sign), { s: S }), nb);
+      const T = sampleText(p.text || ' '), fit = min(0.15 / 0.5, (0.36) / max(0.01, T.half)) * S;
+      for (let i = nb + nc; i < n; i++) {
+        const j = floor(r1[i] * T.count);
+        let x = T.pts[j * 2] * fit, y = T.pts[j * 2 + 1] * fit;
+        const right = x > crack(y) * S + 0.02 * S;
+        if (right) { const R = -0.06, cr = cos(R), sr = sin(R); const xx = x * cr - y * sr, yy = x * sr + y * cr; x = xx + 0.01 * S; y = yy - 0.012 * S; }
+        x += sx * S; y += sy * S;
+        o.x[i] = x + (r2[i] - 0.5) * 0.005; o.y[i] = y + sw * x; o.c[i] = K6; o.b[i] = 0.95; o.s[i] = 0.55 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  handhold: {
+    describe: 'Two people seen from behind, walking side by side and holding hands, gently bobbing along, as the sun rises in front of them over the red plains. Holding hands, "every hand you hold", togetherness, friends, love, walking on together.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, nb = floor(n * 0.42), F = -0.3;
+      outbackFill(o, 0, nb, r, { t, lt, A, floor: F, sky: 'dawn', rise: 0.35 + 0.65 * smooth(0, 8, lt), sunX: 0 });
+      const step = lt * 1.6;
+      const a = place(blokeParts({ back: true, shirt: K2, armL: [-0.24, -0.16], armR: [0.27, -0.14] }, lt), { x: -0.29, y: 0.015 * abs(sin(step * PI)) });
+      const b = place(blokeParts({ back: true, hat: false, shirt: K3, armL: [-0.27, -0.14], armR: [0.24, -0.16] }, lt), { x: 0.29, y: 0.015 * abs(sin(step * PI + PI / 2)) });
+      const parts = a.concat(b, [Ci(0, -0.14, 0.045, 0.04, K4, { fill: 0.7, b: 1.1, wt: 0.04 })]);
+      drawParts(o, n - nb, r, place(parts, { x: 0, y: -0.38, s: 1.05 * S }), nb);
+    },
+  },
+
+
+  // ---------- Escape to the Coconut Lounge: hectic neon city, then the lounge at night ----------
+  traffic: {
+    describe: 'A neon city street at night in perspective: headlights racing towards you on the left and red tail lights streaking away on the right, leaving long light trails, dashed lane lines rushing past and tall towers full of lit windows and neon signs on the horizon. Racing, rush hour, city lights, traffic, "the fast world". speed slows it down (0.2) or speeds it up (1.5).',
+    params: { speed: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.02, spd = p.speed;
+      const depthY = (d) => H - (H + 1.08) * d;
+      const latX = (lat, d) => lat * (0.035 + 1.45 * d);
+      const nRoad = floor(n * 0.14), nCar = floor(n * 0.36), nTow = floor(n * 0.36);
+      // road edges, centre line and rushing lane dashes
+      for (let i = 0; i < nRoad; i++) {
+        const d = pow(r1[i], 0.8), k = r0[i];
+        let lat, c, b;
+        if (k < 0.3) { lat = r2[i] < 0.5 ? -1.05 : 1.05; c = 0.33; b = 0.35 + 0.4 * d; }
+        else if (k < 0.5) { lat = (r2[i] < 0.5 ? -0.02 : 0.02); c = 0.83; b = 0.25 + 0.35 * d; }
+        else {
+          lat = r2[i] < 0.5 ? -0.52 : 0.52; c = 1;
+          const w = 1 / (d + 0.06);
+          b = fract(w * 0.45 + lt * spd * 1.6) < 0.45 ? 0.25 + 0.35 * d : 0;
+        }
+        o.x[i] = latX(lat + (r3[i] - 0.5) * 0.02, d); o.y[i] = depthY(d) + (r4[i] - 0.5) * 0.004;
+        o.c[i] = c; o.b[i] = b; o.s[i] = 0.5 + 0.9 * d;
+      }
+      // cars: pairs of lights with long trails
+      const K = 36;
+      for (let i = nRoad; i < nRoad + nCar; i++) {
+        const k = floor(r1[i] * K), hk = hash(k * 7.3 + 1.1), lane = k % 4;
+        const toward = lane < 2, lat0 = [-0.78, -0.3, 0.3, 0.78][lane];
+        const f = fract(lt * spd * (0.16 + 0.1 * hk) + hash(k * 3.7));
+        const d0 = toward ? pow(f, 2.2) : pow(1 - f, 2.2);
+        const u = r2[i] * r2[i], tl = 0.45 * min(1.4, spd);
+        const d = toward ? d0 * (1 - u * tl) : min(1.1, d0 * (1 + u * tl) + u * 0.02);
+        const side = r3[i] < 0.5 ? -1 : 1;
+        o.x[i] = latX(lat0 + side * 0.09 + (r4[i] - 0.5) * 0.015, d); o.y[i] = depthY(d) + 0.012 * (0.2 + d) + (r0[i] - 0.5) * 0.006 * (0.3 + d);
+        o.c[i] = toward ? 1 - 0.12 * u : 0.5;
+        o.b[i] = (toward ? 1 : 0.9) * pow(1 - r2[i], 1.6) * smooth(0, 0.04, d0) * (0.5 + 0.7 * d0);
+        o.s[i] = 0.6 + 1.6 * d * (1 - 0.5 * r2[i]);
+      }
+      // towers with lit windows and neon signs on the horizon
+      const T = 22, e = audio ? audio.energy : 0.5;
+      let i0 = nRoad + nCar;
+      for (let i = i0; i < i0 + nTow; i++) {
+        const j = floor(r1[i] * T), hj = hash(j * 5.1 + 2);
+        const w = 2.1 * A / T, x0 = -A * 1.05 + j * w + w * 0.08, ww = w * 0.84;
+        const near = abs(x0 + ww / 2) < 0.35;
+        const h = (near ? 0.18 : 0.3) + 0.6 * hj * (0.6 + 0.4 * abs(x0) / A);
+        let x, y, c, b;
+        if (r0[i] < 0.22) { // outline
+          const per = 2 * h + ww, v = r2[i] * per;
+          if (v < h) { x = x0; y = H + v; } else if (v < h + ww) { x = x0 + v - h; y = H + h; } else { x = x0 + ww; y = H + h - (v - h - ww); }
+          c = 0.17 + 0.16 * hj; b = 0.45;
+        } else if (r0[i] < 0.82) { // windows
+          const cols = 4, rows = max(3, floor(h / 0.045));
+          const cx = floor(r2[i] * cols), ry = floor(r3[i] * rows);
+          const lit = hash(j * 31 + cx * 7 + ry * 13);
+          x = x0 + (cx + 0.5) / cols * ww + (r4[i] - 0.5) * ww / cols * 0.4; y = H + (ry + 0.5) / rows * h + (r4[i] - 0.5) * 0.008;
+          c = lit > 0.8 ? 0.83 : lit > 0.4 ? 0.33 : 0.17; b = lit > 0.4 ? 0.45 + 0.4 * hash(j + cx + ry * 3.3) : 0.08;
+        } else { // neon sign: a vertical glowing bar on some towers, breathing slowly
+          const sx = x0 + ww * (hj > 0.5 ? 0.15 : 0.85), sy = H + h * (0.35 + 0.4 * r2[i]);
+          x = sx + (r3[i] - 0.5) * 0.012; y = sy;
+          c = hj > 0.5 ? 0.5 : 0.33; b = (hj > 0.25 ? 0.7 : 0) * (0.75 + 0.25 * sin(t * 0.7 + j)) * (0.8 + 0.3 * e);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = 0.55 + 0.6 * r4[i];
+      }
+      i0 += nTow;
+      for (let i = i0; i < n; i++) { // magenta city haze and a few stars
+        const sky = r0[i] < 0.5;
+        const tw = 0.5 + 0.5 * sin(t * (0.5 + r2[i]) + r3[i] * 40);
+        o.x[i] = (r1[i] * 2 - 1) * A * 1.05;
+        o.y[i] = sky ? H + 0.6 + r3[i] * 0.45 : H + pow(r3[i], 2) * 0.55;
+        o.c[i] = sky ? 0.95 : 0.5; o.b[i] = sky ? 0.05 + 0.25 * tw * tw : 0.05 + 0.1 * (1 - r3[i]); o.s[i] = sky ? 0.5 + 0.4 * r4[i] : 1 + r4[i];
+      }
+    },
+  },
+
+  phone: {
+    describe: 'A smartphone standing up, its screen glowing, notifications sliding in one after another and stacking up, with soft buzz ripples spreading from its sides as it sways. Buzzing phone, messages, inbox, emails, busy, "can\'t switch off". quiet:true turns it face-calm: dark screen with a little crescent moon and no buzzing ("the inbox waits till another dawn").',
+    params: { quiet: false, size: 1, every: 0.9 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const Q = !!p.quiet, S = p.size;
+      const W = 0.5, Hh = 1.0;
+      const body = [
+        Rb(0, -Hh / 2, W, Hh, K2, { fill: 0.05, b: 0.9, wt: 1.2 }),
+        Rb(0, -Hh / 2 + 0.06, W - 0.06, Hh - 0.14, Q ? K1 : K2, { fill: 0.92, b: Q ? 0.18 : 0.32, wt: Q ? 1.3 : 0.9 }),
+        Ln(-0.06, Hh / 2 - 0.035, 0.06, Hh / 2 - 0.035, 0.012, K5, { b: 0.6, wt: 0.05 }),
+      ];
+      const bars = [];
+      for (let k = 0; k < 5; k++) {
+        const ap = Q ? 0 : smooth(k * p.every, k * p.every + 0.6, lt);
+        const y = 0.33 - k * 0.15 + (1 - ap) * 0.12;
+        bars.push(Rb(0, y - 0.05, 0.4, 0.1, K6, { fill: 0.25, b: 0.55 * ap, wt: 0.22 }),
+          Ci(-0.15, y, 0.03, 0.03, k % 2 ? K3 : K4, { fill: 0.7, b: 1.2 * ap, wt: 0.05 }),
+          Ln(-0.09, y + 0.018, 0.15, y + 0.018, 0.01, K6, { b: 0.5 * ap, wt: 0.06 }),
+          Ln(-0.09, y - 0.018, 0.08, y - 0.018, 0.01, K6, { b: 0.35 * ap, wt: 0.05 }));
+      }
+      if (Q) bars.push(Ac(0, 0.08, 0.09, 0.09, PI * 0.35, PI * 1.65, 0.03, K5, { b: 1.1, rot: -0.4, wt: 0.25 }));
+      const rot = Q ? 0 : 0.045 * sin(lt * 4.2) * (0.6 + 0.4 * sin(lt * 0.9));
+      const nP = floor(n * 0.72);
+      drawParts(o, nP, r, place([...body, ...bars], { s: S, rot, x: 0, y: 0.02 }));
+      for (let i = nP; i < n; i++) {
+        if (!Q && r0[i] < 0.55) { // buzz ripples from both sides
+          const side = r1[i] < 0.5 ? -1 : 1, f = fract(lt * 0.8 + floor(r3[i] * 3) / 3);
+          const R = (0.33 + 0.25 * f) * S, a = (r2[i] - 0.5) * 0.9;
+          o.x[i] = side * R * cos(a); o.y[i] = 0.02 + R * sin(a) * 1.3;
+          o.c[i] = 0.5 + 0.17 * r4[i]; o.b[i] = 0.7 * (1 - f) * smooth(0, 0.15, f); o.s[i] = 0.6 + 0.6 * r4[i];
+        } else {
+          const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r0[i] * 50);
+          o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = (r3[i] * 2 - 1) * 1.05;
+          o.c[i] = Q ? 0.9 : 0.33; o.b[i] = 0.03 + 0.17 * tw * tw; o.s[i] = 0.5 + 0.5 * r4[i];
+        }
+      }
+    },
+  },
+
+  alarmclock: {
+    describe: 'An alarm clock. fast:true gives it bells, and its hands race round while pages of a calendar fly past (deadlines, rushing, no time). melt (0..1) makes it melt slowly over the edge of a table like a dream, its hands stopping, with slow drips ("no clocks ticking", time stands still, timeless).',
+    params: { fast: false, melt: 0, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, m = p.melt * smooth(0.2, 2.6, lt), fast = !!p.fast;
+      const Y0 = -0.3, ex = 0.2, R = 0.34;
+      const cx = m > 0 || p.melt > 0 ? 0.05 : 0, cy = p.melt > 0 ? Y0 + R + 0.03 : -0.02;
+      const parts = [Ci(cx, cy, R, R, K5, { fill: 0.12, b: 1, wt: 1.6 }), Ci(cx, cy, R * 0.9, R * 0.9, K1, { fill: 0.9, b: 0.25, wt: 0.6 })];
+      for (let k = 0; k < 12; k++) {
+        const a = k / 12 * TAU, L = k % 3 ? 0.03 : 0.06;
+        parts.push(Ln(cx + (R * 0.86) * sin(a), cy + (R * 0.86) * cos(a), cx + (R * 0.86 - L) * sin(a), cy + (R * 0.86 - L) * cos(a), 0.016, K6, { b: 0.9, wt: 0.03 }));
+      }
+      const stop = p.melt > 0 ? 1 : 0;
+      const am = fast ? lt * 2.4 : stop ? 1.1 + 0.03 * lt : lt * TAU / 60 * 4 + 1.1;
+      const ah = fast ? lt * 0.4 : stop ? 5.2 + 0.005 * lt : am / 12 + 5.2;
+      parts.push(Ln(cx, cy, cx + 0.27 * sin(am), cy + 0.27 * cos(am), 0.02, K4, { b: 1.1, wt: 0.12 }),
+        Ln(cx, cy, cx + 0.17 * sin(ah), cy + 0.17 * cos(ah), 0.03, K4, { b: 1.1, wt: 0.1 }),
+        Ci(cx, cy, 0.025, 0.025, K6, { fill: 0.8, wt: 0.03 }));
+      if (fast) {
+        for (const s of [-1, 1]) parts.push(Ci(cx + s * 0.22, cy + 0.36, 0.1, 0.08, K4, { half: true, fill: 0.5, b: 0.9, wt: 0.2, rot: s * -0.5 }),
+          Ln(cx + s * 0.2, cy - R + 0.02, cx + s * 0.27, cy - R - 0.08, 0.025, K5, { wt: 0.05 }));
+        parts.push(Ln(cx, cy + R, cx, cy + R + 0.08, 0.02, K5, { wt: 0.03 }));
+      }
+      const nC = floor(n * 0.6);
+      drawParts(o, nC, r, place(parts, { s: S }));
+      if (m > 0) { // melt: flatten onto the table and droop over its edge
+        for (let i = 0; i < nC; i++) {
+          let x = o.x[i], y = o.y[i];
+          y = Y0 + (y - Y0) * (1 - 0.5 * m) + 0.01;
+          if (x > ex) { const dx = x - ex; y -= m * (2.2 * dx * dx + 1.1 * dx); x = ex + dx * (1 - 0.55 * m) + 0.04 * m * sin(dx * 9); }
+          o.x[i] = x; o.y[i] = y;
+        }
+      }
+      let i0 = nC;
+      if (p.melt > 0) { // the table and slow drips
+        const nT = floor(n * 0.16);
+        for (let i = i0; i < i0 + nT; i++) {
+          if (r0[i] < 0.75) { o.x[i] = -A * 1.05 + r1[i] * (ex + A * 1.05); o.y[i] = Y0 - (r0[i] < 0.35 ? 0 : r2[i] * 0.06); o.c[i] = 0.67; o.b[i] = r0[i] < 0.35 ? 0.55 : 0.15; }
+          else { const k = floor(r1[i] * 4), f = fract(lt * 0.18 + k * 0.27); o.x[i] = ex + 0.04 + k * 0.035 * m; o.y[i] = Y0 - 0.25 * m - 0.05 * k * m - f * 0.6 + r2[i] * 0.03; o.c[i] = 0.83; o.b[i] = 0.6 * m * sin(PI * f); }
+          o.s[i] = 0.6 + 0.6 * r4[i];
+        }
+        i0 += nT;
+      } else if (fast) { // calendar pages flying past
+        const nT = floor(n * 0.16);
+        for (let i = i0; i < i0 + nT; i++) {
+          const k = floor(r1[i] * 7), f = fract(lt * (0.12 + 0.05 * hash(k)) + hash(k * 9.1));
+          const px = A * 1.2 - f * A * 2.4, py = -0.75 + 1.5 * hash(k * 4.3) + 0.15 * sin(f * 6 + k), rot = f * 3 + k;
+          const u = (r2[i] - 0.5) * 0.16, v = (r3[i] - 0.5) * 0.2, edge = r0[i] < 0.6;
+          const uu = edge ? (r2[i] < 0.5 ? (r3[i] < 0.5 ? -0.08 : 0.08) : u) : u, vv = edge ? (r2[i] < 0.5 ? v : (r3[i] < 0.5 ? -0.1 : 0.1)) : v;
+          o.x[i] = px + uu * cos(rot) - vv * sin(rot); o.y[i] = py + uu * sin(rot) + vv * cos(rot);
+          o.c[i] = edge ? 0.9 : (vv > 0.06 ? 0.5 : 0.95); o.b[i] = edge ? 0.45 : 0.15; o.s[i] = 0.6 + 0.4 * r4[i];
+        }
+        i0 += nT;
+      }
+      for (let i = i0; i < n; i++) {
+        const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r0[i] * 50);
+        o.x[i] = (r1[i] * 2 - 1) * A * 1.05 + 0.03 * sin(t * 0.2 + r3[i] * 9); o.y[i] = (r3[i] * 2 - 1) * 1.05;
+        o.c[i] = 0.2 + 0.7 * r4[i]; o.b[i] = 0.03 + 0.15 * tw * tw; o.s[i] = 0.5 + 0.5 * r4[i];
+      }
+    },
+  },
+
+  bamboo: {
+    describe: 'Inside the lounge at night: bamboo poles for walls on both sides, a bamboo beam with paper lanterns hanging from it and swaying gently, each glowing warm, and through the open front a moonlit sea under the stars with a bamboo railing. Bamboo walls, lantern light, a tiki bar, a beach hut, "back inside the lounge".',
+    params: { lanterns: 3, moon: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.12, S = p.size, wx = min(A * 0.78, 1.25);
+      const parts = [];
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+        const x = s * (wx + k * 0.17);
+        parts.push(Ln(x, -1.05, x, 1.05, 0.06, K4, { b: 0.55 - 0.1 * k, fill: 0.3, wt: 0.5 }));
+        for (let q = 0; q < 6; q++) { const y = -0.95 + q * 0.38 + 0.11 * k; parts.push(Ln(x - 0.045, y, x + 0.045, y, 0.018, K5, { b: 0.7, wt: 0.04 })); }
+      }
+      parts.push(Ln(-wx - 0.05, 0.78, wx + 0.05, 0.78, 0.055, K4, { b: 0.7, fill: 0.3, wt: 0.9 }));
+      for (let q = 0; q < 7; q++) { const x = -wx + (q + 0.5) * 2 * wx / 7; parts.push(Ln(x, 0.75, x, 0.81, 0.015, K5, { b: 0.7, wt: 0.03 })); }
+      const RY = -0.5; // railing
+      parts.push(Ln(-wx, RY, wx, RY, 0.035, K4, { b: 0.6, wt: 0.7 }), Ln(-wx, RY - 0.18, wx, RY - 0.18, 0.025, K4, { b: 0.45, wt: 0.5 }));
+      for (let q = 0; q <= 8; q++) { const x = -wx + q * 2 * wx / 8; parts.push(Ln(x, RY + 0.03, x, -1.05, 0.03, K4, { b: 0.5, wt: 0.12 })); }
+      const L = max(1, min(5, floor(p.lanterns))), lan = [];
+      for (let k = 0; k < L; k++) {
+        const ax = L === 1 ? 0 : -wx * 0.62 + k * (wx * 1.24) / (L - 1), len = 0.22 + 0.12 * ((k * 0.618) % 1);
+        const a = 0.06 * sin(lt * 0.7 + k * 1.9), lx = ax + len * sin(a), ly = 0.78 - len * cos(a) - 0.11;
+        lan.push([lx, ly]);
+        parts.push(Ln(ax, 0.76, lx, ly + 0.11, 0.006, K5, { b: 0.5, wt: 0.05 }),
+          Ci(lx, ly, 0.085, 0.11, k % 2 ? K3 : K4, { fill: 0.3, b: 1.2, wt: 0.6, rot: a }),
+          Ln(lx - 0.04, ly + 0.11, lx + 0.04, ly + 0.11, 0.02, K5, { wt: 0.04 }), Ln(lx - 0.04, ly - 0.11, lx + 0.04, ly - 0.11, 0.02, K5, { wt: 0.04 }));
+      }
+      const nP = floor(n * 0.42);
+      drawParts(o, nP, r, place(parts, { s: S }));
+      let i0 = nP;
+      const nG = floor(n * 0.2), e = audio ? audio.energy : 0.5;
+      for (let k = 0; k < L; k++) {
+        const c0 = i0 + floor(k * nG / L), c1 = i0 + floor((k + 1) * nG / L);
+        softGlow(o, c0, c1 - c0, r, { lt, x: lan[k][0] * S, y: lan[k][1] * S, R: 0.05 * S, c: 0.85, b: 0.65 + 0.15 * e, halo: 2.6 });
+      }
+      i0 += nG;
+      const mx = 0.45, my = 0.12, mR = 0.07;
+      for (let i = i0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.5 + 0.6 * r4[i];
+        if (v < 0.12 && p.moon) { const rho = sqrt(r2[i]), th = r1[i] * TAU; x = mx + mR * rho * cos(th); y = my + mR * rho * sin(th); c = 1; b = 0.5 + 0.4 * (1 - rho); }
+        else if (v < 0.62) { // sea, with a silver moon path
+          const d = pow(r3[i], 1.4), path = r2[i] < 0.4 && p.moon, row = floor(d * 26);
+          y = H - 0.005 - d * 0.42; x = path ? mx + (r1[i] - 0.5) * (0.1 + d * 0.5) * (0.6 + 0.4 * sin(row * 2.1 + t * 0.8)) : (r1[i] * 2 - 1) * wx;
+          const sh = 0.5 + 0.5 * sin(x * 20 - t * 1.1 + row * 1.7);
+          c = path ? 0.95 : 0.33; b = path ? 0.2 + 0.6 * sh * sh : 0.1 + 0.3 * sh * sh + (d < 0.03 ? 0.25 : 0);
+        } else { // stars
+          const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r1[i] * 50);
+          x = (r1[i] * 2 - 1) * wx; y = H + 0.02 + r3[i] * 0.72; c = 0.95; b = 0.05 + 0.35 * tw * tw; s *= 0.8;
+        }
+        o.x[i] = x * S; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  velvet: {
+    describe: 'A deep velvet night sky full of soft stars that slowly drift closer and grow, a few big ones with gentle four-point sparkles, framed by heavy velvet curtains on both sides. "Stars lean close in the velvet night", a starry night, romance, a dreamy lounge.',
+    params: { speed: 1, curtains: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nCur = p.curtains ? floor(n * 0.3) : 0, nSp = floor(n * 0.12);
+      for (let i = 0; i < nCur; i++) { // curtains with soft folds
+        const s = r0[i] < 0.5 ? -1 : 1, top = 1.05, fy = r3[i];
+        const y = top - fy * 2.1, wd = 0.28 + 0.22 * fy;
+        const u = r1[i], x = s * (A * 1.05 - u * wd) + 0.015 * sin(lt * 0.5 + y * 2 + s);
+        const fold = 0.5 + 0.5 * sin(u * 30 + y * 1.5 + s);
+        o.x[i] = x; o.y[i] = y; o.c[i] = 0.5 - 0.15 * r4[i]; o.b[i] = (0.12 + 0.4 * fold * fold) * (r2[i] < 0.15 ? 1.6 : 1); o.s[i] = 0.8 + 0.8 * r4[i];
+      }
+      for (let i = nCur; i < nCur + nSp; i++) { // big sparkling stars
+        const k = floor(r1[i] * 7), sx = (hash(k * 3.1) * 2 - 1) * A * 0.55, sy = 0.95 * (hash(k * 7.7) * 2 - 1) * 0.8;
+        const lean = 1 + 0.35 * smooth(0, 12, lt), tw = 0.6 + 0.4 * sin(t * 0.5 + k * 2);
+        const arm = r2[i] < 0.25 ? 0 : 1 + min(3, floor((r2[i] - 0.25) / 0.75 * 4)), L = 0.12 * lean * tw * (0.5 + 0.5 * hash(k));
+        let x = sx * lean, y = sy * lean, b;
+        if (arm === 0) { const rho = sqrt(r3[i]) * 0.02 * lean, th = r4[i] * TAU; x += rho * cos(th); y += rho * sin(th); b = 1; }
+        else { const u = r3[i], dir = (arm - 1) * PI / 2; x += cos(dir) * u * L; y += sin(dir) * u * L; b = 0.8 * (1 - u) * (1 - u); }
+        o.x[i] = x; o.y[i] = y; o.c[i] = 0.95; o.b[i] = b * (0.6 + 0.4 * tw); o.s[i] = 0.7 + 0.8 * r4[i];
+      }
+      for (let i = nCur + nSp; i < n; i++) { // the starfield, leaning closer
+        const z = 1 - fract(r1[i] + lt * 0.018 * p.speed);
+        const k = 0.5 / (0.25 + z);
+        const x = (r2[i] * 2 - 1) * A * k, y = (r3[i] * 2 - 1) * k;
+        const tw = 0.5 + 0.5 * sin(t * (0.3 + r4[i]) + r0[i] * 60);
+        o.x[i] = x; o.y[i] = y; o.c[i] = r0[i] < 0.12 ? 0.83 : 0.95 - 0.2 * r4[i];
+        o.b[i] = (0.06 + 0.4 * tw * tw) * smooth(1, 0.9, z) * smooth(0, 0.1, z) * (0.5 + 0.7 * (1 - z)); o.s[i] = 0.5 + 1.1 * (1 - z) * (0.5 + r4[i]);
+      }
+    },
+  },
+
+  tide: {
+    describe: 'A moonlit sea at night seen from the shore: a silver moon path, rows of gentle waves slowly pulling out towards the horizon, and a little glowing swim ring drifting out along the moonlight towards a small palm island with a warm light on the far side. "Feel the tide, let it pull you to the other side", drifting away, letting go, the far shore.',
+    params: { drift: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = 0.02, mx = 0.15, my = 0.5;
+      const sea = (d) => H - (H + 1.05) * pow(d, 1.3);
+      // the island with palms and a warm light, far away on the horizon
+      const ix = -0.55;
+      const isl = [Ci(ix, H, 0.32, 0.05, K2, { half: true, fill: 0.7, b: 0.6, wt: 0.25 }),
+        Ln(ix - 0.08, H + 0.03, ix - 0.11, H + 0.24, 0.012, K4, { b: 0.7, wt: 0.06 }), Ln(ix + 0.07, H + 0.03, ix + 0.1, H + 0.2, 0.012, K4, { b: 0.7, wt: 0.06 })];
+      for (const [px, py] of [[ix - 0.11, H + 0.24], [ix + 0.1, H + 0.2]]) for (let f = 0; f < 6; f++) {
+        const a = PI * (-0.1 + f * 0.24) + 0.05 * sin(lt * 1.1 + f);
+        isl.push(Ln(px, py, px + 0.09 * cos(a), py + 0.04 * sin(a) - 0.01, 0.01, K2, { b: 0.8, wt: 0.025 }));
+      }
+      const nI = floor(n * 0.1);
+      drawParts(o, nI, r, isl);
+      let i0 = nI;
+      const nL = floor(n * 0.04);
+      softGlow(o, i0, nL, r, { lt, x: ix + 0.01, y: H + 0.04, R: 0.012, c: 0.8, b: 1, halo: 5 }); i0 += nL;
+      // the swim ring drifting out along the moon path
+      const f = smooth(0, 18 / max(0.2, p.drift), lt), d = 0.75 - 0.68 * f;
+      const rx = mx + (ix + 0.2 - mx) * f * f * 0.9 + 0.01 * sin(lt * 0.9), ry = sea(d) + 0.01 * sin(lt * 1.3), rs = (0.06 + 0.25 * pow(d, 1.3)) * p.size;
+      const nR = floor(n * 0.08);
+      for (let i = i0; i < i0 + nR; i++) {
+        const th = r1[i] * TAU, w = 0.75 + 0.25 * r2[i];
+        o.x[i] = rx + rs * w * cos(th); o.y[i] = ry + rs * 0.32 * w * sin(th) + (sin(th) > 0 ? 0.25 : 0) * rs * 0.15 * (r3[i] - 0.5);
+        o.c[i] = fract(th / TAU * 8) < 0.5 ? 0.5 : 1; o.b[i] = 0.6 + 0.3 * r4[i]; o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      i0 += nR;
+      const nM = floor(n * 0.08);
+      softGlow(o, i0, nM, r, { lt, x: mx, y: my, R: 0.1, c: 0.95, b: 0.9, halo: 2.2 }); i0 += nM;
+      const nS = floor(n * 0.12);
+      nightStars(o, i0, nS, r, { t, A, floor: H + 0.08 }); i0 += nS;
+      for (let i = i0; i < n; i++) { // waves pulling out towards the horizon
+        const rows = 30, row = floor(r3[i] * rows);
+        const d = fract((row + 0.5) / rows + lt * 0.012 * p.drift);
+        const dd = pow(d, 1.1), y = sea(dd);
+        const path = r0[i] < 0.42;
+        const x = path ? mx + (r1[i] - 0.5) * (0.06 + 0.9 * dd) * (0.7 + 0.3 * sin(row * 2.3 + t * 0.7)) : (r1[i] * 2 - 1) * A * 1.05;
+        const crest = 0.5 + 0.5 * sin(x * (3 + 10 * (1 - dd)) + row * 1.9 - t * 0.6);
+        o.x[i] = x; o.y[i] = y + 0.006 * sin(x * 14 + t); o.c[i] = path ? 0.95 : 0.33;
+        o.b[i] = (path ? 0.12 + 0.6 * crest * crest : 0.05 + 0.2 * crest * crest) * smooth(0, 0.05, d) * smooth(1, 0.9, d);
+        o.s[i] = 0.5 + 1.1 * dd * (0.5 + r4[i]);
+      }
+    },
+  },
   // ---------- Irish pub scenes (To Be Sure To Be Sure) ----------
   // Colour spots for the pub palette: K1 wood brown, K2 emerald, K3 shamrock green,
   // K4 amber, K5 gold, K6 cream. Helpers (ladParts, pintParts, ...) are at the end of the file.
@@ -6762,7 +7539,7 @@ export const SCENES = {
           parts.push(Ln(x * 1.6 + c * 0.1, y - 0.75, x, y + 0.2 * S, 0.12 * S, K2, { b: 0.8, wt: 0.2 }));
           parts.push(Ci(x, y + 0.2 * S, 0.07 * S, 0.06 * S, K4, { fill: 0.5, b: 1, wt: 0.06 }));
         }
-        parts.push(...place(pintParts(lt, k), { x, y, s: S, rot }));
+        parts.push(...place(stoutParts(lt, k), { x, y, s: S, rot }));
       }
       if (N > 1 && p.raise) { // the clink
         const f = lt - p.raiseAt, B = f > 0 ? max(0, 1 - f / 1.8) : 0;
@@ -6773,7 +7550,7 @@ export const SCENES = {
         }
       }
       drawParts(o, nP, r, parts);
-      pubGlow(o, nP, nBg, r, { t, A });
+      irishGlow(o, nP, nBg, r, { t, A });
     },
   },
 
@@ -6831,7 +7608,7 @@ export const SCENES = {
             }
             parts.push(Ci(P1[0] + 0.05, G - 0.01, 0.26 * Z, 0.04, K1, { fill: 0.7, b: 1.2 * smooth(0.7, 1.6, d.u), wt: 0.12 }));
           }
-          parts.push(...place(pintParts(lt, 1), { x: P[0], y: P[1] - 0.02, s: 0.26 * S / 0.86, rot }).map((q) => ({ ...q, b: (q.b ?? 1) * b })));
+          parts.push(...place(stoutParts(lt, 1), { x: P[0], y: P[1] - 0.02, s: 0.26 * S / 0.86, rot }).map((q) => ({ ...q, b: (q.b ?? 1) * b })));
         }
       }
       if (p.stool) {
@@ -6840,7 +7617,7 @@ export const SCENES = {
       }
       drawParts(o, nP, r, parts);
       if (p.rain) { skyFill(o, nP, n, r, { t, lt, A, kind: 'rain', floor: -1 }); for (let i = nP; i < n; i++) o.b[i] *= 2.6; }
-      else pubGlow(o, nP, nBg, r, { t, A });
+      else irishGlow(o, nP, nBg, r, { t, A });
     },
   },
 
@@ -6905,7 +7682,7 @@ export const SCENES = {
       }
       parts.push(...floorParts(A, G).map((q) => ({ ...q, b: (q.b ?? 1) * 0.7 })));
       drawParts(o, n - nBg, r, parts);
-      pubGlow(o, n - nBg, nBg, r, { t, A });
+      irishGlow(o, n - nBg, nBg, r, { t, A });
     },
   },
 
@@ -7005,7 +7782,7 @@ export const SCENES = {
         const T = sampleText(p.text);
         textAt(o, nP, nTxt, r, T, 0.12 * Z, 0.66 + 0.03 * sin(lt * 1.1), min(0.5 * Z / max(0.01, T.half), 0.3), K5, 1);
       }
-      pubGlow(o, n - nBg, nBg, r, { t, A });
+      irishGlow(o, n - nBg, nBg, r, { t, A });
     },
   },
 
@@ -7027,7 +7804,7 @@ export const SCENES = {
         const T = sampleText(p.text);
         textAt(o, nP, nTxt, r, T, 0, -0.6 + 0.015 * sin(lt * 1.3), min((min(A, 1.6) * 0.85) / max(0.01, T.half), 0.36), K5, 1);
       }
-      pubGlow(o, n - nBg, nBg, r, { t, A });
+      irishGlow(o, n - nBg, nBg, r, { t, A });
     },
   },
 
@@ -7902,6 +8679,198 @@ const SHAPES = {
   spiral: { c: K4, at: (u) => { const a = u * TAU * 3, R = 0.05 + 0.42 * u; return [R * sin(a), R * cos(a)]; } },
 };
 
+// ---------- helpers for the outback scenes ----------
+
+// The outback behind a scene, pixels i0 .. i0+cnt-1: red soil below y = floor with spinifex
+// tufts, flat-topped mesas on the horizon, and a sky. sky: 'sun' (low sun at sunX), 'noon'
+// (sun high), 'dawn' (sun rising as rise goes 0..1), 'stars', or 'none'. move slides the
+// ground to the left (pass lt * speed for a moving scene). big:true for a scene that is only landscape.
+function outbackFill(o, i0, cnt, r, { t, lt, A, floor: F = -0.55, sky = 'sun', move = 0, rise = 1, sunX = 0.6, big = false }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const W = A * 1.1, wrap = (v) => v - 2 * W * floor((v + W) / (2 * W));
+  const D = F + 1.05;
+  const mesa = (x) => 0.1 * smooth(0.15, 0.35, sin(x * 1.3 + 0.7)) + 0.06 * smooth(0.3, 0.45, sin(x * 2.9 + 2.2));
+  const sunR = big ? 0.2 : 0.15;
+  let sx = sunX * min(A, 1.5), sy = F + 0.3;
+  if (sky === 'noon') { sx = 0.45 * min(A, 1.5); sy = 0.62; }
+  if (sky === 'dawn') sy = F - 0.12 + 0.55 * rise;
+  const day = sky === 'stars' || sky === 'none' ? 0 : sky === 'dawn' ? 0.4 + 0.6 * rise : 1;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const v = r0[i];
+    let x, y, c, b, s = 0.5 + 0.6 * r4[i];
+    if (v < 0.36) { // red soil, nearer is lower and slides faster
+      const d = pow(r3[i], 1.3) * D;
+      y = F - d; x = wrap((r1[i] * 2 - 1) * W - move * (0.25 + 1.2 * d / D));
+      c = r2[i] < 0.8 ? K3 : K1 + 0.1; b = (r2[i] < 0.08 ? 0.6 : 0.12 + 0.35 * (1 - d / D) * r2[i]) * (0.6 + 0.4 * max(day, 0.4));
+      if (r3[i] < 0.06) { y = F + (r2[i] - 0.5) * 0.008; c = K4; b = 0.35 + 0.2 * day; }
+    } else if (v < 0.47) { // spinifex tufts
+      const k = floor(r1[i] * 16), dk = hash(k + 7), base = wrap((hash(k) * 2 - 1) * W - move * (0.25 + 1.2 * dk * 0.6));
+      const a = (r2[i] - 0.5) * 2.2, len = 0.07 * (0.6 + dk) * r3[i];
+      x = base + sin(a) * len + 0.01 * sin(t * 1.3 + k); y = F - dk * 0.6 * D + cos(a) * len * 0.8;
+      c = K2; b = 0.45 + 0.2 * day;
+    } else if (v < 0.58) { // mesas on the horizon
+      x = (r1[i] * 2 - 1) * W; const h = mesa(x - move * 0.04);
+      const top = r3[i] < 0.35; y = F + (top ? h : r3[i] * h); c = top ? K3 : K1 + 0.1;
+      b = h < 0.01 ? 0 : (top ? 0.5 : 0.18) * (0.5 + 0.5 * day);
+    } else { // sky
+      x = (r1[i] * 2 - 1) * A * 1.05; y = F + r3[i] * (1.05 - F);
+      const tw = 0.5 + 0.5 * sin(t * (0.6 + r2[i] * 1.5) + r0[i] * 40);
+      if ((sky === 'sun' || sky === 'noon' || sky === 'dawn') && v < 0.76) {
+        if (v < 0.68) { const rho = sqrt(r2[i]), th = r1[i] * TAU; x = sx + sunR * rho * cos(th); y = sy + sunR * rho * sin(th); c = K5 + 0.12 * (1 - rho); b = 0.35 + 0.45 * (1 - rho) + (rho > 0.94 ? 0.4 : 0); }
+        else { const k = floor(r1[i] * 14), aa = k * TAU / 14 + lt * 0.06, u = sunR * 1.35 + r2[i] * 0.16; x = sx + u * cos(aa); y = sy + u * sin(aa); c = K5; b = 0.4 * (1 - r2[i]); }
+        if (y < F) b = 0;
+      } else if (sky === 'none') { b = 0; }
+      else if (sky === 'stars' && v > 0.9) { // the Milky Way
+        const u = r1[i] * 2 - 1, w = (r2[i] - 0.5) * (0.18 + 0.1 * sin(u * 5));
+        x = u * A * 1.05; y = 0.45 + 0.35 * u * 0.5 + w + 0.15; c = r3[i] < 0.6 ? K6 : K5; b = 0.06 + 0.22 * tw * (1 - abs(w) * 4);
+      } else {
+        const glow = smooth(F + 0.5, F, y);
+        c = glow > 0.3 && day > 0 ? K4 : K6; b = day > 0 ? 0.04 + 0.16 * glow * day + 0.12 * tw * tw * (1 - day) * smooth(F + 0.4, F + 0.9, y) : 0.05 + 0.4 * tw * tw * smooth(F, F + 0.4, y);
+      }
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Warm pub glow behind a scene: two strings of fairy lights across the top and a soft amber haze.
+function pubGlow(o, i0, cnt, r, { t, lt, A }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    let x, y, c, b, s = 0.5 + 0.6 * r4[i];
+    if (r0[i] < 0.5) {
+      const row = r0[i] < 0.25 ? 0 : 1, k = floor(r1[i] * 18), u = (k + 0.5) / 18 * 2 - 1;
+      const bx = u * A * 1.02, by = 0.92 - row * 0.12 - 0.1 * (1 - u * u);
+      const tw = 0.6 + 0.4 * sin(t * 0.8 + k * 2.1 + row);
+      if (r2[i] < 0.3) { x = (r3[i] * 2 - 1) * A * 1.02; const uu = x / (A * 1.02); y = 0.92 - row * 0.12 - 0.1 * (1 - uu * uu) + 0.025; c = K1 + 0.1; b = 0.25; }
+      else { const th = r3[i] * TAU, rho = sqrt(r2[i]) * 0.025; x = bx + rho * cos(th); y = by + rho * sin(th); c = (k % 3) === 0 ? K6 : K5; b = (0.5 + 0.6 * (1 - rho / 0.025)) * tw; }
+    } else {
+      x = (r1[i] * 2 - 1) * A * 1.05; y = (r3[i] * 2 - 1) * 1.05;
+      c = K4; b = 0.03 + 0.08 * pow(r2[i], 2) * (0.5 + 0.5 * sin(t * 0.4 + r1[i] * 12));
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// A label in pixels (pixels i0 .. i0+cnt-1): str centred on x, y, letters about h tall.
+function labelText(o, i0, cnt, r, str, { x, y, h, c = K6, b = 1, rot = 0 }) {
+  const [, r1, r2, r3, r4] = r;
+  const T = sampleText(str || ' '), s = h / 0.5, cr = cos(rot), sr = sin(rot);
+  for (let i = i0; i < i0 + cnt; i++) {
+    const j = floor(r1[i] * T.count), lx = T.pts[j * 2] * s, ly = T.pts[j * 2 + 1] * s;
+    o.x[i] = x + lx * cr - ly * sr + (r2[i] - 0.5) * 0.004; o.y[i] = y + lx * sr + ly * cr + (r3[i] - 0.5) * 0.004;
+    o.c[i] = c; o.b[i] = b; o.s[i] = 0.55 + 0.6 * r4[i];
+  }
+}
+
+// A music note (about 0.1 tall) at 0,0.
+function tuneParts(c, b) {
+  return [
+    { k: 'circ', x: 0, y: 0, rx: 0.035, ry: 0.026, c, b, fill: 0.85, rot: 0.4, wt: 0.05 },
+    { k: 'line', x1: 0.03, y1: 0.005, x2: 0.03, y2: 0.13, w: 0.012, c, b, wt: 0.04 },
+    { k: 'line', x1: 0.03, y1: 0.13, x2: 0.08, y2: 0.09, w: 0.012, c, b, wt: 0.025 },
+  ];
+}
+
+// A bloke in a bush hat, shorts and boots, about 0.45 wide and 1.2 tall, feet at y = -0.6.
+// armL / armR: where each hand is, [x, y]. sing 0..1 opens the mouth; grin:true gives a crooked
+// grin; beerR puts a pint in the right hand; back:true shows him from behind (facing the wrong way).
+function blokeParts({ sing = 0, grin = false, armL = [-0.26, -0.18], armR = [0.26, -0.18], beerR = false, shirt = K2, back = false, hat = true }, lt) {
+  const parts = [
+    Ln(-0.075, -0.32, -0.085, -0.55, 0.05, K4), Ln(0.075, -0.32, 0.085, -0.55, 0.05, K4),
+    Ci(-0.1, -0.57, 0.065, 0.035, K3, { fill: 0.6, b: 1.2 }), Ci(0.1, -0.57, 0.065, 0.035, K3, { fill: 0.6, b: 1.2 }),
+    Rb(0, -0.34, 0.28, 0.14, K3, { fill: 0.4, b: 0.9 }),
+    Rb(0, -0.2, 0.3, 0.32, shirt, { fill: 0.35 }),
+    Ci(0, 0.27, 0.13, 0.15, K4, { fill: 0.35 }),
+  ];
+  if (hat) parts.push(Ln(-0.19, 0.385, 0.19, 0.385, 0.026, K5), Ci(0, 0.39, 0.11, 0.1, K5, { half: true, fill: 0.45 }), Ln(-0.1, 0.41, 0.1, 0.41, 0.014, K3, { b: 1.2, wt: 0.03 }));
+  else parts.push(Ac(0, 0.28, 0.15, 0.17, -0.25 * PI, 1.25 * PI, 0.05, K5, { b: 0.9 }), Ln(-0.13, 0.2, -0.15, 0.02, 0.06, K5, { b: 0.8 }), Ln(0.13, 0.2, 0.15, 0.02, 0.06, K5, { b: 0.8 }));
+  if (!back) {
+    parts.push(Ci(-0.05, 0.3, 0.016, 0.02, K6, { fill: 0.15, b: 1.8, wt: 0.03 }), Ci(0.05, 0.3, 0.016, 0.02, K6, { fill: 0.15, b: 1.8, wt: 0.03 }), Ci(0, 0.25, 0.02, 0.025, K5, { fill: 0.6, wt: 0.02 }));
+    if (grin) parts.push(Ac(0.02, 0.215, 0.07, 0.04, PI * 1.1, PI * 1.95, 0.016, K6, { rot: 0.25, b: 1.2, wt: 0.04 }));
+    else parts.push(Ci(0, 0.185, 0.045, 0.012 + 0.035 * sing, K6, { fill: 0.2, b: 0.9, wt: 0.04 }));
+  } else parts.push(Ln(-0.07, 0.17, 0.07, 0.17, 0.02, K5, { b: 0.7, wt: 0.03 }));
+  for (const [sx, [hx, hy]] of [[-1, armL], [1, armR]]) {
+    parts.push(Ln(sx * 0.14, 0.08, hx, hy, 0.055, K4, { b: 0.9 }), Ci(hx, hy, 0.035, 0.035, K4, { fill: 0.6, wt: 0.03 }));
+  }
+  if (beerR) parts.push(Rb(armR[0] + 0.02, armR[1] - 0.06, 0.12, 0.19, K4, { fill: 0.75, b: 1 }), Ci(armR[0] + 0.02, armR[1] + 0.14, 0.07, 0.032, K6, { fill: 0.7, b: 0.95, wt: 0.05 }), Ac(armR[0] + 0.08, armR[1] + 0.03, 0.04, 0.06, -PI / 2, PI / 2, 0.015, K6, { b: 0.6, wt: 0.03 }));
+  return parts;
+}
+
+// Someone sitting on a log facing right, hips at 0,0. laugh 0..1 tips the head back with an open mouth.
+function sitterParts(laugh, hat) {
+  const hx = 0.02 - 0.03 * laugh, hy = 0.43;
+  const parts = [
+    Ln(0, 0.0, 0.2, 0.03, 0.07, K3), Ln(0.2, 0.03, 0.22, -0.2, 0.06, K3), Ci(0.25, -0.22, 0.06, 0.03, K3, { fill: 0.6, b: 1.2 }),
+    { k: 'rect', x: 0.0, y: 0.15, w: 0.2, h: 0.32, c: K2, fill: 0.35, rot: -0.1 - 0.08 * laugh },
+    Ln(0.04, 0.27, 0.19, 0.06, 0.05, K4), Ci(0.19, 0.05, 0.03, 0.03, K4, { fill: 0.6, wt: 0.03 }),
+    Ci(hx, hy, 0.1, 0.11, K4, { fill: 0.35, rot: 0.3 * laugh }),
+    Ci(hx + 0.05, hy + 0.02, 0.014, 0.016, K6, { fill: 0.15, b: 1.8, wt: 0.03 }),
+    Ci(hx + 0.07, hy - 0.05, 0.025, 0.008 + 0.022 * laugh, K6, { fill: 0.2, b: 1, wt: 0.03 }),
+  ];
+  if (hat) parts.push(Ln(hx - 0.15, hy + 0.08 + 0.04 * laugh, hx + 0.15, hy + 0.08 - 0.02 * laugh, 0.022, K5), Rb(hx, hy + 0.08, 0.14, 0.07, K5, { fill: 0.45 }));
+  else parts.push(Ac(hx, hy + 0.01, 0.11, 0.12, PI * 0.15, PI * 1.1, 0.04, K5, { b: 0.9 }));
+  return parts;
+}
+
+// A pint glass of beer about 0.25 wide, handle on the right, bottom at y = -0.25.
+function pintParts(lt) {
+  const parts = [
+    Rb(0, -0.25, 0.22, 0.42, K4, { fill: 0.75, b: 0.7 }),
+    Ln(-0.11, -0.25, -0.11, 0.17, 0.012, K6, { b: 0.7, wt: 0.05 }), Ln(0.11, -0.25, 0.11, 0.17, 0.012, K6, { b: 0.7, wt: 0.05 }),
+    Ci(0, 0.19, 0.125, 0.05, K6, { fill: 0.7, b: 0.85 }), Ci(-0.06, 0.22, 0.05, 0.035, K6, { fill: 0.7, b: 0.8, wt: 0.04 }), Ci(0.05, 0.23, 0.055, 0.035, K6, { fill: 0.7, b: 0.8, wt: 0.04 }),
+    Ac(0.11, -0.04, 0.08, 0.11, -PI / 2, PI / 2, 0.03, K6, { b: 0.55 }),
+  ];
+  for (let k = 0; k < 5; k++) { const f = fract(lt * 0.35 + k / 5); parts.push(Ci(-0.06 + 0.03 * k, -0.22 + f * 0.37, 0.01, 0.01, K6, { fill: 0.2, b: 0.9 * sin(PI * f), wt: 0.012 })); }
+  return parts;
+}
+
+// A meat pie in a foil tray, about 0.65 wide, centred on 0,0, steam above; hand:true holds it on a palm.
+function pieParts(lt, hand) {
+  const parts = [
+    Tr(-0.31, 0, 0.31, 0, 0.25, -0.15, K6, { b: 0.4 }), Tr(-0.31, 0, 0.25, -0.15, -0.25, -0.15, K6, { b: 0.4 }),
+    Ln(-0.31, 0, -0.25, -0.15, 0.012, K6, { b: 0.8, wt: 0.03 }), Ln(0.31, 0, 0.25, -0.15, 0.012, K6, { b: 0.8, wt: 0.03 }),
+    Ci(0, 0.02, 0.3, 0.1, K5, { fill: 0.75, b: 0.75 }), Ci(0, 0.035, 0.22, 0.065, K4, { fill: 0.8, b: 0.55 }),
+    Ac(0.0, 0.05, 0.09, 0.03, 0, PI * 1.7, 0.022, K3, { b: 1.5, wt: 0.05 }), Ac(0.04, 0.045, 0.05, 0.018, PI, PI * 2.6, 0.02, K3, { b: 1.5, wt: 0.03 }),
+  ];
+  for (let k = 0; k < 14; k++) { const a = k * TAU / 14; parts.push(Ci(0.3 * cos(a), 0.02 + 0.1 * sin(a), 0.028, 0.02, K5, { fill: 0.7, b: 1, wt: 0.025 })); }
+  for (let k = 0; k < 3; k++) {
+    for (let j = 0; j < 4; j++) {
+      const f = fract(lt * 0.28 + k / 3 + j * 0.07), x = (k - 1) * 0.1 + 0.04 * sin(f * 8 + k * 2 - lt), y = 0.13 + f * 0.55;
+      parts.push(Ci(x, y, 0.02 + 0.03 * f, 0.02 + 0.03 * f, K6, { fill: 0.3, b: 0.45 * sin(PI * f), wt: 0.03 }));
+    }
+  }
+  if (hand) parts.push(Ci(0, -0.2, 0.27, 0.08, K4, { fill: 0.5, b: 0.85 }), Ln(-0.26, -0.18, -0.34, -0.03, 0.06, K4, { b: 0.85 }), Ln(0.26, -0.18, 0.33, -0.08, 0.06, K4, { b: 0.85 }), Ln(0.12, -0.26, 0.5, -0.75, 0.16, K4, { fill: 0.5, b: 0.6 }));
+  return parts;
+}
+
+// A little amber station wagon about 1 wide, wheel centres at y = 0, facing right, an esky on the roof.
+function carParts(lt) {
+  const parts = [
+    Rb(0, 0.02, 1.0, 0.17, K4, { fill: 0.4 }),
+    Rb(-0.09, 0.19, 0.58, 0.17, K4, { fill: 0.25 }), Tr(0.2, 0.19, 0.2, 0.36, 0.34, 0.19, K4, { b: 0.8 }),
+    Rb(-0.25, 0.22, 0.19, 0.11, K6, { fill: 0.8, b: 0.45 }), Rb(0.04, 0.22, 0.22, 0.11, K6, { fill: 0.8, b: 0.45 }),
+    Ln(-0.37, 0.37, 0.18, 0.37, 0.012, K3, { b: 1 }), Rb(-0.12, 0.38, 0.3, 0.1, K6, { fill: 0.55, b: 0.7 }), Ln(-0.16, 0.5, -0.08, 0.5, 0.012, K6, { b: 0.8, wt: 0.02 }),
+    Ci(0.49, 0.13, 0.026, 0.026, K6, { fill: 1, b: 1.5, wt: 0.03 }), Ci(-0.49, 0.13, 0.02, 0.025, K3, { fill: 1, b: 1.5, wt: 0.02 }),
+  ];
+  for (const wx of [-0.31, 0.31]) {
+    parts.push(Ci(wx, 0, 0.11, 0.11, K3, { fill: 0.45, b: 1.1 }), Ci(wx, 0, 0.04, 0.04, K6, { fill: 0.7, b: 0.8 }));
+    for (let k = 0; k < 3; k++) { const a = -lt * 5 + k * TAU / 3; parts.push(Ln(wx + 0.04 * cos(a), 0.04 * sin(a), wx + 0.1 * cos(a), 0.1 * sin(a), 0.014, K6, { b: 0.7, wt: 0.02 })); }
+  }
+  return parts;
+}
+
+// A little goat facing right, about 0.3 wide, standing on y = 0.
+function goatParts(lt) {
+  const nod = 0.04 * sin(lt * 1.4);
+  return [
+    Ci(0, 0.14, 0.12, 0.06, K6, { fill: 0.5, b: 0.6 }),
+    Ln(-0.08, 0.1, -0.08, 0, 0.018, K6, { b: 0.6 }), Ln(-0.04, 0.1, -0.04, 0, 0.018, K6, { b: 0.6 }), Ln(0.05, 0.1, 0.05, 0, 0.018, K6, { b: 0.6 }), Ln(0.09, 0.1, 0.09, 0, 0.018, K6, { b: 0.6 }),
+    Ln(0.1, 0.17, 0.15, 0.24 + nod, 0.03, K6, { b: 0.6 }), Ci(0.17, 0.25 + nod, 0.045, 0.03, K6, { fill: 0.6, b: 0.65, rot: -0.4 }),
+    Ac(0.14, 0.3 + nod, 0.05, 0.04, 0, PI * 0.9, 0.012, K5, { b: 1, wt: 0.02 }), Ln(0.19, 0.22 + nod, 0.19, 0.18 + nod, 0.01, K6, { b: 0.7, wt: 0.01 }),
+    Ln(-0.12, 0.16, -0.16, 0.2, 0.015, K6, { b: 0.6, wt: 0.01 }),
+  ];
+}
+
 // ---------- helpers for the Irish pub scenes (pub, pint, jig, bakery, fiddler, boomtuba, shamrock, cliffleap) ----------
 
 // A cartoon lad standing with his feet on y = 0, about 1.1 tall with his cap, facing right.
@@ -7945,7 +8914,7 @@ function ladParts({ armL = [0.08, 0], armR = [-0.08, 0], legL = [-0.05, 0], legR
 
 // A pint of stout standing on y = 0, about 0.4 wide and 0.65 tall, with a creamy head,
 // a little shamrock drawn in the foam and bubbles rising.
-function pintParts(lt, ph = 0) {
+function stoutParts(lt, ph = 0) {
   const parts = [
     Tr(-0.16, 0, 0.16, 0, 0.19, 0.48, K1, { fill: 1, b: 3, wt: 0.45 }),
     Tr(-0.16, 0, 0.19, 0.48, -0.19, 0.48, K1, { fill: 1, b: 3, wt: 0.45 }),
@@ -8031,7 +9000,7 @@ function shamrockParts(c = K3) {
 }
 
 // Soft warm pub lights out of focus over the whole screen (pixels i0 .. i0+cnt-1).
-function pubGlow(o, i0, cnt, r, { t, A }) {
+function irishGlow(o, i0, cnt, r, { t, A }) {
   const [r0, r1, r2, r3, r4] = r;
   for (let i = i0; i < i0 + cnt; i++) {
     const tw = 0.5 + 0.5 * sin(t * (0.3 + 0.6 * r2[i]) + r0[i] * 50);

@@ -25,9 +25,81 @@
       <h1 class="wordmark"><span class="w1">Terrence</span><span class="w2">X</span><span class="w3">tract</span></h1>
       <p class="sub">Pick a song. Turn the sound up. Watch it draw itself.</p>
     </header>
-    <section aria-label="Songs">
-      <ul id="songs" class="songs"></ul>
+    <section id="featured" class="featured" aria-label="Newest song" hidden></section>
+
+    <section class="library" aria-label="Songs">
+      <div class="lib-bar">
+        <div class="lib-head">
+          <h2 class="lib-title">All songs <span id="lib-count" class="lib-count"></span></h2>
+          <button id="playall" class="playall" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span>Play all</span>
+          </button>
+        </div>
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="search" type="search" placeholder="Search songs" autocomplete="off" spellcheck="false" aria-label="Search songs">
+        </label>
+        <div class="lib-tools">
+          <label class="sel"><span>Sort</span>
+            <select id="sort" aria-label="Sort songs">
+              <option value="new">Newest first</option>
+              <option value="old">Oldest first</option>
+              <option value="az">A to Z</option>
+              <option value="short">Shortest first</option>
+              <option value="long">Longest first</option>
+            </select>
+          </label>
+          <label class="sel"><span>Group</span>
+            <select id="group" aria-label="Group songs">
+              <option value="">No groups</option>
+              <option value="mood">By mood</option>
+              <option value="collection">By collection</option>
+            </select>
+          </label>
+        </div>
+        <div id="chips" class="chips" role="group" aria-label="Filter songs"></div>
+      </div>
+      <div id="songs" class="songlist"></div>
+      <p id="nomatch" class="nomatch" hidden>No songs match that. <button id="clearfilter" type="button">Show all songs</button></p>
     </section>
+
+    <details id="how" class="how">
+      <summary>
+        <span class="how-q">How are these videos made?</span>
+        <span class="how-plus" aria-hidden="true"></span>
+      </summary>
+      <div class="how-body">
+        <p class="how-lead">Nothing here is a recorded video. Every picture you see is drawn live in your browser, while the song plays, out of thousands of tiny points of light.</p>
+        <div class="how-grid">
+          <article>
+            <h3><span>01</span>Thousands of pixels</h3>
+            <p>Each video is made of about 18,000 glowing dots (a few less on phones). Your device's graphics chip moves every one of them about 60 times a second, and a soft glow on top makes them shimmer like light instead of looking like a grid.</p>
+          </article>
+          <article>
+            <h3><span>02</span>A library of scenes</h3>
+            <p>A scene is a little recipe that tells every dot where to go and what colour to be: a palm tree, a coconut, a breeze, a city skyline, a dancing crowd. When the scene changes, the dots don't jump. They drift and swirl from one shape into the next.</p>
+          </article>
+          <article>
+            <h3><span>03</span>Timed to the lyrics</h3>
+            <p>Each song starts from its real lyrics. Software separates the singing voice from the band, then listens to work out the exact second each line is sung. A script for the song then says which scene to show for each line, so the pictures follow the story.</p>
+          </article>
+          <article>
+            <h3><span>04</span>Moved by the music</h3>
+            <p>Before a song goes online, its loudness is measured from start to finish. The visuals gently swell, spread out and brighten when the music gets bigger, and settle when it goes quiet. There is no flashing on the beat, so the motion stays smooth.</p>
+          </article>
+          <article>
+            <h3><span>05</span>Its own colours</h3>
+            <p>Every song gets a hand-picked palette that matches its mood: sea blues and sunset pinks for the island songs, soft pastels for the children's songs, bold stage lights for the party songs.</p>
+          </article>
+          <article>
+            <h3><span>06</span>Same picture every time</h3>
+            <p>Every frame is worked out from the song's time alone. That is why you can drag the slider anywhere and land on exactly the right picture, and why the same code can draw each song frame by frame into a video file.</p>
+          </article>
+        </div>
+      </div>
+    </details>
+
     <footer class="foot">© <span id="year"></span> TerrenceXtract</footer>
   </main>
 
@@ -37,6 +109,15 @@
       <p class="tc-artist">TerrenceXtract</p>
     </div>
     <div id="lyrics" class="lyrics" aria-live="off"><p id="lyric-line"></p></div>
+    <div id="upnext" class="upnext" hidden aria-live="polite">
+      <button id="upnext-go" class="upnext-go" type="button">
+        <span class="upnext-label">Up next</span>
+        <span id="upnext-title" class="upnext-title"></span>
+      </button>
+      <button id="upnext-stop" class="upnext-stop" type="button" title="Stop after this song" aria-label="Stop after this song">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
     <button id="bigplay" class="bigplay" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
       <span>Tap to start</span>
@@ -52,6 +133,10 @@
       <span id="cur" class="time">0:00</span>
       <input id="scrub" class="scrub" type="range" min="0" max="100" step="0.01" value="0" aria-label="Seek">
       <span id="dur" class="time">0:00</span>
+      <button id="autobtn" class="pill" aria-pressed="true" title="Play the next song when this one ends (A)">Autoplay</button>
+      <button id="nextbtn" class="icon" title="Next song (N)" aria-label="Next song">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9-6.5zM18 5.5v13"/></svg>
+      </button>
       <button id="lyricsbtn" class="pill" aria-pressed="false" title="Show lyrics (L)">Lyrics</button>
       <button id="fsbtn" class="icon" title="Fullscreen (F)" aria-label="Fullscreen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>

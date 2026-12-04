@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 168.28,
   "tagline": "Dance through life the bright side way",
+  "mood": "Oompah",
   "palette": ["#0b1026", "#1d3f8a", "#3fa7e6", "#d62839", "#e8a317", "#ffd34d", "#fff6dc"],
   "background": "#05081a",
   "particles": 18000,
