@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 29 scenes
+## The 36 scenes
 
 ### `dust`
 
@@ -245,4 +245,60 @@ An energetic spinning sunburst: a bright core, rays turning in both directions a
 Options: `speed` (default 1), `rays` (default 12), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "sunburst", "speed": 1 }`
+
+### `hammer`
+
+A cartoon hand swinging a hammer down onto a nail in a plank, in a slow smooth swing. Hammer, work, hustle, building, effort.
+
+Options: `size` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hammer", "size": 1 }`
+
+### `blocks`
+
+A tower of bricks building itself up one brick at a time, each brick dropping gently into place. Building, steady, one piece at a time, effort, design.
+
+Options: `every` (default 0.45), `rows` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "blocks", "every": 0.45 }`
+
+### `tree`
+
+A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. Trees, strength, roots, swaying, nature, calm.
+
+Options: `size` (default 1), `wind` (default 1)
+
+Example: `{ "at": 12.0, "scene": "tree", "size": 1 }`
+
+### `hammock`
+
+Someone relaxing in a hammock strung between two palm trees, swinging slowly, hands behind their head, under a crescent moon (moon:false for a sun). Rest, ease, kick back, relax, a break, evening.
+
+Options: `moon` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hammock", "moon": true }`
+
+### `scale`
+
+An old-fashioned balance scale gently tipping back and forth and settling level, a brick on one side and a soft pillow on the other. Balance, work and rest, fairness, choosing.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "scale", "size": 1 }`
+
+### `horn`
+
+A shiny brass horn seen from the side, bell to the right, rocking gently, with music notes floating out of the bell. Oompah, brass band, horns, trumpets, marching, happy chants.
+
+Options: `size` (default 1), `notes` (default 5)
+
+Example: `{ "at": 12.0, "scene": "horn", "size": 1 }`
+
+### `steeldrum`
+
+A steel drum (a round metal drum seen at an angle from above), two mallets gliding over its note dents, which glow softly as the mallets pass, with notes floating up. Steel drums, calypso, island music, breaks and solos.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "steeldrum", "size": 1 }`
 
