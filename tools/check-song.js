@@ -54,6 +54,24 @@ const PUB = path.join(__dirname, '..', 'public');
       });
     }
   }
+  // Run every scene once so a missing helper function (often lost in a merge) is caught here,
+  // not halfway through a render. Scenes that draw text need a browser and are skipped.
+  {
+    const N = 500, mk = () => new Float32Array(N);
+    const rr = [0, 1, 2, 3, 4].map((k) => Float32Array.from({ length: N }, (_, i) => (((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1));
+    for (const [name, sc] of Object.entries(SCENES)) {
+      for (const lt of [0, 2, 8]) {
+        const o = { x: mk(), y: mk(), c: mk(), b: mk(), s: mk() };
+        try {
+          sc.fill(o, N, { t: lt + 10, lt, A: 1.78, r: rr, p: { ...sc.params }, audio: { energy: 0.5, bass: 0.5, treble: 0.5, beat: 0, accent: 0 }, intensity: 1 });
+        } catch (e) {
+          if (/document is not defined|OffscreenCanvas/.test(e.message)) break;
+          bad('scenes.js', `scene "${name}" crashes: ${e.message}`);
+          break;
+        }
+      }
+    }
+  }
   if (problems) { console.log(`\n${problems} problem(s) found. Fix them and run this again.`); process.exit(1); }
   console.log('\nAll good ✓');
 })();
