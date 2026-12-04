@@ -5,6 +5,8 @@
   "audio": "audio.mp3",
   "duration": 168.92,
   "tagline": "Trade the rush for a golden glow",
+  "mood": ["Island", "Chill"],
+  "collection": "Coconut Lounge",
   "palette": ["#0a0a1e", "#1f2266", "#1f9fb8", "#e04f86", "#ff9a4a", "#ffcf6a", "#fff4de"],
   "background": "#04040d",
   "particles": 18000,
