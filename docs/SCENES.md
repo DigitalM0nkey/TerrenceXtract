@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 61 scenes
+## The 67 scenes
 
 ### `dust`
 
@@ -208,9 +208,9 @@ Example: `{ "at": 12.0, "scene": "footprints", "step": 0.55 }`
 
 ### `hands`
 
-Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.
+Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. text:"11" writes a short word or number big above the crowd. Hands up, celebrating, alive, crowd, party, "crowd chanting".
 
-Options: `count` (default 3), `size` (default 1)
+Options: `count` (default 3), `size` (default 1), `text` (default "")
 
 Example: `{ "at": 12.0, "scene": "hands", "count": 3 }`
 
@@ -501,4 +501,52 @@ The meal takes off: a carton of fries rises up with a warm rocket flame under it
 Options: `size` (default 1), `rise` (default 6)
 
 Example: `{ "at": 12.0, "scene": "launch", "size": 1 }`
+
+### `chant`
+
+A big "6" and "7" that burst in one after the other, then a "HEY!" flash below them, with streaks of light flying out on every hit. For chanted number hooks ("Six, seven! HEY!"). every = seconds per chant, start = seconds from the scene start to the first "6", seven and hey = where in each chant (0..1) the "7" and the "HEY!" land. a, b and shout change the words.
+
+Options: `every` (default 1.24), `start` (default 0.6), `seven` (default 0.35), `hey` (default 0.62), `a` (default "6"), `b` (default "7"), `shout` (default "HEY!"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chant", "every": 1.24 }`
+
+### `meter`
+
+A big rating meter: a half-circle gauge from 0 to 10 (purple, then orange, then lime) whose needle swings up, overshoots, wobbles and settles on value. label puts a word under it; pocket:true lights a glowing band around value ("in the pocket"). A value over 10 jams the needle past the end. Ratings, "not a ten on the meter", stuck in the middle, average, "perfectly in the pocket".
+
+Options: `value` (default 6.7), `label` (default ""), `pocket` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "meter", "value": 6.7 }`
+
+### `sneakers`
+
+A pair of legs in baggy thrift-store jeans and big sneakers strutting along a sidewalk that slides past, with a little sparkle on every step. Walking, strutting, swagger, jeans, sneakers, "every step a small victory".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sneakers", "speed": 1 }`
+
+### `hoop`
+
+A basketball player rises for a jump shot on the left; the ball arcs across into the hoop on the right, swishes through the net and bounces back to them. One shot every period seconds; the swish lands about 0.78 of the way through. Basketball, jump shot, "nothing but net", winning, sport.
+
+Options: `period` (default 2.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hoop", "period": 2.6 }`
+
+### `snack`
+
+A cool sprinkled donut wearing sunglasses and a big grin, rocking side to side with swagger. Snacks, treats, "swagger like a snack", fun food, confidence.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "snack", "size": 1 }`
+
+### `stars`
+
+A rating of ten stars in two rows. They light up one after another up to lit (6.7 lights six and most of the seventh); the rest stay as dim outlines. Ratings, "ten stars", superstar, "pretty good", reviews.
+
+Options: `count` (default 10), `lit` (default 6.7), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stars", "count": 10 }`
 

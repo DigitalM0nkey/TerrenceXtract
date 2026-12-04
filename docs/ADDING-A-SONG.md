@@ -28,6 +28,10 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/six-seven-swagger/`: fast pop-rap with a chanted number hook
+  ("Six, seven! HEY!", the `chant` scene), a rating `meter` that comes back
+  in every chorus, and rap verses with one picture per line (sneakers, a jump
+  shot, a snack, star ratings).
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 
@@ -133,6 +137,12 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Production tags without brackets.** Some songs come with tags like
+`voice:male_rap`, `voice:female_hook` or `instrumental:pop_rap_bounce` on
+lines of their own. They are not sung: bracket them too (`[voice:male_rap]`).
+`voice:` tags are still useful, because they tell you which parts are rap and
+which are the hook, so you can give the two different kinds of scenes.
+
 **Spoken lines.** Lines that may or may not be in the recording (a spoken
 outro, a tagline) go in too, under a label like `[Spoken outro]`. If
 `align.py` marks them `ok` and the heard words show them, they are in the song
@@ -188,11 +198,17 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    before and after it: use the `end` time of the last heard word before the
    gap (see the command below). Example: `know` ends at 35.41 and the next
    heard word is `Taste` at 37.71, so the shout starts at about `[00:35.41]`.
+   (`align.py` turns numbers the listener writes as digits, like "6, 7" or
+   "11", back into words, so a sung number in the lyrics still matches.)
 5. **The same line can be sung faster in a later chorus.** Check every copy of
    a chorus line on its own; do not copy the gaps from the first chorus.
 6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
    Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
    give them a matching scene in Step 5.
+   The same goes for **extra lines at the end of a chorus**: a hook line
+   sung two or three more times with "Oh, oh, oh" between them. Add them to
+   `lyrics.txt` as a section like `[Chorus tag: sung in the audio]` so they
+   get times and scenes.
 7. **An `ok` line can still be early.** When a song's hook is also sung just
    before a section (a breakdown chanting "Coco Nova" right before the final
    chorus "Coconova, take me over"), the aligner may match the chorus line to
@@ -268,6 +284,7 @@ Fill it in like this:
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -359,6 +376,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
+   Pop-rap and swagger words: a chanted pair of numbers or words with a
+   shout ("Six, seven! HEY!") → `chant` (set `every` to the seconds between
+   two chants and `start` to the seconds from the scene start to the first
+   word; set them again for every chorus, because the chant is often faster
+   later), "rating"/"meter"/"not a ten"/"average"/"in the middle"/"in the
+   pocket" → `meter` (`value` where the needle settles, `label` a short word
+   under it, `"pocket": true` for "perfectly in the pocket"), "jeans"/
+   "sneakers"/"walk"/"strut"/"every step" → `sneakers`, "jump shot"/
+   "basketball"/"shoot" → `hoop`, "snack"/"treat"/"donut" → `snack`, "ten
+   stars"/"rating"/"superstar" → `stars` (`lit` how many are lit), "crowd
+   chanting" → `hands` with `"count": 5` and `"text"` set to a short word or
+   number ("11") to write above the crowd, "dance moves" → `dancers` with
+   `"count": 1`. Quick changes on a chant are fine, but never flash on the beat.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
