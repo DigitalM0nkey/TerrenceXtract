@@ -28,16 +28,44 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/being-bonus-is-freaking-awesome/`: high-energy pop-rap party
+  anthem in gold, magenta and electric blue: fireworks, a cherry on top, a
+  trophy, a crown, a "BONUS ROUND" game screen, a replay loop, a quiet whispered
+  bridge that builds, and a huge shouted drop spelled out with `burst`.
 - `public/songs/six-seven-swagger/`: fast pop-rap with a chanted number hook
   ("Six, seven! HEY!", the `chant` scene), a rating `meter` that comes back
   in every chorus, and rap verses with one picture per line (sneakers, a jump
   shot, a snack, star ratings).
+- `public/songs/its-not-what-you-do-its-how-you-do-it/`: playful acoustic song
+  where every line pair is "the boring way / the joyful way" to do a chore: the
+  same scene twice, first `"joy": false` then `"joy": true` (dishes, walk,
+  pancakes, lawn, raincoat, grocery, laundry), and a whistling `notes` intro.
+- `public/songs/adapt-and-move-on/`: anthemic pop song about setbacks and
+  bouncing back. A glowing stick figure in several scenes (dancing in a
+  `storm`, `surf`, `bounce`, climbing `stairs`), story scenes for each verse
+  line (`puzzle`, `map`, `door`, `blueprint`), a shouted hook spelled with
+  `text`, and a city of towers (`empire`) for the big finish. Colours move from
+  stormy grey-blue (low `c`) to teal, orange and gold.
+- `public/songs/change-is-constant/`: musical-theatre comedy with three
+  characters and a narrator, on a storybook stage (red velvet curtains that
+  open and close, candle footlights, a tavern set), with a pigeon stealing
+  bread, paper boats, a wobbly armchair with a "MY CHAIR?!" shout, a door
+  crashing open, a map being redrawn and raised glasses for the chorus.
 - `public/songs/risk-it-for-the-biscuit/`: Bavarian oompah beer-hall singalong
   with a story (a fellow in his chair, Gretel climbing a ladder to a biscuit
   jar), a giant golden `biscuit` that returns on every "risk it for the
   biscuit", and tuba and accordion scenes for the instrumental bridge.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
+- `public/songs/trust-your-gut/`: emotional, building song about an inner
+  voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
+  chest, a compass and a lantern, with a palette that runs from deep blue to
+  gold and a `warm` option that climbs from verse to final chorus.
+- `public/songs/fake-it-till-you-make-it/`: comedic duet, office comedy meets
+  stage show (navy, hot pink and spotlight gold). A cartoon showman in a suit
+  struts, spins, trips and poses on a stage (`strut`), with a blank clipboard,
+  speech bubbles, a rebooting brain, a cheering crowd shouting back, steps 1-2-3,
+  jazz hands and a trophy. Spoken intro and outro, crowd call-and-response.
 
 ---
 
@@ -66,7 +94,10 @@ installed browser, and every picture or video then fails with
 
 The first lyrics run downloads two models (from huggingface.co and
 dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
-connection error: ask the person to allow them.
+connection error: ask the person to allow them. If it fails with
+`We had to rate limit your IP`, Hugging Face is busy (often because other
+sessions are downloading at the same time): wait a minute or two and run the
+same command again; it is safe to repeat.
 
 If Step 3 fails with `429 Too Many Requests` from huggingface.co, the site is
 limiting downloads for a moment (often because another session on the same
@@ -141,6 +172,25 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Musical-theatre lyrics with character names.** Lyrics for a song with
+characters often look like `Planner: But what if I fall?!`, or put a name on a
+line of its own (`Narrator (spoken):`, `Both:`, `Ensemble (laughing):`), and
+have stage directions like `(wink)` and emoji lines like `🎶`. None of these
+are sung. Put names on their own line in brackets (`[Narrator, spoken]`),
+delete a name in front of a sung line (`Planner: But what if I fall?!` becomes
+`But what if I fall?!`), delete `(wink)`-style directions inside a line, and
+delete lines that are only emoji.
+
+**Voice labels and stage directions in round brackets.** Duets and call-and-response
+songs often look like `(Male) Who here's winging it?` / `(Crowd) WE ARE!`, with
+notes like `(Spoken, playful)`, `(Whispered)` or `(Pause)` on their own line.
+`align.py` only skips **square** brackets, so a round-bracket label would be
+looked for in the audio as the sung word "male". Put each label or note on its
+own line in square brackets (`[(Male)]`, `[(Whispered)]`) and keep the sung words
+on the next line. A response the crowd sings, like `(No!)` or `(It was blank but
+I nodded...)`, *is* sung: drop the round brackets and keep it as a normal line.
+Also delete emoji (😏 🎉) and `---` divider lines.
+
 **Production tags without brackets.** Some songs come with tags like
 `voice:male_rap`, `voice:female_hook` or `instrumental:pop_rap_bounce` on
 lines of their own. They are not sung: bracket them too (`[voice:male_rap]`).
@@ -197,6 +247,8 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    the times with point 1. The scene list in Step 5 must cover the repeat too.
 3. **Words heard in the silence at the end** ("Thanks for watching!") are
    made up by the listening model. Ignore them.
+   This happens even on `ok` lines, often at a soft outro: "It don't
+   shout" was heard as "You don't shout" at 260.85, but the line got 261.33.
 4. **A `~` line was not heard at all.** Short shouted hooks ("Coco—CO—NOVA!")
    are often missed. The line is sung in the gap between the heard words
    before and after it: use the `end` time of the last heard word before the
@@ -208,23 +260,65 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    a chorus line on its own; do not copy the gaps from the first chorus.
 6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
    Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
-   give them a matching scene in Step 5.
+   give them a matching scene in Step 5. This is very common at the very end too:
+   a song can keep going for 10 to 15 seconds of ad-libs after the last written
+   line (shouts, often heard garbled). Give that tail its own scenes up to the ending.
    The same goes for **extra lines at the end of a chorus**: a hook line
    sung two or three more times with "Oh, oh, oh" between them. Add them to
    `lyrics.txt` as a section like `[Chorus tag: sung in the audio]` so they
    get times and scenes.
-7. **Short repeated outro shouts land late.** In an outro like "Risk it! / For
-   the biscuit! / Risk it! / For the biscuit!" the listener often hears nonsense
-   ("brisket for the bisket", "R.I.S.T.") and `align.py` can push the last
-   lines many seconds late, even marked `ok`. Look at the heard words after
-   the last chorus and give each shout the start of the heard word that
-   sounds like it.
-8. **An `ok` line can still be early.** When a song's hook is also sung just
+7. **A whole section can go unheard.** If a run of lines is marked `~` and
+   the heard words show a long gap (for example 15 seconds with nothing but
+   "You"), Whisper skipped that part. Listen to just that part again: cut it
+   out, separate the vocals and transcribe it with the expected words as a hint.
+   The times printed are song times; copy them into `lyrics.lrc`. Only trust
+   words that land in the gap in the right order; the hint can make Whisper
+   "hear" words that are not there.
+
+   ```bash
+   ffmpeg -y -ss 137 -t 20 -i public/songs/<slug>/audio.mp3 /tmp/part.wav
+   demucs --two-stems=vocals -n htdemucs -d cpu -o /tmp/sep /tmp/part.wav
+   ffmpeg -y -i /tmp/sep/htdemucs/part/vocals.wav -ar 16000 -ac 1 /tmp/v16.wav
+   python -c "
+   import soundfile as sf; from faster_whisper import WhisperModel
+   a, _ = sf.read('/tmp/v16.wav', dtype='float32')
+   segs, _ = WhisperModel('medium', device='cpu', compute_type='int8').transcribe(
+       a, language='en', word_timestamps=True, initial_prompt='PUT THE MISSING LYRIC LINES HERE')
+   [print(round(w.start + 137, 2), w.word) for s in segs for w in s.words]"
+   ```
+
+   Change `137` (both places) to the start of the gap.
+8. **A chant that is not in the lyrics** (a bridge of "whoa-oh" before the
+   written bridge lines) needs no line in `lyrics.lrc`, but give it scenes.
+   Put the written line (here `(Whoa-oh) Bend, don't break!`) at the time
+   its real words are sung, not at the start of the chant.
+9. **A shouted last line heard as other words.** A big ensemble shout at
+   the very end ("CHANGE IS CONSTANT!") can be heard as nonsense ("Belgium's
+   at your side") and get marked `~` with a guessed time. If the heard words
+   at the end of the song do not match any lyric, they are the shout: use
+   their time. The same goes for a first line heard wrongly ("Tad around!"
+   for "Gather 'round!"): use the time of the misheard words.
+   Short shouts repeated in an outro ("Risk it! / For the biscuit!" twice,
+   heard as "brisket for the bisket" and "R.I.S.T.") can be pushed many
+   seconds late **even when marked `ok`**: give each shout the start of the
+   heard word that sounds like it.
+10. **An `ok` line can still be early.** When a song's hook is also sung just
    before a section (a breakdown chanting "Coco Nova" right before the final
    chorus "Coconova, take me over"), the aligner may match the chorus line to
    the chant. Check that the first line of every section comes after the last
    heard word of the section before it, and that the gap to the next line is
    normal (2 to 5 seconds). If not, use the next heard copy of its first word.
+11. **The first line can be far too early.** A stray word heard in the intro
+   (a lone `you` at 1.93 s over the snaps and whistling) can be matched to the
+   first lyric line even though the line itself is heard much later. If the
+   heard phrases show the first line starting at, say, `[ 10.39] you can wash a
+   dish...`, use that time. Check the first line of the song against the heard
+   phrases every time.
+12. **Spoken lines with a pause or a laugh.** A spoken outro like `(Pause)
+   …ehhh, kinda` is often heard as "I... ha ha ha... yeah, kind of". The
+   aligner times the line from "kind", which is after the laugh. Use the
+   heard time of the first sound of the line (here the "I..." before the
+   laugh) so the picture arrives with the pause, not after it.
 
 To see the heard words with their exact times, run:
 
@@ -290,12 +384,18 @@ Fill it in like this:
    | Nature, forest, growing | `#03140a #0b4d2a #1f8f4e #7ed957 #d8f5a2 #fffbe0` |
    | Funny, cartoon, kids (I Didn't Fart) | `#14061f #4a1d78 #e0338f #ff8a2b #ffd93d #8cf25a #f6fff0` |
    | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
+   | Sunny, warm, whimsical (It's Not What You Do) | `#1a0d1f #3b2a6b #2a9d8f #e8603c #ff9f43 #ffd166 #fff6e0` |
    | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
+   | Party anthem, gold, magenta and electric blue (Being Bonus) | `#0b0420 #2c0d66 #1f5bff #ff2fa8 #ffb21c #ffe27a #fff8e8` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Oompah beer hall, Bavarian blue and white, golden biscuits (Risk It for the Biscuit) | `#0a0f1e #143f7a #2e7cd6 #8a4a18 #d98d2b #f5c158 #fff8ea` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
+   | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
+   | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
+   | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -375,6 +475,23 @@ Go through `lyrics.lrc` line by line and make a scene list:
    word like "Zing!", "Go!" or "Yum!" → `zing` with `"text"` set to it,
    "to the stars"/"higher"/"lift off" → `launch`. These scenes all have a
    starry space background, so they suit any song set in space.
+   Stage show and office comedy words: "strut"/"walked in"/"stride"/"the man"/
+   "boss" → `strut` (a showman in a suit and shades; `"prop": "clipboard"` for "a
+   plan in my hand", `"prop": "mic"` for "own the stage"); "nodded"/"understood" →
+   `strut` with `"move": "nod"`; "pivot"/"spin"/"turn" → `strut` with
+   `"move": "spin"` (set `moveAt` to the seconds from the scene start to the
+   word); "trip"/"stumble"/"choreography" → `strut` with `"move": "trip"` (same
+   `moveAt`); "look like you do"/"look amazing"/"pose" → `strut` with
+   `"move": "pose"`; "plan"/"page"/"paperwork"/"blank" → `clipboard` (`title`
+   sets the heading, like `"LIFE:"`); a question or a phrase someone says ("Great
+   question!", "Sounds good") → `bubble` with `"text"` (`"thumb": true` for a
+   thumbs up); "brain"/"reboot"/"thinking"/"confused" → `brain` (set `boot` to
+   the scene length so the bar fills in time); "suit"/"dressed"/"tailored" →
+   `suit`; "stage"/"show"/"spotlight"/"improv" → `stage`; a crowd shout ("WE
+   ARE!", "YES!") → `crowd` with `"text"`; "step one, two, three" → `steps` (set
+   `every` to the gap between the counted words and `start` so the first hop
+   lands on "one": `start` = word time − scene `at` − 0.55); "jazz hands"/"ta-da"
+   → `jazzhands`; "winning"/"champion"/"greats" → `trophy` (`"text"` on its base).
    Gentle kids words: a koala or a teddy-like animal character → `koala`
    (`"wake": true` for "woke up", `"mouth": "o"` for a worried "what if"),
    "princess"/"baby"/"little girl" → `princess`, two friends together,
@@ -384,6 +501,67 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Party and winning words: "fireworks"/"celebrate"/"crowd gone wild"/"grand
+   finale" → `fireworks` (`bursts` 6 to 7 for the loudest parts), "cherry on
+   top"/"sweet"/"treat" → `cherry` (set `dropAt` to the seconds from the scene
+   start to the word "cherry"), "cake"/"icing" → `cake`, "prize"/"victory"/
+   "won"/"champions" → `trophy` (`text` puts a word on its base), "crown"/"king"/"queen"/"gold" → `crown`
+   (`"lift": true` for "lift it up", "walk in"), "bonus round"/"level up"/
+   "game" → `bonusround` (`text` changes its words), "replay"/"play again"/
+   "encore"/"repeat" → `replay`, "victory lap"/"running"/"winning" →
+   `victorylap`, "climb"/"peaked"/"valley" → `mountains`, "after-party"/"lights
+   go down" → `dancers`. The biggest shouted line of a song (a drop like
+   "YOU'RE THE BONUS—YES!") → `burst` with `words` and a short `every` (0.5 to
+   0.6), so the words land on the shout with sparks flying behind them.
+   A whispered or quiet bridge that builds: `dust` with `"brightness": 0.7`
+   and `"morph": 3`, then `text` with the build words, then `burst` on the drop.
+   Inner voice and feelings words (simple glowing people at night):
+   "quiet voice"/"noise"/"the world gets loud" → `glow` (a light in drifting
+   static; `clear` 0.3 to 1.4 is how far the noise opens around it),
+   "turns me around"/"choices"/"walk that line"/"every step" → `crossroads`
+   (`"turn": true`, set `turnAt` to the seconds from the scene start to
+   "around"), "chest"/"bones"/"veins"/"I feel it"/"heartbeat" → `chest` (a slow
+   swelling heart in a person's chest; `period` is seconds per heartbeat),
+   "compass"/"no map"/"pointing"/"which way" → `compass` (`point` in degrees;
+   a big `swing` with a long `settle` makes it spin for "overthinking"),
+   "leap"/"jump"/"no fear" → `leap` (`leapAt` = seconds to the word "leap"),
+   "let come close"/"together"/"us" → `people` (`"mode": "close"`), "let go"/
+   "drift apart" → `people` (`"mode": "away"`), "come back home"/"the way back"
+   → `pathhome`, "steady light"/"never lied"/"always there"/"truth" → `lantern`.
+   All of these take `warm` (0 to 1): 0 uses the blues in the middle of the
+   palette, 1 its golds. To make a song warm up as it builds, use a palette
+   that goes dark blue → gold and raise `warm` section by section (verse 0.1 to
+   0.3, first chorus 0.5, second 0.7, final chorus 1).
+   Setback and comeback words: "plot twist"/"pieces"/"puzzle"/"mess"/"reset"
+   → `puzzle` (`"mode": "spill"` to break it apart, `"both"` to spill it and
+   rebuild it `rebuildAt` seconds in, default `"build"`), "wrong turn"/"off the
+   map"/"detour"/"different road" → `map` (`"wrong": false` for a trail that
+   reaches the X), "door slammed"/"built a window"/"new opening" → `door`
+   (set `slamAt` and `buildAt` to the seconds from the scene start to those
+   words), "plans"/"design"/"redesign"/"blueprint" → `blueprint` (`every` is
+   seconds per stroke; about 30 strokes, so `every` ≈ scene length / 30),
+   "storm"/"rain"/"dancing in the rain" → `storm` (`"sun": 1` lets light break
+   through), "waves"/"ride"/"tide" → `surf`, "fall down"/"bounce back"/"get up"
+   → `bounce`, "bend, don't break"/"strong wind" → `tree` with `"bend": 1`,
+   "climb"/"higher"/"every step" → `stairs`, "empire"/"build it big"/"level up"
+   /"victory" → `empire` (`rise` is seconds to finish rising).
+   Theatre and storybook words (all on a candlelit stage with curtains):
+   "gather round"/an opening/"once upon a time" → `theatre` with
+   `"curtain": "reveal"`, "the curtain falls"/"the end" → `theatre` with
+   `"curtain": "close"` (`"tavern": false` for an empty stage), the characters
+   or "all"/"both"/"ensemble" → `trio` (`"focus"` puts a spotlight on one,
+   `"dance": true` for choruses, `"bow": true` for a curtain call), "list"/
+   "plan"/"schedule"/a clock time → `checklist` (set `from`, `to`, `turnAt` so
+   the watch shows the sung time), "pigeon"/"bird stole" → `pigeon` (set
+   `grabAt` to the word "stole" or "bread"), "upside down"/"flip"/"chaos" →
+   `flip` (`"turns": 1` for a full spin), "paper boats"/"float"/"drift away"
+   → `boats`, "fly"/"fall"/"learn to try" → `fly`, "tea"/"routine" →
+   `teacup`, "chair"/"cushion"/"rearrange"/a shout about the chair →
+   `armchair` (`wobble`, `cushion`, `slide`, `text`), "seasons"/"phase"/
+   "time passing" → `seasons` (a small `period` like 1.3 shows all four in
+   one line), "redraw the map"/"clue"/"rewrite" → `oldmap`, "crash the door"/
+   "burst in" → `crashdoor` (`crashAt` on the word "door"), "raise a glass"/
+   "cheers"/"toast" → `cheers`.
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
@@ -413,6 +591,20 @@ Go through `lyrics.lrc` line by line and make a scene list:
    chanting" → `hands` with `"count": 5` and `"text"` set to a short word or
    number ("11") to write above the crowd, "dance moves" → `dancers` with
    `"count": 1`. Quick changes on a chant are fine, but never flash on the beat.
+   Everyday chores, boring versus joyful: these scenes take `"joy": false` (a
+   dim, tired version) or `"joy": true` (a bright, playful version). When a
+   lyric says "you can do it the dull way / or the fun way", use the same scene
+   twice in a row, `false` on the first line and `true` on the second, and the
+   pixels swirl from one into the other. "dish"/"sponge"/"washing up"/"pirate"
+   → `dishes`, "walk the dog"/"march"/"expedition" → `walk`, "laundry"/
+   "folding shirts"/"clocking in"/"hero" → `laundry`, "pancakes"/"flip"/
+   "breakfast" → `pancakes`, "mow the lawn"/"racing stripes" → `lawn`,
+   "rain"/"raincoat"/"drum solo" → `raincoat`, "grocery line"/"queue"/
+   "comedy show" → `grocery`. Other everyday scenes: "space"/"explorer"/
+   "astronaut" → `astronaut`, "chef"/"cooking"/"secret sauce" → `chef`,
+   "teacher"/"lesson"/"school" → `teacher`, "bedtime"/"parent"/"quest" →
+   `bedtime`, "trash"/"moonwalk" → `moonwalk`, "whistle"/"hum"/a whistled
+   intro → `notes` (`"face": false` for notes only).
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
@@ -498,7 +690,8 @@ node tools/snapshot.js <slug> --scenes
 ```
 
 It saves `renders/snapshots/<slug>-<time>.png` and prints which scene each one
-is. A picture taken in the middle of a swirl looks like a cloud of dots; that is
+is. To look at many at once, put 4 of them on one picture:
+`ffmpeg -i a.png -i b.png -i c.png -i d.png -filter_complex "xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0" sheet.png`. A picture taken in the middle of a swirl looks like a cloud of dots; that is
 normal, take another one a second later. Open the pictures and check that each one shows what the lyric is about,
 that nothing is cut off at the edges, and that text is readable. You can also
 give exact times: `node tools/snapshot.js <slug> 41 42.5`.
