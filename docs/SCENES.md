@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 168 scenes
+## The 185 scenes
 
 ### `dust`
 
@@ -1309,6 +1309,142 @@ A glowing neon sign with a little neon palm tree: the words of lines (for exampl
 Options: `lines` (default ["COCONUT","LOUNGE"]), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "neonsign", "lines": ["COCONUT","LOUNGE"] }`
+
+### `outback`
+
+A wide outback landscape: red soil plains with spinifex tufts, flat-topped mesas on the horizon and a big sky. sky: "dawn" (the sun rises slowly; sunrise, new days, "set off early"), "sun" (a low golden sun), "noon" (sun high overhead) or "stars" (a starry night with the Milky Way). Red soil, open road, wide open spaces, "nowhere", calm endings.
+
+Options: `sky` (default "dawn"), `rise` (default 9)
+
+Example: `{ "at": 12.0, "scene": "outback", "sky": "dawn" }`
+
+### `roadmap`
+
+A folded paper road map with a winding dotted route, little gum trees, a compass and an X marking the spot, held up over the red outback. flip:true slowly turns it upside down (the compass arrow ends up pointing down). Maps, plans, directions, "upside-down", "topsy-turvy", lost.
+
+Options: `size` (default 1), `flip` (default true)
+
+Example: `{ "at": 12.0, "scene": "roadmap", "size": 1 }`
+
+### `chips`
+
+A puffed-up packet of chips gently swelling like it is mostly air, with golden chips tumbling out of the top and little air bubbles floating away, over the red outback at night. Snacks, chips, "mostly chips and air", road-trip food, treats.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chips", "size": 1 }`
+
+### `roadtrip`
+
+A little amber station wagon with an esky on the roof driving along a red dirt road through the outback, wheels turning, dust puffing behind and spinifex sliding past. goat:true makes it a bumpy goat track, rocking the car, with a winding track and goats watching. sign:"20 KM" sends a roadside sign sliding past. sky: "sun", "dawn" (for "set off early") or "stars". Road trips, driving, the journey, missed turns.
+
+Options: `size` (default 1), `goat` (default false), `sky` (default "sun"), `speed` (default 1), `sign` (default "")
+
+Example: `{ "at": 12.0, "scene": "roadtrip", "size": 1 }`
+
+### `lookout`
+
+A scenic lookout high above a wide red gorge at sunset: layers of ranges fading into the distance, a river winding through the valley, a railing in front and two mates leaning on it from behind, cold beers in hand. The view, "scenic", "the view was mint", sunsets, taking it all in.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "lookout", "size": 1 }`
+
+### `servo`
+
+An outback petrol station (a servo) on a red dirt road at dusk: a flat canopy with glowing lights, an old fuel pump with its hose, a little shop with a warm window and a PIES banner, and a tall sign reading text (default "SERVO"). Petrol, fuel, "stopped for fuel", the servo, snacks.
+
+Options: `size` (default 1), `text` (default "SERVO")
+
+Example: `{ "at": 12.0, "scene": "servo", "size": 1 }`
+
+### `pie`
+
+A golden Aussie meat pie in its foil tray, with a crimped crust and a squiggle of red sauce, steam curling up, resting on an open hand (hand:false for none). count 1 to 3 pies. Pies, "pies in hand", "best meat pie", food, warm treats.
+
+Options: `size` (default 1), `count` (default 1), `hand` (default true)
+
+Example: `{ "at": 12.0, "scene": "pie", "size": 1 }`
+
+### `shed`
+
+A corrugated-iron shed at dusk with its door open and warm light spilling out, and a cheerful bloke in a bush hat with a crooked grin waving you in. notes (a number) floats music notes out of the door. Sheds, "a bloke with a crooked grin", "come on in", hospitality, a new mate.
+
+Options: `size` (default 1), `wave` (default true), `notes` (default 0)
+
+Example: `{ "at": 12.0, "scene": "shed", "size": 1 }`
+
+### `mates`
+
+A row of mates in bush hats, arms around each other's shoulders, swaying together and singing with mouths wide open while music notes float up, under the warm glow of pub fairy lights. glasses:true has each hold a beer up high. count 2 to 6. wrong (a number from 1) turns that mate around to face the wrong way. Mates, crew, singing, "favourite crew", pub crowd, call and response.
+
+Options: `count` (default 4), `glasses` (default false), `size` (default 1), `notes` (default 4), `wrong` (default 0)
+
+Example: `{ "at": 12.0, "scene": "mates", "count": 4 }`
+
+### `pintclink`
+
+Frothy pint glasses swinging in from the sides and clinking together in the middle (clinkAt seconds in), foam splashing up, bubbles rising, under warm pub fairy lights. count 2 or 3. Raise your glass, cheers, beers, "still cold", toasts, celebrations.
+
+Options: `size` (default 1), `clinkAt` (default 1.2), `count` (default 3)
+
+Example: `{ "at": 12.0, "scene": "pintclink", "size": 1 }`
+
+### `gps`
+
+A phone GPS screen with a little street map, a dotted route and a navigation arrow that goes squirrely: wandering about and spinning in circles while question marks float up. spin sets how wild it is. GPS, directions, "squirrely", lost, recalculating, the wrong way.
+
+Options: `size` (default 1), `spin` (default 1)
+
+Example: `{ "at": 12.0, "scene": "gps", "size": 1 }`
+
+### `dustboots`
+
+A pair of worn leather work boots walking along a red dirt track, seen from the side, one step at a time, kicking up little puffs of dust, under the sun. Boots, walking, "boots in the dust", the road, setting out on foot.
+
+Options: `size` (default 1), `speed` (default 1), `sky` (default "noon")
+
+Example: `{ "at": 12.0, "scene": "dustboots", "size": 1 }`
+
+### `gumtree`
+
+A tall ghost gum with a pale twisting trunk and clumps of eucalyptus leaves, swaying and dancing in the golden afternoon light, with leaves drifting down onto red soil (dance 0 for a gentle sway, 1 for a happy dance). Gum trees, eucalyptus, the bush, "a gum tree dancing", afternoon light.
+
+Options: `size` (default 1), `dance` (default 1)
+
+Example: `{ "at": 12.0, "scene": "gumtree", "size": 1 }`
+
+### `campfire`
+
+A crackling campfire under a starry outback night, two people sitting on logs either side of it sharing a laugh, warm sparks drifting up into the stars. Campfires, "by the fire at night", sharing a laugh with a stranger, yarns and stories.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "campfire", "size": 1 }`
+
+### `campchair`
+
+A folding camp chair creaking gently back and forth next to a little campfire where a billy can is boiling, steam puffing out under its lid, a bush hat hanging on the chair, red soil underfoot and stars above. Camping, "camp chair creaking", "the billy on boil", resting in the bush.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "campchair", "size": 1 }`
+
+### `town`
+
+A little outback town at golden hour: a two-storey pub with a wide verandah, a water tank on stilts, and in front an old wooden sign on two posts with a crack running through it, reading text (default "WELCOME"). Little towns, "a cracked old sign", arriving somewhere, country pubs.
+
+Options: `size` (default 1), `text` (default "WELCOME")
+
+Example: `{ "at": 12.0, "scene": "town", "size": 1 }`
+
+### `handhold`
+
+Two people seen from behind, walking side by side and holding hands, gently bobbing along, as the sun rises in front of them over the red plains. Holding hands, "every hand you hold", togetherness, friends, love, walking on together.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "handhold", "size": 1 }`
 
 ### `traffic`
 
