@@ -7016,7 +7016,7 @@ export const SCENES = {
       const S = p.size, F = -0.55, sp = 0.9 * p.speed, stride = 0.62;
       const nb = floor(n * 0.4);
       outbackFill(o, 0, nb, r, { t, lt, A, floor: F + 0.1, sky: p.sky, move: lt * sp * stride * 2 * 0.5 * S });
-      const hip = [0, 0.75];
+      const hip = [0, 0.32];
       let parts = [];
       for (let k = 0; k < 2; k++) {
         const c = fract(lt * sp + k * 0.5);
@@ -7024,7 +7024,8 @@ export const SCENES = {
         if (c < 0.5) { fx = stride / 2 - (c / 0.5) * stride; fy = 0; }
         else { const q = (c - 0.5) / 0.5; fx = -stride / 2 + smooth(0, 1, q) * stride; fy = 0.16 * sin(PI * q); tilt = 0.25 * sin(PI * q) * (q < 0.5 ? -1 : 0.6); }
         const ax = fx - 0.05, ay = F + 0.2 + fy;
-        parts.push(Ln(hip[0], hip[1], ax, ay + 0.05, 0.16, K2, { fill: 0.6, b: k ? 0.8 : 0.55 }));
+        const hx = (k ? 0.05 : -0.05), kx = (hx + ax) / 2 + 0.07, ky = (hip[1] + ay) / 2 + 0.04 * fy / 0.16;
+        parts.push(Ln(hx, hip[1], kx, ky, 0.12, K2, { fill: 0.6, b: k ? 0.8 : 0.5 }), Ln(kx, ky, ax, ay + 0.05, 0.11, K2, { fill: 0.6, b: k ? 0.8 : 0.5 }));
         parts.push(...place([
           Rb(-0.03, 0, 0.17, 0.3, K3, { fill: 0.4, b: 1 }), Ci(0.12, 0.05, 0.13, 0.08, K3, { fill: 0.5, b: 1 }),
           Ln(-0.12, 0.0, 0.25, 0.0, 0.035, K5, { b: 0.9 }), Ln(-0.08, 0.23, 0.04, 0.23, 0.012, K5, { b: 0.8, wt: 0.03 }),
@@ -7119,7 +7120,7 @@ export const SCENES = {
   },
 
   town: {
-    describe: 'A little outback town at golden hour: a two-storey pub with a wide verandah, a water tank on stilts, and in front an old wooden sign on two posts with a crack running through it, reading text (default "WELCOME"). Little towns, "a cracked old sign", arriving somewhere, country pubs.',
+    describe: 'A little outback town at golden hour: a two-storey pub with a wide verandah, and in front an old wooden sign on two posts with a crack running through it, reading text (default "WELCOME"). Little towns, "a cracked old sign", arriving somewhere, country pubs.',
     params: { size: 1, text: 'WELCOME' },
     fill(o, n, { t, lt, A, r, p }) {
       const [r0, r1, r2, r3, r4] = r;
@@ -7135,9 +7136,7 @@ export const SCENES = {
         const wx = 0.12 + k * 0.22;
         town.push(Ln(wx - 0.08, F, wx - 0.08, F + 0.42, 0.015, K5, { b: 0.6 }), Rb(wx, F + 0.5, 0.1, 0.14, K5, { fill: 0.85, b: 0.75 }), Rb(wx, F + 0.08, 0.1, 0.2, K5, { fill: 0.85, b: 0.85 }));
       }
-      town.push(Ln(-0.75, F, -0.7, F + 0.45, 0.015, K3, { b: 0.6 }), Ln(-0.45, F, -0.5, F + 0.45, 0.015, K3, { b: 0.6 }), Rb(-0.6, F + 0.45, 0.34, 0.22, K6, { fill: 0.2, b: 0.45 }));
-      for (let k = 0; k < 4; k++) town.push(Ln(-0.77, F + 0.49 + k * 0.05, -0.43, F + 0.49 + k * 0.05, 0.006, K6, { b: 0.4, wt: 0.03 }));
-      const sw = 0.02 * sin(lt * 0.9), sy = -0.05, sx = -0.25;
+      const sw = 0.02 * sin(lt * 0.9), sy = -0.05, sx = -0.62;
       const crack = (yy) => 0.04 + 0.03 * sin(yy * 60);
       const sign = [
         Ln(sx - 0.32, F - 0.2, sx - 0.32, sy + 0.12, 0.035, K3, { b: 0.9 }), Ln(sx + 0.32, F - 0.2, sx + 0.32, sy + 0.12, 0.035, K3, { b: 0.9 }),
@@ -9259,10 +9258,10 @@ function outbackFill(o, i0, cnt, r, { t, lt, A, floor: F = -0.55, sky = 'sun', m
       } else if (sky === 'none') { b = 0; }
       else if (sky === 'stars' && v > 0.9) { // the Milky Way
         const u = r1[i] * 2 - 1, w = (r2[i] - 0.5) * (0.18 + 0.1 * sin(u * 5));
-        x = u * A * 1.05; y = 0.45 + 0.35 * u * 0.5 + w + 0.15; c = r3[i] < 0.6 ? K6 : K5; b = 0.06 + 0.22 * tw * (1 - abs(w) * 4);
+        x = u * A * 1.05; y = 0.45 + 0.35 * u * 0.5 + w + 0.15; c = r3[i] < 0.6 ? K6 : K5; b = 0.1 + 0.35 * tw * (1 - abs(w) * 4);
       } else {
         const glow = smooth(F + 0.5, F, y);
-        c = glow > 0.3 && day > 0 ? K4 : K6; b = day > 0 ? 0.04 + 0.16 * glow * day + 0.12 * tw * tw * (1 - day) * smooth(F + 0.4, F + 0.9, y) : 0.05 + 0.4 * tw * tw * smooth(F, F + 0.4, y);
+        c = glow > 0.3 && day > 0 ? K4 : K6; b = day > 0 ? 0.04 + 0.16 * glow * day + 0.12 * tw * tw * (1 - day) * smooth(F + 0.4, F + 0.9, y) : 0.07 + 0.65 * tw * tw * smooth(F, F + 0.4, y);
       }
     }
     o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;

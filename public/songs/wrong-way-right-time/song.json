@@ -5,6 +5,8 @@
   "audio": "audio.mp3",
   "duration": 169.96,
   "tagline": "Wrong way, right time!",
+  "mood": "Oompah",
+  "collection": "Outback Road Trip",
   "palette": ["#120904", "#5a2412", "#3f7a5a", "#b84a22", "#e08a2e", "#f5c04a", "#fff1d6"],
   "background": "#080402",
   "particles": 18000,
