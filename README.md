@@ -37,6 +37,7 @@ Scenes are listed in [docs/SCENES.md](docs/SCENES.md); new ones are described in
 | `public/css/style.css` | Layout, title card and transitions (CSS animations). |
 | `public/songs/<slug>/` | One folder per song: `song.json` (the scene timeline), `audio.mp3`, `analysis.json` (beats and loudness), `lyrics.lrc`, and optionally `lyrics.txt` (the real lyrics that `lyrics.lrc` was timed from). |
 | `tools/` | Analysis, lyric timing (`align.py` for known lyrics, `transcribe.py` without), checking, still pictures (`snapshot.js`), preview server and video renderer. |
+| `api/`, `middleware.js` | Vercel Functions that read Uplink (search and sharing settings, robots.txt, sitemap). See [docs/UPLINK.md](docs/UPLINK.md). |
 | `renders/` | Rendered videos. Ignored by git, never published. |
 
 The site is deployed by Vercel from the `main` branch.
