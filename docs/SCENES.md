@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 137 scenes
+## The 149 scenes
 
 ### `dust`
 
@@ -1037,6 +1037,102 @@ The three storybook characters on the candlelit stage: the Planner (top hat, cli
 Options: `focus` (default "all"), `dance` (default false), `bow` (default false), `bowAt` (default 1), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "trio", "focus": "all" }`
+
+### `boots`
+
+A pair of sturdy laced boots marching on the spot on a cobbled street, one lifting while the other stamps down softly, under a little morning sun. Boots, "boots on tight", marching, stepping out, getting ready.
+
+Options: `size` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "boots", "size": 1 }`
+
+### `sprout`
+
+A seed in a little mound of garden soil cracks open and a shoot grows up, unfolds two leaves and opens a small golden flower, with a little picket fence and the sun behind. Seeds, dreams, hope, "a seed in a hopeful plot", growing, new beginnings. grow is the seconds it takes.
+
+Options: `size` (default 1), `grow` (default 5)
+
+Example: `{ "at": 12.0, "scene": "sprout", "size": 1 }`
+
+### `parade`
+
+A grand parade marching on the spot under flags: a drum major with a tall hat twirling a baton, then a tuba, a drum and a trumpet player in red and blue uniforms, high-stepping over the cobbles. Parades, marching bands, "life's a grand parade", oompah, celebrating together.
+
+Options: `size` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "parade", "size": 1 }`
+
+### `climb`
+
+A little figure walking bravely up a steep hill towards a red flag on the top, leaning into the climb, with the sun behind the peak. Steep roads, climbing, "climb that hill", courage, getting there. climb is the seconds it takes to reach the top.
+
+Options: `size` (default 1), `climb` (default 10)
+
+Example: `{ "at": 12.0, "scene": "climb", "size": 1 }`
+
+### `tiphat`
+
+A smiling cartoon face in a top hat who lifts the hat off and tips it with a laugh, every few seconds, while a small grey rain cloud drifts away and fades. Tipping your hat, politeness, "tip your hat to trouble", laughing it away, a cheerful hello. every is the seconds between tips.
+
+Options: `size` (default 1), `every` (default 3.2), `laugh` (default true), `cloud` (default true)
+
+Example: `{ "at": 12.0, "scene": "tiphat", "size": 1 }`
+
+### `handshake`
+
+Two cheerful people meeting in the street and shaking hands, their clasped hands bobbing up and down, one tipping a top hat, with flags overhead and little hearts floating up. Meeting new friends, "shake a stranger's hand", hello, welcome, teamwork.
+
+Options: `size` (default 1), `hearts` (default 4)
+
+Example: `{ "at": 12.0, "scene": "handshake", "size": 1 }`
+
+### `opendoor`
+
+A red front door in its frame swings wide open (the welcome door; for a slammed door see door), and bright light pours out from a little sunny world on the other side (a sun, rolling hills and a rainbow), with sparkles drifting through. Doors, hello, welcome, new chances, "a door swung wide", a world of wonders. open is the seconds the door takes to open.
+
+Options: `size` (default 1), `open` (default 2.5)
+
+Example: `{ "at": 12.0, "scene": "opendoor", "size": 1 }`
+
+### `paintclouds`
+
+Grey clouds hang in a dark sky until a big paintbrush sweeps across and paints them in bright stripes of colour as it passes, leaving sparkles behind. Clouds, gloom turning cheerful, "paint them bright with a different hue", rainbows, colouring the world. start is the seconds before the brush sets off; paint is the seconds it takes to cross.
+
+Options: `size` (default 1), `start` (default 0.2), `paint` (default 5)
+
+Example: `{ "at": 12.0, "scene": "paintclouds", "size": 1 }`
+
+### `toast`
+
+Two hands raise frothy golden mugs from the bottom of the screen and clink them together over and over, foam splashing and sparkles bursting at every clink, under strings of flags. A toast, cheers, celebrating, "raise a toast", good fortune, friendship. every is the seconds between clinks.
+
+Options: `size` (default 1), `every` (default 2.6)
+
+Example: `{ "at": 12.0, "scene": "toast", "size": 1 }`
+
+### `dawn`
+
+A sun sinking into the sea at sunset while stars come out, then rising again at dawn on cue, the sky glowing red and gold at the horizon and a shimmering path on the water. Sunsets, dawns, "every sunset means dawn's on cue", new days, hope. period is the seconds for one full set and rise.
+
+Options: `size` (default 1), `period` (default 8)
+
+Example: `{ "at": 12.0, "scene": "dawn", "size": 1 }`
+
+### `bandstand`
+
+A two-piece brass band on a little bandstand stage under flags: a tuba player and a clarinet player facing each other, swaying and bouncing to the tune, notes pouring out of their instruments. Instrumental breaks, brass and clarinet solos, oompah dance breaks, live music.
+
+Options: `size` (default 1), `notes` (default 5)
+
+Example: `{ "at": 12.0, "scene": "bandstand", "size": 1 }`
+
+### `hopskip`
+
+Three happy dancers hop-skipping on the spot in a row, knees high and arms waving in the air, each in a different colour, with flags overhead and sparkles. Dancing, "a hop and a skip", joy, having fun, "dance through life". speed changes how fast they skip.
+
+Options: `size` (default 1), `speed` (default 1), `count` (default 3)
+
+Example: `{ "at": 12.0, "scene": "hopskip", "size": 1 }`
 
 ### `road`
 
