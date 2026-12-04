@@ -36,6 +36,21 @@ wide, using the short helpers there (`Rb` box from the ground up, `Ln` line,
 `water: true` if it stands on a river or the sea. Then add its name to the
 `skyline` description so it shows up in `docs/SCENES.md`.
 
+**When other songs are being added at the same time** (several people or AI
+sessions working in parallel), put your new scenes in their own block at the
+very end of `public/js/scenes.js` instead of inside the big `SCENES` object:
+
+```js
+// ---------- <song title> scenes ----------
+Object.assign(SCENES, {
+  myscene: { describe: '...', params: { size: 1 }, fill(o, n, ctx) { /* ... */ } },
+});
+```
+
+They work exactly the same, and when two songs both add a block, a merge
+conflict is easy to fix: keep both blocks, one after the other. See the
+`office`, `bamboobar`, `mangotree` and `troubles` block for an example.
+
 For anything else:
 
 1. Copy an existing scene that is close to what you want (for example `heart`

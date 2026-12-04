@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 97 scenes
+## The 101 scenes
 
 ### `dust`
 
@@ -176,9 +176,9 @@ Example: `{ "at": 12.0, "scene": "couch", "size": 1 }`
 
 ### `shoe`
 
-A cartoon sneaker tapping its toe, with stinky gas rising out of it (gas:false to remove it). Shoes, feet, socks, "blame the shoe".
+A cartoon sneaker tapping its toe, with stinky gas rising out of it (gas:false to remove it). sand:true instead tips it gently so a trickle of sand pours out of it onto a little pile, with dreamy sparkles around (use with gas:false). Shoes, feet, socks, "blame the shoe", "sand in my shoes".
 
-Options: `size` (default 1), `gas` (default true)
+Options: `size` (default 1), `gas` (default true), `sand` (default false)
 
 Example: `{ "at": 12.0, "scene": "shoe", "size": 1 }`
 
@@ -789,4 +789,36 @@ An empire rising: a city of towers grows up out of the ground one building after
 Options: `rise` (default 5), `size` (default 1), `crown` (default true)
 
 Example: `{ "at": 12.0, "scene": "empire", "rise": 5 }`
+
+### `office`
+
+A busy morning office: a worker at a desk with a pile of paper and a telephone, the sun coming up in the window behind. pile (0..1) is how high the paper stack is and grow makes it climb (pile per second); boss:true puts a boss in a tie on the right pointing at the worker with "RUN!" in a speech bubble; ring:true makes the phone rattle with sound rings and music notes floating out (like a steel pan); ask:true puts a big "?" over the worker, who leans back. Work, bosses, deadlines, paperwork, "the phone keeps ringing", the daily rush.
+
+Options: `pile` (default 0.5), `grow` (default 0), `boss` (default false), `ring` (default false), `ask` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "office", "pile": 0.5 }`
+
+### `bamboobar`
+
+A little bamboo beach bar at night: a counter made of bamboo poles under a thatched roof, a string of glowing lanterns swaying gently along the front, two coconut cups on the counter and a person standing at the bar under the stars. laugh:true makes them throw their head back laughing with "HA HA" floating up. Lanterns, bars, the lounge at night, "lantern glow", "somebody laughing".
+
+Options: `laugh` (default false), `lanterns` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bamboobar", "laugh": false }`
+
+### `mangotree`
+
+A big round mango tree on a little hill under a full moon, ripe mangoes swaying on their stems, fireflies drifting and two people sitting together under the branches looking up at the moon (two:false leaves the hill empty). Moonlight, "under moon and mango tree", "time slows down for you and me", warm island nights.
+
+Options: `two` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "mangotree", "two": true }`
+
+### `troubles`
+
+A worried person under a dark little storm cloud (rain and a zigzag of lightning). About a second in, the cloud shrinks down small, small size over shrink seconds until it sits in the palm of their hand, then it pops into sparkles and they stand tall, smiling and swaying with both arms up in a warm glow. Give it about shrink + 3 seconds. Trouble shrinking, worries fading, "shake it off", feeling well again.
+
+Options: `shrink` (default 3.5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "troubles", "shrink": 3.5 }`
 
