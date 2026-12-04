@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 78 scenes
+## The 132 scenes
 
 ### `dust`
 
@@ -208,9 +208,9 @@ Example: `{ "at": 12.0, "scene": "footprints", "step": 0.55 }`
 
 ### `hands`
 
-Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.
+Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. text:"11" writes a short word or number big above the crowd. Hands up, celebrating, alive, crowd, party, "crowd chanting".
 
-Options: `count` (default 3), `size` (default 1)
+Options: `count` (default 3), `size` (default 1), `text` (default "")
 
 Example: `{ "at": 12.0, "scene": "hands", "count": 3 }`
 
@@ -312,9 +312,9 @@ Example: `{ "at": 12.0, "scene": "blocks", "every": 0.45 }`
 
 ### `tree`
 
-A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. Trees, strength, roots, swaying, nature, calm.
+A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. bend (0..1) adds a strong wind that bends the whole tree far over and lets it spring back, again and again, without breaking. Trees, strength, roots, swaying, nature, calm, "bend, don't break".
 
-Options: `size` (default 1), `wind` (default 1)
+Options: `size` (default 1), `wind` (default 1), `bend` (default 0)
 
 Example: `{ "at": 12.0, "scene": "tree", "size": 1 }`
 
@@ -502,6 +502,438 @@ Options: `size` (default 1), `rise` (default 6)
 
 Example: `{ "at": 12.0, "scene": "launch", "size": 1 }`
 
+### `chant`
+
+A big "6" and "7" that burst in one after the other, then a "HEY!" flash below them, with streaks of light flying out on every hit. For chanted number hooks ("Six, seven! HEY!"). every = seconds per chant, start = seconds from the scene start to the first "6", seven and hey = where in each chant (0..1) the "7" and the "HEY!" land. a, b and shout change the words.
+
+Options: `every` (default 1.24), `start` (default 0.6), `seven` (default 0.35), `hey` (default 0.62), `a` (default "6"), `b` (default "7"), `shout` (default "HEY!"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chant", "every": 1.24 }`
+
+### `meter`
+
+A big rating meter: a half-circle gauge from 0 to 10 (purple, then orange, then lime) whose needle swings up, overshoots, wobbles and settles on value. label puts a word under it; pocket:true lights a glowing band around value ("in the pocket"). A value over 10 jams the needle past the end. Ratings, "not a ten on the meter", stuck in the middle, average, "perfectly in the pocket".
+
+Options: `value` (default 6.7), `label` (default ""), `pocket` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "meter", "value": 6.7 }`
+
+### `sneakers`
+
+A pair of legs in baggy thrift-store jeans and big sneakers strutting along a sidewalk that slides past, with a little sparkle on every step. Walking, strutting, swagger, jeans, sneakers, "every step a small victory".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "sneakers", "speed": 1 }`
+
+### `hoop`
+
+A basketball player rises for a jump shot on the left; the ball arcs across into the hoop on the right, swishes through the net and bounces back to them. One shot every period seconds; the swish lands about 0.78 of the way through. Basketball, jump shot, "nothing but net", winning, sport.
+
+Options: `period` (default 2.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "hoop", "period": 2.6 }`
+
+### `snack`
+
+A cool sprinkled donut wearing sunglasses and a big grin, rocking side to side with swagger. Snacks, treats, "swagger like a snack", fun food, confidence.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "snack", "size": 1 }`
+
+### `stars`
+
+A rating of ten stars in two rows. They light up one after another up to lit (6.7 lights six and most of the seventh); the rest stay as dim outlines. Ratings, "ten stars", superstar, "pretty good", reviews.
+
+Options: `count` (default 10), `lit` (default 6.7), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stars", "count": 10 }`
+
+### `dishes`
+
+Washing up. joy:false: a plate scrubbed slowly round and round in a dim sink under a dripping tap (a chore, punishment). joy:true: the sponge becomes a little pirate ship with a mast, a sail and a skull flag, rocking on foamy waves with soap bubbles rising. Dishes, sponge, pirates, chores turned into play.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "dishes", "joy": false }`
+
+### `walk`
+
+A person walking a dog on a lead. joy:false: head down, slow steps on grey pavement slabs sliding past. joy:true: marching with high knees like an explorer, in a pith helmet with a flag held high, the dog marching too, mountains and a big sun on the horizon. Walking the dog, expeditions, adventures, marching.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "walk", "joy": false }`
+
+### `laundry`
+
+Folding laundry. joy:false: a tired person folding a shirt at a table, a pile of folded shirts and a slow wall clock ticking (clocking in, chores). joy:true: the same person in a hero pose with a flapping cape, holding a folded shirt high, the pile glowing with sparkles. Laundry, shirts, chores, heroes.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "laundry", "joy": false }`
+
+### `pancakes`
+
+Making pancakes. joy:false: a pancake jiggling in a pan like a sleepy machine, a flat stack on a plate and little Zzz floating up. joy:true: a pancake flipped sky high and spinning back into the pan, under a string of carnival bunting, with a tall stack dripping syrup. Pancakes, breakfast, flipping, carnival.
+
+Options: `joy` (default false), `size` (default 1), `every` (default 2.6)
+
+Example: `{ "at": 12.0, "scene": "pancakes", "joy": false }`
+
+### `lawn`
+
+Mowing the lawn. joy:false: a person trudging behind a mower in a dark rut on a dull flat lawn. joy:true: bright racing stripes in the grass, the mower zooming, the person cheering with a checkered flag waving. Lawn, mowing, garden, racing, "first one cut".
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "lawn", "joy": false }`
+
+### `raincoat`
+
+A person in a raincoat and hood out in the rain. joy:false: hunched under a grey cloud, head down, splashing through a puddle (a gloomy day). joy:true: drumming on their raincoat chest, raindrops bouncing off in little splashes, a big smile and sparkles. Rain, rainy days, raincoats, drums, drum solos.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "raincoat", "joy": false }`
+
+### `grocery`
+
+A grocery queue. joy:false: four tired shoppers with carts standing still in a line at the checkout under a slow clock. joy:true: the queue on a stage between red curtains under a spotlight, bouncing and laughing, with a front row of audience heads bobbing with laughter. Shopping, waiting in line, comedy shows, audiences.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "grocery", "joy": false }`
+
+### `astronaut`
+
+A smiling astronaut floating gently over a little planet, planting a flag, with a ringed planet and twinkling stars behind. Space, exploring, discovering, dreams, adventure.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "astronaut", "size": 1 }`
+
+### `chef`
+
+A cheerful chef in a tall puffy hat tossing food high out of a flaming pan with a flourish, sparkles flying. Chefs, cooking with flair, kitchens, secret sauce.
+
+Options: `size` (default 1), `every` (default 2.2)
+
+Example: `{ "at": 12.0, "scene": "chef", "size": 1 }`
+
+### `teacher`
+
+A teacher pointing at a chalkboard whose drawings come alive: a rocket lifting off the board, a star, a heart and 1+1=2, with sparkles floating out into the room. Teachers, school, lessons, learning, bringing ideas to life.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "teacher", "size": 1 }`
+
+### `bedtime`
+
+Bedtime as a quest: a child tucked into bed waving a toy sword, a parent beside them reading from a storybook with the other hand raised like a knight, the shadow of a castle with flags on the wall and a moon in the window. Bedtime, parents, stories, quests, adventures at night.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bedtime", "size": 1 }`
+
+### `moonwalk`
+
+A person in a hat moonwalking smoothly backwards across the stage, holding a bulging trash bag, sliding away from a trash can, with a big full moon and stars behind. Taking out the trash, moonwalking, dancing, a big finish.
+
+Options: `size` (default 1), `slide` (default 12)
+
+Example: `{ "at": 12.0, "scene": "moonwalk", "size": 1 }`
+
+### `notes`
+
+Little music notes drifting and swaying across the screen like whistled tunes, around a whistling cartoon face (face:false for notes only). Whistling, humming, snaps, intros and outros, a happy tune.
+
+Options: `face` (default true), `count` (default 14), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "notes", "face": true }`
+
+### `glow`
+
+A soft glowing light in the middle of a restless field of dim drifting static, which slowly clears away around it. A quiet voice cutting through the noise, intuition, a small hope, "when the world gets loud". warm (0..1) turns the light from pale blue to gold; clear (0..1) is how far the noise opens up around it.
+
+Options: `size` (default 1), `warm` (default 0.3), `clear` (default 1)
+
+Example: `{ "at": 12.0, "scene": "glow", "size": 1 }`
+
+### `crossroads`
+
+A lone figure standing where a road splits in two under a night sky, a signpost pointing both ways beside them, looking left and right. turn:true makes them turn around turnAt seconds in, and a small light starts glowing in their chest. Choices, doubt, "it turns me around", walking the line.
+
+Options: `turn` (default false), `turnAt` (default 1.5), `warm` (default 0.2), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "crossroads", "turn": false }`
+
+### `chest`
+
+A person seen from the chest up in soft outline, with a warm light glowing in their chest that swells slowly like a calm heartbeat, and faint ribs curving around it (ribs:false hides them). Feeling it in your bones and your chest, gut feeling, instinct, the heart. period is the seconds between heartbeats: slow and smooth, never a flash.
+
+Options: `size` (default 1), `warm` (default 0.5), `period` (default 1.8), `ribs` (default true)
+
+Example: `{ "at": 12.0, "scene": "chest", "size": 1 }`
+
+### `compass`
+
+A round compass seen from above: an outer ring with tick marks, a four-pointed star and a glowing needle that swings, slows and settles pointing at point degrees (0 = up, 90 = right). Direction, guidance, "no map, no sign", "a compass buried deep in me", "pointing where I'm meant to be".
+
+Options: `point` (default 25), `swing` (default 70), `settle` (default 2.5), `size` (default 1), `warm` (default 0.5)
+
+Example: `{ "at": 12.0, "scene": "compass", "point": 25 }`
+
+### `leap`
+
+A figure runs to the edge of a cliff and leaps across a dark gap to the other side, landing with arms raised, under a night sky with a warm glow on the far side. leapAt is when the jump starts (seconds into the scene). Leaping, taking a chance, "the moment just before I leap", courage, trust.
+
+Options: `leapAt` (default 1.4), `warm` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "leap", "leapAt": 1.4 }`
+
+### `people`
+
+A person standing in the middle with a soft light in their chest, and other people around them. mode:"close" has the others walk in from the sides and gather close in a warm glow; mode:"away" starts them close and lets them drift apart and fade into the dark. time is how long the walk takes. Friends, "the people that I let come close", "the ones I should have let go", belonging, letting go.
+
+Options: `mode` (default "close"), `count` (default 4), `time` (default 4), `warm` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "people", "mode": "close" }`
+
+### `pathhome`
+
+A winding path leading through dark fields up to a little house on the horizon with a warm light in its window, and a small figure walking up the path towards it (walk:false leaves the path empty). Coming back home, finding the way back, "every time I come back home", "it was there all along".
+
+Options: `warm` (default 0.6), `walk` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "pathhome", "warm": 0.6 }`
+
+### `lantern`
+
+An old lantern standing on the ground in the dark, its flame burning calm and steady, a warm glow around it and on the ground, with a few slow sparks drifting up. A steady light, hope, "a truth in me that don't fade away", "it's always there", quiet endings.
+
+Options: `size` (default 1), `warm` (default 0.8)
+
+Example: `{ "at": 12.0, "scene": "lantern", "size": 1 }`
+
+### `puzzle`
+
+A jigsaw puzzle made of glowing pieces. mode "build" (default) flies scattered pieces into place one by one; "spill" breaks a finished puzzle apart into drifting pieces; "both" spills it, then rebuilds it rebuildAt seconds in. Puzzles, pieces, a mess, plans, fixing things, "reset", rebuilding.
+
+Options: `mode` (default "build"), `build` (default 3), `rebuildAt` (default 3), `cols` (default 4), `rows` (default 3), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "puzzle", "mode": "build" }`
+
+### `map`
+
+A folded paper map seen from above, with roads, a lake and a gold X. A dotted trail walks across it in walk seconds, takes a wrong turn at a crossroads and wanders right off the edge of the map (wrong:false heads to the X instead). Maps, wrong turns, detours, journeys, "off the map", "different road".
+
+Options: `walk` (default 4.5), `wrong` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "map", "walk": 4.5 }`
+
+### `door`
+
+A plain door in a grey wall slams shut slamAt seconds in (with a little shudder), then window:true builds a bright window beside it from buildAt seconds, its frame drawing itself in and warm light pouring through onto the floor. "A door slammed in my face", closed doors, new openings, "built a window".
+
+Options: `slamAt` (default 0.6), `window` (default true), `buildAt` (default 2.2), `build` (default 2), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "door", "slamAt": 0.6 }`
+
+### `blueprint`
+
+A blueprint: a faint grid on which crisp white lines draw themselves one stroke at a time (every seconds per stroke) into the plan of a house with windows, a door, measurements and a compass, a glowing pen tip leading the way. Plans, design, redesign, "a new blueprint line", building something new.
+
+Options: `every` (default 0.18), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "blueprint", "every": 0.18 }`
+
+### `storm`
+
+A storm: dark rolling clouds, slanting rain and rippling puddles, and in the middle a glowing figure dancing happily in the rain. sun (0..1) lets golden light break through the clouds over the first few seconds. Storms, rain, "dancing in the rain", chaos, keeping your light.
+
+Options: `sun` (default 0), `rain` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "storm", "sun": 0 }`
+
+### `surf`
+
+A big curling wave rolling in, its lip spilling foam and spray, with a surfer riding along its face on a board, arms out for balance. Waves, surfing, "learn how to ride", riding the tide, going with the flow.
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "surf", "speed": 1 }`
+
+### `bounce`
+
+A figure tumbles down from the top, lands on a springy line, bounces back up in big slow arcs, then stands tall with arms raised while gold sparks rise. speed scales how fast it all happens (the whole fall-and-bounce takes about 3.5 s at speed 1). Falling, "bounce back", getting up again, resilience.
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bounce", "speed": 1 }`
+
+### `stairs`
+
+An endless glowing staircase climbing up to the right, steps turning from teal to gold as they rise, with a figure steadily climbing one step every `every` seconds toward a warm sun. Climbing, "aim higher", "climb higher", progress, every step, levelling up.
+
+Options: `every` (default 0.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stairs", "every": 0.6 }`
+
+### `empire`
+
+An empire rising: a city of towers grows up out of the ground one building after another over rise seconds, windows lighting up gold as they climb, the tallest one in the middle topped with a spire and a crown, with warm rays fanning out behind. "Build an empire", building something big, success, victory, finales.
+
+Options: `rise` (default 5), `size` (default 1), `crown` (default true)
+
+Example: `{ "at": 12.0, "scene": "empire", "rise": 5 }`
+
+### `strut`
+
+A cartoon showman in a sharp suit and shades on a stage under a spotlight. move: "strut" (a swaggering walk), "nod" (stands and nods slowly, like he understands), "pose" (disco pose, one finger up), "spin" (a confident spin moveAt seconds in, ending in the pose) or "trip" (stumbles moveAt seconds in and turns it into the pose). prop: "clipboard" or "mic" in his hand. Confidence, strutting, walking in, the man, nodding, spinning, tripping, choreography.
+
+Options: `move` (default "strut"), `moveAt` (default 1.5), `speed` (default 1), `prop` (default "none"), `size` (default 1), `x` (default 0)
+
+Example: `{ "at": 12.0, "scene": "strut", "move": "strut" }`
+
+### `clipboard`
+
+A big office clipboard with a page headed "PLAN:" that is completely blank, a pencil tapping on it and a small question mark floating up beside it. title sets the heading. A blank plan, paperwork, meetings, "I have no idea".
+
+Options: `title` (default "PLAN:"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clipboard", "title": "PLAN:" }`
+
+### `bubble`
+
+A big comic speech bubble with words in it (text, default "GREAT QUESTION!"; keep it under about 16 letters) coming from the grinning showman in shades, who nods along. thumb:true adds a thumbs up. Talking, answering, bluffing, "Great question!", "Sounds good", jargon.
+
+Options: `text` (default "GREAT QUESTION!"), `thumb` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bubble", "text": "GREAT QUESTION!" }`
+
+### `brain`
+
+A cartoon brain wobbling and blinking with a spinner turning above it and a loading bar under it that fills over boot seconds, with the word "REBOOTING..." (text) below. Thinking, confusion, "my brain went beep... reboot", loading, figuring it out.
+
+Options: `text` (default "REBOOTING..."), `boot` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "brain", "text": "REBOOTING..." }`
+
+### `suit`
+
+A sharp tailored suit jacket on a gold hanger, gently swinging, with a hot pink tie, gold buttons and pocket square, and sparkles twinkling round it. text puts a little label above it (like "I GOT THIS"). Suits, dressing up, looking the part, confidence, business.
+
+Options: `text` (default ""), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "suit", "text": "" }`
+
+### `stage`
+
+An empty stage under a big spotlight: red-pink curtains at the sides, a shining floor with a gold star on it, a microphone on a stand in the middle and two coloured beams sweeping slowly across. mic:false hides the microphone. Owning the stage, the show, performing, improv, intros, endings.
+
+Options: `mic` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stage", "mic": true }`
+
+### `crowd`
+
+A cheering crowd seen from the stage: rows of heads and raised fists pumping slowly in the stage lights, with a shouted word above them (text, default "WE ARE!"; keep it short). Crowd, audience, call and response, "We are!", everybody together.
+
+Options: `text` (default "WE ARE!"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "crowd", "text": "WE ARE!" }`
+
+### `steps`
+
+Three glowing stage steps numbered 1, 2 and 3, and the showman hopping up one step every `every` seconds, the first hop start seconds in (each step lights up as he lands). Step one, two, three, a plan, climbing, levelling up.
+
+Options: `every` (default 2.5), `start` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "steps", "every": 2.5 }`
+
+### `jazzhands`
+
+Jazz hands! The grinning showman in shades with two big open hands spread wide beside his face, fingers shimmering, and sparkles bursting out around them. Jazz hands, showbiz, ta-da, "if all else fails".
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "jazzhands", "size": 1 }`
+
+### `trophy`
+
+A shining gold trophy cup with a star on it rising up into a spotlight, a glint sweeping across it and pink and gold confetti falling all around. text puts a word on its base (like "WINNER"). Winning, success, champions, "actually winning", "how the greats were made".
+
+Options: `text` (default ""), `rise` (default 1.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "trophy", "text": "" }`
+
+### `fireworks`
+
+Fireworks over a night sky: rockets streak up from the bottom and burst into big round showers of sparks that drift down and fade, several at once in turn, with a faint crowd glow along the bottom. bursts sets how many are in the air, period the seconds each one takes. Fireworks, celebration, "the crowd's gone wild", big moments.
+
+Options: `bursts` (default 5), `period` (default 3.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "fireworks", "bursts": 5 }`
+
+### `cherry`
+
+An ice cream sundae in a tall glass: three scoops, a swirl of whipped cream, sprinkles, and a shiny cherry that drops onto the very top dropAt seconds in and settles with a little bounce, with twinkles around. "The cherry on top", treats, extra sweetness.
+
+Options: `size` (default 1), `dropAt` (default 0.9)
+
+Example: `{ "at": 12.0, "scene": "cherry", "size": 1 }`
+
+### `cake`
+
+A two-tier party cake on a plate with candles flickering on top, and white icing pouring over the edges in slow drips that grow longer over drip seconds. Cake, icing, "here's the icing", birthdays, treats.
+
+Options: `size` (default 1), `drip` (default 3.5), `candles` (default 3)
+
+Example: `{ "at": 12.0, "scene": "cake", "size": 1 }`
+
+### `crown`
+
+A royal gold crown with five points, a pearl on each tip and coloured jewels along its band, surrounded by twinkling four-pointed sparkles. lift:true raises it up slowly from low on the screen starting liftAt seconds in. Crown, king, queen, royalty, sparkle, "own that crown".
+
+Options: `size` (default 1), `lift` (default false), `liftAt` (default 0.4)
+
+Example: `{ "at": 12.0, "scene": "crown", "size": 1 }`
+
+### `bonusround`
+
+A video-game "BONUS ROUND" screen: the words in big pixels inside a frame of chasing marquee lights, with a row of gold coins spinning and bobbing underneath and stars twinkling. text changes the words. Bonus round, games, levelling up, extra lives.
+
+Options: `size` (default 1), `text` (default "BONUS ROUND"), `coins` (default 5)
+
+Example: `{ "at": 12.0, "scene": "bonusround", "size": 1 }`
+
+### `replay`
+
+A big glowing replay loop: a circular arrow going round and round (blue to magenta to gold) with a white play button in the middle and soft echo rings spreading out. Replay, "play again", encore, repeat, coming back around.
+
+Options: `size` (default 1), `spin` (default 0.7)
+
+Example: `{ "at": 12.0, "scene": "replay", "size": 1 }`
+
+### `victorylap`
+
+A victory lap: a little runner with both arms up jogging round an oval running track seen from above at an angle, leaving a glowing trail, with a waving checkered flag at the finish line and confetti falling. Victory lap, winning, running, "climb again".
+
+Options: `size` (default 1), `speed` (default 0.55)
+
+Example: `{ "at": 12.0, "scene": "victorylap", "size": 1 }`
+
+### `burst`
+
+A huge shouted phrase in big pixels at the centre of an explosion: spinning rays and streams of sparks flying out in all directions behind the words. text:"YES!" or words:["YOU'RE","THE","BONUS!"] with every to step through them. For the biggest shouted moment of a song, like a drop.
+
+Options: `text` (default ""), `words` (default null), `every` (default 0.8), `size` (default 1.5), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "burst", "text": "" }`
+
 ### `outback`
 
 A wide outback landscape: red soil plains with spinifex tufts, flat-topped mesas on the horizon and a big sky. sky: "dawn" (the sun rises slowly; sunrise, new days, "set off early"), "sun" (a low golden sun), "noon" (sun high overhead) or "stars" (a starry night with the Milky Way). Red soil, open road, wide open spaces, "nowhere", calm endings.
@@ -510,13 +942,13 @@ Options: `sky` (default "dawn"), `rise` (default 9)
 
 Example: `{ "at": 12.0, "scene": "outback", "sky": "dawn" }`
 
-### `map`
+### `roadmap`
 
 A folded paper road map with a winding dotted route, little gum trees, a compass and an X marking the spot, held up over the red outback. flip:true slowly turns it upside down (the compass arrow ends up pointing down). Maps, plans, directions, "upside-down", "topsy-turvy", lost.
 
 Options: `size` (default 1), `flip` (default true)
 
-Example: `{ "at": 12.0, "scene": "map", "size": 1 }`
+Example: `{ "at": 12.0, "scene": "roadmap", "size": 1 }`
 
 ### `chips`
 
