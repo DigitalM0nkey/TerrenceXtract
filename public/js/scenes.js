@@ -59,6 +59,16 @@ function sampleText(str) {
   return res;
 }
 
+// Put pixels i0 .. i0+n-1 on a sampled text T (from sampleText), centred on cx,cy, scaled by sc.
+function textAt(o, i0, n, r, T, cx, cy, sc, c, b) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + n; i++) {
+    const j = floor(r1[i] * T.count);
+    o.x[i] = cx + T.pts[j * 2] * sc + (r2[i] - 0.5) * 0.006; o.y[i] = cy + T.pts[j * 2 + 1] * sc + (r3[i] - 0.5) * 0.006;
+    o.c[i] = c; o.b[i] = b * (r0[i] < 0.85 ? 1 : 0.35); o.s[i] = 0.6 + 0.7 * r4[i];
+  }
+}
+
 // ---------- cartoon kit (used by gas, face, point, dog, chair, couch, shoe) ----------
 // A cartoon is a list of simple parts. Each part is one of:
 //   { k: 'circ', x, y, rx, ry, c }               ellipse centred on x,y (ry defaults to rx)
@@ -877,6 +887,169 @@ function homeSky(o, i0, cnt, r, { t, lt, A, kind, period, floor: F }) {
   }
 }
 
+// ---------- everyday-joy kit (added for It's Not What You Do) ----------
+// figParts(g): a cartoon person standing on y = 0, about 1 unit tall, facing right (+x).
+// g: ph walk phase (radians, grows with time), stride 0..1 (0 stands still), knee 0..1 (high-knee
+// march), lean (radians, + leans forward), tilt (head, + looks down), armF / armB: [shoulder, elbow]
+// for the front and back arm (shoulder 0 hangs down, PI/2 points forward, PI points straight up;
+// elbow bends further the same way), legs: [[hip, knee], [hip, knee]] to pose the legs by hand,
+// c body colour, skin, b brightness, smile: true for a smile.
+// Returns { parts, hand: [front hand, back hand], head: [x, y], neck, hip }.
+function figParts(g) {
+  const st = g.stride ?? 0, ph = g.ph ?? 0, c = g.c ?? 0.5, b = g.b ?? 1, lean = g.lean ?? 0, kn = g.knee ?? 0;
+  const bob = 0.02 * st * abs(sin(ph)) + (g.y ?? 0);
+  const hip = [0, 0.46 + bob];
+  const neck = [hip[0] + sin(lean) * 0.3, hip[1] + cos(lean) * 0.3];
+  const ht = lean + (g.tilt ?? 0);
+  const head = [neck[0] + sin(ht) * 0.12, neck[1] + cos(ht) * 0.12];
+  const parts = [
+    { k: 'line', x1: hip[0], y1: hip[1], x2: neck[0], y2: neck[1], w: 0.085, c, b },
+    { k: 'circ', x: head[0], y: head[1], rx: 0.085, c: g.skin ?? 0.66, b, fill: 0.55 },
+    { k: 'circ', x: head[0] + 0.045 * cos(ht), y: head[1] + 0.02 - 0.045 * sin(ht), rx: 0.014, c: 0.05, b: 1.2, fill: 0.9, wt: 0.03 },
+  ];
+  if (g.smile) parts.push({ k: 'arc', x: head[0] + 0.035, y: head[1] - 0.015, rx: 0.035, ry: 0.025, a0: PI * 1.1, a1: PI * 1.8, w: 0.012, c: 0.05, b: 1.1, wt: 0.03 });
+  [1, -1].forEach((sd, j) => {
+    const s = sin(ph + (sd > 0 ? 0 : PI));
+    let a = st * 0.5 * s + kn * 1.1 * max(0, s);
+    let a2 = a - (0.25 * st + kn * 1.5) * max(0, s);
+    if (g.legs) { a = g.legs[j][0]; a2 = a + g.legs[j][1]; }
+    const kp = [hip[0] + 0.23 * sin(a), hip[1] - 0.23 * cos(a)];
+    const ft = [kp[0] + 0.23 * sin(a2), kp[1] - 0.23 * cos(a2)];
+    const lc = c - 0.12, lb = b * (sd > 0 ? 1 : 0.8);
+    parts.push({ k: 'line', x1: hip[0], y1: hip[1], x2: kp[0], y2: kp[1], w: 0.06, c: lc, b: lb });
+    parts.push({ k: 'line', x1: kp[0], y1: kp[1], x2: ft[0], y2: ft[1], w: 0.055, c: lc, b: lb });
+    parts.push({ k: 'line', x1: ft[0] - 0.01, y1: ft[1], x2: ft[0] + 0.07, y2: ft[1], w: 0.04, c: 0.17, b: lb, wt: 0.05 });
+  });
+  const sh = [neck[0] - sin(lean) * 0.04, neck[1] - cos(lean) * 0.04];
+  const arms = [g.armF ?? [0.45 * st * sin(ph + PI), 0.3], g.armB ?? [0.45 * st * sin(ph), 0.3]];
+  const hand = arms.map(([A1, A2], j) => {
+    const el = [sh[0] + 0.17 * sin(A1), sh[1] - 0.17 * cos(A1)];
+    const hd = [el[0] + 0.16 * sin(A1 + A2), el[1] - 0.16 * cos(A1 + A2)];
+    const ab = b * (j ? 0.8 : 1);
+    parts.push({ k: 'line', x1: sh[0], y1: sh[1], x2: el[0], y2: el[1], w: 0.045, c, b: ab });
+    parts.push({ k: 'line', x1: el[0], y1: el[1], x2: hd[0], y2: hd[1], w: 0.04, c, b: ab });
+    return hd;
+  });
+  return { parts, hand, head, neck, hip };
+}
+
+// A four-pointed twinkle (two crossed lines) that fades in and out. Its size never changes.
+function sparkle(x, y, s, lt, c = 1, k = 0) {
+  const b = 0.35 + 0.85 * pow(0.5 + 0.5 * sin(lt * 1.8 + k * 2.1), 2);
+  return [
+    { k: 'line', x1: x - s, y1: y, x2: x + s, y2: y, w: s * 0.2, c, b, wt: s * 0.7 },
+    { k: 'line', x1: x, y1: y - s, x2: x, y2: y + s, w: s * 0.2, c, b, wt: s * 0.7 },
+  ];
+}
+
+// A wavy line from x0 to x1 made of short segments (sea, foam, ground).
+function waveLine(x0, x1, y, amp, kx, ph, w, c, b, segs = 20) {
+  const parts = [];
+  for (let j = 0; j < segs; j++) {
+    const xa = x0 + (x1 - x0) * j / segs, xb = x0 + (x1 - x0) * (j + 1) / segs;
+    parts.push({ k: 'line', x1: xa, y1: y + amp * sin(xa * kx + ph), x2: xb, y2: y + amp * sin(xb * kx + ph), w, c, b, wt: abs(x1 - x0) / segs * (1 + w * 6) });
+  }
+  return parts;
+}
+
+// N bubbles rising from y0 to y1 between x0 and x1, fading at both ends.
+function bubbleParts(N, x0, x1, y0, y1, lt, sp, c, seed = 0) {
+  const parts = [];
+  for (let j = 0; j < N; j++) {
+    const h1 = hash(j + seed), h2 = hash(j * 3.7 + seed + 1), f = fract(h1 + lt * sp * (0.6 + 0.4 * h2));
+    const rx = 0.02 + 0.035 * hash(j * 7.1 + seed + 2);
+    parts.push({ k: 'circ', x: x0 + (x1 - x0) * h2 + 0.03 * sin(lt * 2 + j), y: y0 + (y1 - y0) * f, rx, c, b: 0.95 * sin(PI * f), fill: 0.1, wt: rx * 4 });
+  }
+  return parts;
+}
+
+// An eighth note (head, stem and flag), about 0.2 tall, its head centred on x, y.
+function noteParts(x, y, s, c, b) {
+  return [
+    { k: 'circ', x, y, rx: 0.045 * s, ry: 0.034 * s, c, b, fill: 0.85, rot: 0.4 },
+    { k: 'line', x1: x + 0.04 * s, y1: y, x2: x + 0.04 * s, y2: y + 0.2 * s, w: 0.014 * s, c, b },
+    { k: 'line', x1: x + 0.04 * s, y1: y + 0.2 * s, x2: x + 0.1 * s, y2: y + 0.12 * s, w: 0.018 * s, c, b },
+  ];
+}
+
+// A small cartoon dog facing right, body centred on 0,0, feet at about y = -0.38. ph: trot phase.
+function dogParts(ph, march, c = 0.5, b = 1) {
+  const wag = 2.1 + 0.5 * sin(ph * 1.6);
+  const tx = -0.3 + 0.2 * cos(wag), ty = 0.06 + 0.2 * sin(wag);
+  const parts = [
+    { k: 'circ', x: 0, y: 0, rx: 0.32, ry: 0.17, c, b, fill: 0.4 },
+    { k: 'circ', x: 0.38, y: 0.22 + (march ? 0.04 : -0.06), rx: 0.15, ry: 0.14, c, b, fill: 0.4 },
+    { k: 'circ', x: 0.53, y: 0.16 + (march ? 0.04 : -0.06), rx: 0.09, ry: 0.06, c: c + 0.05, b, fill: 0.4 },
+    { k: 'circ', x: 0.61, y: 0.19 + (march ? 0.04 : -0.06), rx: 0.028, c: 0.05, b: 1.2, fill: 0.9, wt: 0.1 },
+    { k: 'circ', x: 0.43, y: 0.27 + (march ? 0.04 : -0.06), rx: 0.022, c: 0.05, b: 1.2, fill: 0.9, wt: 0.08 },
+    { k: 'circ', x: 0.3, y: 0.2 + (march ? 0.04 : -0.06), rx: 0.05, ry: 0.12, c: c - 0.15, b, fill: 0.6, rot: march ? -0.5 : 0.35 },
+    { k: 'line', x1: -0.3, y1: 0.06, x2: tx, y2: march ? ty : 0.06 - 0.15, w: 0.045, c, b },
+  ];
+  for (const [lx, q] of [[0.22, 0], [0.15, PI], [-0.17, PI], [-0.24, 0]]) {
+    const lift = march ? 0.1 * max(0, sin(ph + q)) : 0;
+    parts.push({ k: 'line', x1: lx, y1: -0.1, x2: lx + 0.05 * sin(ph + q), y2: -0.38 + lift, w: 0.05, c: c - 0.03, b });
+  }
+  return parts;
+}
+
+// ---------- inner voice kit (used by glow, crossroads, chest, compass, leap, people, pathhome, lantern) ----------
+// These scenes take warm (0..1): 0 draws with the cool middle of the palette, 1 with the warm
+// top. With a palette that runs charcoal, navy, blue, soft blue, amber, gold, cream (Trust Your
+// Gut), raising warm from scene to scene makes the song turn from blue to gold as it builds.
+const warmC = (cool, hot, w) => cool + (hot - cool) * clamp01(w);
+
+// A standing person, feet at 0,0, about 0.95 tall. Angles in radians measured from straight
+// down, positive towards +x: armL/armR (upper arms), elL/elR (extra bend at the elbows),
+// legL/legR (thighs), knL/knR (extra bend at the knees), lean (body tilt from upright).
+// hy lifts the hips (0.47 standing). glow > 0 adds a light in the chest (its brightness).
+// Every part has a fixed weight, so poses can change smoothly without pixels jumping.
+function personParts(q, c, b = 1) {
+  const lean = q.lean || 0, hx = q.hx || 0, hy = q.hy ?? 0.47;
+  const dir = (a, L, [x, y]) => [x + L * sin(a), y - L * cos(a)];
+  const hip = [hx, hy], neck = [hx + 0.33 * sin(lean), hy + 0.33 * cos(lean)];
+  const head = [neck[0] + 0.12 * sin(lean) + (q.look || 0) * 0.02, neck[1] + 0.12 * cos(lean)];
+  const parts = [Ln(hip[0], hip[1], neck[0], neck[1], 0.075, c, { b, wt: 0.5 }), Ci(head[0], head[1], 0.075, 0.08, c, { b, fill: 0.6, wt: 0.45 })];
+  const sh = [neck[0] - 0.02 * sin(lean), neck[1] - 0.02];
+  for (const [a, e] of [[q.armL ?? -0.15, q.elL || 0], [q.armR ?? 0.15, q.elR || 0]]) {
+    const el = dir(lean + a, 0.17, sh), hd = dir(lean + a + e, 0.16, el);
+    parts.push(Ln(sh[0], sh[1], el[0], el[1], 0.045, c, { b, wt: 0.2 }), Ln(el[0], el[1], hd[0], hd[1], 0.04, c, { b, wt: 0.18 }));
+  }
+  for (const [a, k] of [[q.legL ?? -0.1, q.knL || 0], [q.legR ?? 0.1, q.knR || 0]]) {
+    const kn = dir(a, 0.24, hip), ft = dir(a + k, 0.24, kn);
+    parts.push(Ln(hip[0], hip[1], kn[0], kn[1], 0.055, c, { b, wt: 0.26 }), Ln(kn[0], kn[1], ft[0], ft[1], 0.05, c, { b, wt: 0.24 }));
+  }
+  if (q.glow !== undefined) parts.push(Ci(neck[0] - 0.09 * sin(lean), neck[1] - 0.09 * cos(lean), 0.035, 0.035, q.glowC ?? 0.9, { b: q.glow * 1.6, fill: 0.85, wt: 0.12 }));
+  return parts;
+}
+
+// A walking pose for personParts: ph is the step phase, amp how big the steps are.
+function walkPose(ph, amp = 0.35) {
+  const s1 = sin(ph);
+  return { legL: -amp * s1, legR: amp * s1, knL: 0.5 * amp * max(0, sin(ph + 1.2)), knR: 0.5 * amp * max(0, -sin(ph + 1.2)), armL: 0.7 * amp * s1 - 0.08, armR: -0.7 * amp * s1 + 0.08, elL: -0.2, elR: 0.2 };
+}
+
+// Faint stars over the top of the screen, above y = floor (pixels i0 .. i0+cnt-1).
+function nightStars(o, i0, cnt, r, { t, A, floor: F, c = 0.95 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i] * 1.2) + r0[i] * 40);
+    o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = F + pow(r3[i], 0.8) * (1.05 - F);
+    o.c[i] = c - 0.1 * r4[i]; o.b[i] = 0.04 + 0.32 * tw * tw; o.s[i] = 0.5 + 0.6 * r4[i];
+  }
+}
+
+// A soft round glow at x,y of radius R (pixels i0 .. i0+cnt-1): bright core, fading halo.
+function softGlow(o, i0, cnt, r, { lt, x, y, R, c, b = 1, halo = 3 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const th = r1[i] * TAU + lt * 0.04 * (r3[i] - 0.5);
+    let rho, bb, cc = c;
+    if (r0[i] < 0.5) { rho = pow(r2[i], 0.7) * R; bb = 0.45 + 0.7 * (1 - rho / R); cc = min(1, c + 0.15 * (1 - rho / R)); }
+    else { const u = pow(r2[i], 1.4); rho = R * (1 + halo * u); bb = 0.35 * (1 - u) * (1 - u); }
+    o.x[i] = x + rho * cos(th); o.y[i] = y + rho * sin(th); o.c[i] = cc; o.b[i] = bb * b; o.s[i] = 0.6 + 0.8 * r4[i];
+  }
+}
+
 export const SCENES = {
   dust: {
     describe: 'Faint pixels scattered across the whole screen, twinkling and drifting. Good for intros, outros and quiet gaps.',
@@ -1613,8 +1786,8 @@ export const SCENES = {
   },
 
   hands: {
-    describe: 'Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. Hands up, celebrating, alive, crowd, party.',
-    params: { count: 3, size: 1 },
+    describe: 'Arms raised up from the bottom of the screen with open hands, waving slowly side to side, with stars twinkling above. text:"11" writes a short word or number big above the crowd. Hands up, celebrating, alive, crowd, party, "crowd chanting".',
+    params: { count: 3, size: 1, text: '' },
     fill(o, n, { t, lt, A, r, p, intensity }) {
       const [r0, r1, r2, r3, r4] = r;
       const N = max(1, min(5, floor(p.count)));
@@ -1637,7 +1810,13 @@ export const SCENES = {
         parts = parts.concat(place(hand, { x: wx, y: wy + 0.1, s: 1.0 * p.size, rot: ang - PI / 2, fx: k % 2 ? -1 : 1 }));
       }
       drawParts(o, nArms, r, parts);
-      for (let i = nArms; i < n; i++) {
+      let i1 = nArms;
+      if (p.text) { // a big word above the crowd, made from some of the star pixels
+        const T = sampleText(String(p.text)), nt = floor(n * 0.1);
+        textAt(o, nArms, nt, r, T, 0, 0.6, min(1.0, (A * 0.5) / max(0.01, T.half)), 0.83, 1.15);
+        i1 += nt;
+      }
+      for (let i = i1; i < n; i++) {
         o.x[i] = (r1[i] * 2 - 1) * A; o.y[i] = 0.2 + r2[i] * 0.85;
         o.b[i] = 0.15 + 0.6 * pow(0.5 + 0.5 * sin(t * (0.8 + r3[i] * 1.5) + r4[i] * 40), 3);
         o.c[i] = 0.85 + 0.15 * r3[i]; o.s[i] = 0.6 + 0.6 * r4[i];
@@ -2133,11 +2312,12 @@ export const SCENES = {
   },
 
   tree: {
-    describe: 'A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. Trees, strength, roots, swaying, nature, calm.',
-    params: { size: 1, wind: 1 },
+    describe: 'A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. bend (0..1) adds a strong wind that bends the whole tree far over and lets it spring back, again and again, without breaking. Trees, strength, roots, swaying, nature, calm, "bend, don\'t break".',
+    params: { size: 1, wind: 1, bend: 0 },
     fill(o, n, { t, lt, A, r, p }) {
       const [r0, r1, r2, r3, r4] = r;
-      const S = p.size * 1.2, sway = 0.035 * p.wind * sin(lt * 0.9) + 0.012 * p.wind * sin(lt * 2.1);
+      const S = p.size * 1.2, sway = 0.035 * p.wind * sin(lt * 0.9) + 0.012 * p.wind * sin(lt * 2.1)
+        + (p.bend ? p.bend * (0.2 + 0.14 * sin(lt * 1.1 - PI / 2)) : 0);
       const crown = [[0, 0.32, 0.36], [-0.3, 0.2, 0.26], [0.3, 0.22, 0.27], [-0.15, 0.5, 0.24], [0.17, 0.5, 0.24]];
       for (let i = 0; i < n; i++) {
         const v = r0[i];
@@ -2163,7 +2343,7 @@ export const SCENES = {
           c = 0.3 + 0.22 * rho * r4[i] + (r4[i] > 0.93 ? 0.5 : 0);
           b = 0.25 + 0.6 * pow(rho, 2.5) + (r4[i] > 0.93 ? 0.4 : 0);
         } else { // leaves blowing past
-          const f = fract(r1[i] + lt * 0.08 * p.wind);
+          const f = fract(r1[i] + lt * 0.08 * (p.wind + 3 * p.bend));
           x = -A - 0.1 + f * (2 * A + 0.2); y = (r2[i] - 0.3) * 1.2 + 0.08 * sin(f * 12 + r3[i] * 6);
           c = 0.33 + 0.4 * r3[i]; b = 0.5 * sin(PI * f);
         }
@@ -2928,6 +3108,2349 @@ export const SCENES = {
     },
   },
 
+  // ---------- pop-rap / arena scenes (added for Six Seven Swagger) ----------
+  chant: {
+    describe: 'A big "6" and "7" that burst in one after the other, then a "HEY!" flash below them, with streaks of light flying out on every hit. For chanted number hooks ("Six, seven! HEY!"). every = seconds per chant, start = seconds from the scene start to the first "6", seven and hey = where in each chant (0..1) the "7" and the "HEY!" land. a, b and shout change the words.',
+    params: { every: 1.24, start: 0.6, seven: 0.35, hey: 0.62, a: '6', b: '7', shout: 'HEY!', size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const E = max(0.3, p.every), T = lt - p.start;
+      // seconds since the latest hit that lands at fraction f of each chant (99 = not yet)
+      const since = (f) => { const d = T - f * E; return d < 0 ? 99 : d - floor(d / E) * E; };
+      const pop = (d) => (d > 50 ? 0 : Math.exp(-d * 5.5));
+      const d6 = since(0), d7 = since(p.seven), dh = since(p.hey);
+      const flash = dh > 50 ? 0 : smooth(0, 0.05, dh) * Math.exp(-dh * 3.2);
+      const S = p.size, X = min(0.56, A * 0.44), Y = 0.12;
+      const n6 = floor(n * 0.33), n7 = floor(n * 0.33), nh = floor(n * 0.14);
+      const big = (str, i0, cnt, cx, d, c) => {
+        const P = pop(d), T2 = sampleText(str);
+        const sc = min(1.3 * S, (A * 0.3) / max(0.01, T2.half)) * (1 + 0.18 * P);
+        textAt(o, i0, cnt, r, T2, cx, Y, sc, c, 0.5 + 0.7 * P);
+      };
+      big(p.a, 0, n6, -X, d6, 0.67);
+      big(p.b, n6, n7, X, d7, 0.83);
+      const TH = sampleText(p.shout), sh = min(0.8 * S, (A * 0.5) / max(0.01, TH.half)) * (1 + 0.15 * flash);
+      textAt(o, n6 + n7, nh, r, TH, 0, -0.62, sh, 1, 0.04 + 1.15 * flash);
+      for (let i = n6 + n7 + nh; i < n; i++) { // light streaks flying out from each hit
+        const which = r0[i] < 0.4 ? 0 : r0[i] < 0.8 ? 1 : 2;
+        const d = which === 0 ? d6 : which === 1 ? d7 : dh;
+        const cx = which === 0 ? -X : which === 1 ? X : 0, cy = which === 2 ? -0.62 : Y;
+        const a = r1[i] * TAU, dd = d > 50 ? 0 : d;
+        const rad = 0.42 + dd * (0.9 + 0.9 * r2[i]) * (0.9 + 0.1 * intensity) + r3[i] * 0.05;
+        o.x[i] = cx + rad * cos(a) * 1.1; o.y[i] = cy + rad * sin(a) * 0.8;
+        o.c[i] = which === 2 ? 1 : 0.42 + 0.2 * r4[i];
+        o.b[i] = (d > 50 ? 0 : 0.8 * smooth(0, 0.08, dd) * Math.exp(-dd * 2.6)) + 0.03;
+        o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+    },
+  },
+
+  meter: {
+    describe: 'A big rating meter: a half-circle gauge from 0 to 10 (purple, then orange, then lime) whose needle swings up, overshoots, wobbles and settles on value. label puts a word under it; pocket:true lights a glowing band around value ("in the pocket"). A value over 10 jams the needle past the end. Ratings, "not a ten on the meter", stuck in the middle, average, "perfectly in the pocket".',
+    params: { value: 6.7, label: '', pocket: false, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, R = 0.62 * S, cx = 0, cy = -0.22;
+      const ang = (v) => PI - (min(10.8, max(-0.3, v)) / 10) * PI;
+      const v = p.value - p.value * Math.exp(-lt * 2.4) * cos(lt * 4.2) + 0.07 * sin(lt * 1.7);
+      const aN = ang(v);
+      const parts = [];
+      const band = (v1, v2, c) => parts.push({ k: 'arc', x: cx, y: cy, rx: R, ry: R, a0: ang(v2), a1: ang(v1), w: 0.09 * S, c, b: 0.85 });
+      band(0, 4, 0.42); band(4.05, 7.45, 0.67); band(7.5, 10, 0.83);
+      for (let k = 0; k <= 10; k++) {
+        const a = ang(k), L = k % 5 ? 0.06 : 0.11;
+        parts.push({ k: 'line', x1: cx + (R - 0.07 * S) * cos(a), y1: cy + (R - 0.07 * S) * sin(a), x2: cx + (R - 0.07 * S - L * S) * cos(a), y2: cy + (R - 0.07 * S - L * S) * sin(a), w: 0.014 * S, c: 1, b: 0.8, wt: 0.05 });
+      }
+      if (p.pocket) {
+        const g = 0.6 + 0.4 * sin(lt * 2.2);
+        parts.push({ k: 'arc', x: cx, y: cy, rx: R + 0.09 * S, ry: R + 0.09 * S, a0: ang(p.value + 0.7), a1: ang(p.value - 0.7), w: 0.035 * S, c: 1, b: 0.7 + 0.5 * g, wt: 0.35 });
+      }
+      parts.push({ k: 'line', x1: cx, y1: cy, x2: cx + (R - 0.05 * S) * cos(aN), y2: cy + (R - 0.05 * S) * sin(aN), w: 0.035 * S, c: 1, b: 1.2, wt: 0.55 });
+      parts.push({ k: 'circ', x: cx, y: cy, rx: 0.06 * S, c: 0.5, fill: 0.7, b: 1.1, wt: 0.12 });
+      parts.push({ k: 'line', x1: cx - R - 0.12 * S, y1: cy - 0.035, x2: cx + R + 0.12 * S, y2: cy - 0.035, w: 0.012, c: 0.33, b: 0.7, wt: 0.15 });
+      const nL = p.label ? floor(n * 0.2) : 0, nN = floor(n * 0.05);
+      drawParts(o, n - nL - nN, r, parts);
+      const T0 = sampleText('0'), T10 = sampleText('10'), k0 = floor(nN * 0.35);
+      textAt(o, n - nL - nN, k0, r, T0, cx - R, cy - 0.11 * S, 0.22 * S, 0.5, 0.8);
+      textAt(o, n - nL - nN + k0, nN - k0, r, T10, cx + R, cy - 0.11 * S, 0.22 * S, 0.83, 0.8);
+      if (nL) {
+        const TL = sampleText(String(p.label)), sc = min(0.75 * S, (A * 0.7) / max(0.01, TL.half));
+        textAt(o, n - nL, nL, r, TL, cx, cy - 0.38 * S, sc, 0.9, 0.95);
+      }
+    },
+  },
+
+  sneakers: {
+    describe: 'A pair of legs in baggy thrift-store jeans and big sneakers strutting along a sidewalk that slides past, with a little sparkle on every step. Walking, strutting, swagger, jeans, sneakers, "every step a small victory".',
+    params: { speed: 1, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const S = p.size, G = -0.62, L = 0.4;
+      const ph = lt * 4.0 * p.speed;
+      const legs = [0, 1].map((s) => {
+        const q = ph + s * PI;
+        const th = 0.45 * sin(q), bend = 1.3 * max(0, cos(q)) * max(0, sin(q + 0.9));
+        const k = [L * sin(th), -L * cos(th)];
+        const f = [k[0] + L * sin(th - bend), k[1] - L * cos(th - bend)];
+        return { th, bend, k, f, q };
+      });
+      const hipY = G + 0.06 - min(legs[0].f[1], legs[1].f[1]);
+      const parts = [];
+      const hx = -0.05;
+      parts.push({ k: 'rect', x: hx, y: hipY + 0.08, w: 0.3, h: 0.16, c: 0.42, fill: 0.6 });
+      parts.push({ k: 'rect', x: hx, y: hipY + 0.17, w: 0.31, h: 0.04, c: 0.67, fill: 0.6, b: 1 });
+      for (const [j, lg] of legs.entries()) {
+        const back = j === 1 ? 0.75 : 1, x0 = hx + (j ? 0.04 : -0.04);
+        const K = [x0 + lg.k[0], hipY + lg.k[1]], F = [x0 + lg.f[0], hipY + lg.f[1]];
+        parts.push({ k: 'line', x1: x0, y1: hipY, x2: K[0], y2: K[1], w: 0.16, c: 0.42, b: back });
+        parts.push({ k: 'line', x1: K[0], y1: K[1], x2: F[0], y2: F[1] + 0.04, w: 0.15, c: 0.42, b: back });
+        parts.push({ k: 'line', x1: K[0] - 0.05, y1: K[1] + 0.02, x2: K[0] + 0.03, y2: K[1] - 0.03, w: 0.012, c: 1, b: 0.9 * back, wt: 0.03 });
+        const lift = max(0, F[1] - (G + 0.06));
+        const shoe = [
+          { k: 'rect', x: 0.06, y: -0.05, w: 0.32, h: 0.045, c: 1, fill: 0.5 },
+          { k: 'circ', x: 0.04, y: -0.03, rx: 0.15, ry: 0.1, c: 0.67, fill: 0.5, half: true },
+          { k: 'arc', x: 0.04, y: -0.03, rx: 0.09, ry: 0.05, a0: PI * 0.15, a1: PI * 0.85, w: 0.018, c: 0.83, wt: 0.05 },
+          { k: 'line', x1: 0.06, y1: 0.05, x2: 0.12, y2: 0.0, w: 0.012, c: 1, wt: 0.02 },
+          { k: 'line', x1: 0.0, y1: 0.06, x2: 0.07, y2: 0.02, w: 0.012, c: 1, wt: 0.02 },
+        ];
+        parts.push(...place(shoe, { x: F[0], y: F[1], s: 1.1, rot: -min(0.5, lift * 2.2) * (cos(lg.q) > 0 ? 1 : -0.4) }).map((q) => ({ ...q, b: (q.b ?? 1) * back })));
+        const step = fract((lg.q - PI * 0.5) / TAU); // shortly after the heel lands
+        const sp = step < 0.25 ? sin(PI * step / 0.25) : 0;
+        for (let k = 0; k < 4; k++) {
+          const a = k * PI / 2 + 0.4, d = 0.05 + 0.12 * step;
+          parts.push({ k: 'line', x1: F[0] + 0.2 + cos(a) * d, y1: G + 0.05 + sin(a) * d, x2: F[0] + 0.2 + cos(a) * (d + 0.05), y2: G + 0.05 + sin(a) * (d + 0.05), w: 0.012, c: 0.83, b: 1.2 * sp, wt: 0.02 });
+        }
+      }
+      const span = 2 * A + 0.4, v = 0.55 * p.speed;
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.012, c: 0.5, b: 0.8, wt: 0.35 });
+      for (let k = 0; k < 7; k++) {
+        const x = span / 2 - fract(k / 7 + lt * v / span) * span;
+        parts.push({ k: 'line', x1: x, y1: G - 0.02, x2: x - 0.12, y2: G - 0.24, w: 0.01, c: 0.33, b: 0.6, wt: 0.06 });
+      }
+      drawParts(o, n, r, place(parts, { y: 0.12, s: 1.3 * S }));
+    },
+  },
+
+  hoop: {
+    describe: 'A basketball player rises for a jump shot on the left; the ball arcs across into the hoop on the right, swishes through the net and bounces back to them. One shot every period seconds; the swish lands about 0.78 of the way through. Basketball, jump shot, "nothing but net", winning, sport.',
+    params: { period: 2.6, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const S = p.size, G = -0.6, Pd = max(1.2, p.period);
+      const u = fract(lt / Pd);
+      const RIM = [0.55, 0.22], px = -0.5;
+      const pose = (w) => {
+        const jump = 0.2 * smooth(0.22, 0.38, w) * (1 - smooth(0.45, 0.62, w));
+        const crouch = 0.06 * (smooth(0.08, 0.2, w) * (1 - smooth(0.22, 0.3, w)) + smooth(0.6, 0.65, w) * (1 - smooth(0.66, 0.8, w)));
+        const hip = [px, G + 0.44 - crouch + jump], neck = [px + 0.02, hip[1] + 0.33];
+        const arm = smooth(0.12, 0.38, w) * (1 - smooth(0.6, 0.85, w)); // 0 = ball at chest, 1 = arms up
+        return { jump, crouch, hip, neck, head: [px + 0.03, neck[1] + 0.11], hand: [px + 0.1 + 0.03 * arm, neck[1] - 0.12 + 0.42 * arm] };
+      };
+      const { jump, crouch, hip, neck, head, hand } = pose(u);
+      const held = (w) => { const h = pose(w).hand; return [h[0] + 0.02, h[1] + 0.08]; };
+      // ball path
+      const rel = 0.45, swish = 0.78;
+      let bx, by, spin = 0;
+      if (u < rel) [bx, by] = held(u);
+      else if (u < swish) {
+        const f = (u - rel) / (swish - rel), [sx, sy] = held(rel);
+        bx = sx + (RIM[0] - sx) * f; by = sy + (RIM[1] + 0.06 - sy) * f + 0.55 * 4 * f * (1 - f); spin = f * 6;
+      } else if (u < 0.86) { const f = (u - swish) / 0.08; bx = RIM[0]; by = RIM[1] + 0.06 - f * 0.3; spin = 6; }
+      else {
+        const f = smooth(0, 1, (u - 0.86) / 0.14), [ex, ey] = held(0);
+        bx = RIM[0] + (ex - RIM[0]) * f; by = RIM[1] - 0.24 + (ey - RIM[1] + 0.24) * f + 0.25 * sin(PI * f); spin = 6 + f * 4;
+      }
+      const parts = [];
+      const seg = (a, b, w, c) => parts.push({ k: 'line', x1: a[0], y1: a[1], x2: b[0], y2: b[1], w, c });
+      seg(hip, neck, 0.07, 0.5);
+      for (const sd of [-1, 1]) {
+        const sh = [neck[0], neck[1] - 0.03], hd = [hand[0] + sd * 0.05, hand[1]];
+        const el = [(sh[0] + hd[0]) / 2 + 0.08 + sd * 0.02, (sh[1] + hd[1]) / 2 - 0.03];
+        seg(sh, el, 0.045, 0.5); seg(el, hd, 0.04, 0.5);
+        const ft = [px + sd * 0.1, G + jump * 0.9];
+        const kn = [(hip[0] + ft[0]) / 2 + 0.05 + crouch, (hip[1] + ft[1]) / 2];
+        seg([hip[0] + sd * 0.03, hip[1]], kn, 0.055, 0.42); seg(kn, ft, 0.05, 0.42);
+        parts.push({ k: 'rect', x: ft[0] + 0.03, y: ft[1] + 0.015, w: 0.1, h: 0.04, c: 0.83, fill: 0.6, wt: 0.05 });
+      }
+      parts.push({ k: 'circ', x: head[0], y: head[1], rx: 0.075, c: 0.55, fill: 0.6 });
+      parts.push({ k: 'rect', x: hip[0] + 0.01, y: hip[1] + 0.2, w: 0.14, h: 0.2, c: 0.67, fill: 0.5, b: 0.8 });
+      // hoop: pole, backboard, rim and a net that stretches when the ball drops through
+      const net = u > swish - 0.02 && u < 0.9 ? sin(PI * (u - swish + 0.02) / 0.14) : 0;
+      parts.push({ k: 'line', x1: 0.86, y1: G, x2: 0.86, y2: 0.42, w: 0.04, c: 0.33 });
+      parts.push({ k: 'rect', x: 0.76, y: 0.38, w: 0.04, h: 0.38, c: 1, fill: 0.4, b: 0.9 });
+      parts.push({ k: 'line', x1: 0.74, y1: RIM[1], x2: RIM[0] + 0.12, y2: RIM[1], w: 0.02, c: 0.67 });
+      parts.push({ k: 'arc', x: RIM[0], y: RIM[1], rx: 0.12, ry: 0.03, a0: 0, a1: TAU, w: 0.02, c: 0.67, b: 1.1 });
+      for (let k = 0; k < 5; k++) {
+        const x1 = RIM[0] - 0.12 + k * 0.06, x2 = RIM[0] - 0.07 + k * 0.035;
+        parts.push({ k: 'line', x1, y1: RIM[1], x2, y2: RIM[1] - 0.17 - 0.06 * net, w: 0.008, c: 1, b: 0.7, wt: 0.04 });
+      }
+      parts.push({ k: 'arc', x: RIM[0], y: RIM[1] - 0.1 - 0.03 * net, rx: 0.1, ry: 0.02, a0: PI, a1: TAU, w: 0.008, c: 1, b: 0.6, wt: 0.04 });
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G - 0.005, x2: A * 1.05, y2: G - 0.005, w: 0.01, c: 0.5, b: 0.6, wt: 0.3 });
+      // the ball (drawn last-ish so it reads on top)
+      parts.push({ k: 'circ', x: bx, y: by, rx: 0.075, c: 0.67, fill: 0.55, b: 1.1, wt: 0.3 });
+      parts.push({ k: 'arc', x: bx, y: by, rx: 0.075, ry: 0.025, a0: 0, a1: TAU, w: 0.01, c: 0.17, b: 0.9, rot: spin, wt: 0.05 });
+      parts.push({ k: 'arc', x: bx, y: by, rx: 0.025, ry: 0.075, a0: 0, a1: TAU, w: 0.01, c: 0.17, b: 0.9, rot: spin, wt: 0.05 });
+      drawParts(o, n, r, place(parts, { s: 1.05 * S, x: 0 }));
+    },
+  },
+
+  snack: {
+    describe: 'A cool sprinkled donut wearing sunglasses and a big grin, rocking side to side with swagger. Snacks, treats, "swagger like a snack", fun food, confidence.',
+    params: { size: 1 },
+    fill(o, n, { lt, r, p }) {
+      const parts = [
+        { k: 'arc', x: 0, y: 0, rx: 0.32, ry: 0.3, a0: 0, a1: TAU, w: 0.24, c: 0.67, b: 0.55, wt: 1.2 },
+        { k: 'arc', x: 0, y: 0.015, rx: 0.31, ry: 0.29, a0: 0, a1: TAU, w: 0.19, c: 0.5, b: 0.75, wt: 1.2 },
+      ];
+      for (let k = 0; k < 26; k++) {
+        const a = hash(k + 3) * TAU, rr = 0.25 + 0.12 * hash(k + 40), tl = hash(k + 77) * PI;
+        if (sin(a) > 0.25 && abs(cos(a)) < 0.7) continue; // keep the sunglasses clear
+        const x = rr * cos(a), y = rr * 0.94 * sin(a);
+        parts.push({ k: 'line', x1: x - 0.025 * cos(tl), y1: y - 0.025 * sin(tl), x2: x + 0.025 * cos(tl), y2: y + 0.025 * sin(tl), w: 0.022, c: [0.83, 1, 0.67][k % 3], b: 1.2, wt: 0.09 });
+      }
+      for (const sx of [-1, 1]) parts.push({ k: 'rect', x: sx * 0.13, y: 0.27, w: 0.19, h: 0.11, c: 0.83, fill: 0.85, b: 1.3, rot: sx * -0.08, wt: 0.55 });
+      parts.push({ k: 'line', x1: -0.04, y1: 0.29, x2: 0.04, y2: 0.29, w: 0.02, c: 0.83, b: 1.3, wt: 0.06 });
+      parts.push({ k: 'line', x1: -0.23, y1: 0.3, x2: -0.34, y2: 0.24, w: 0.018, c: 0.83, b: 1.2, wt: 0.06 }, { k: 'line', x1: 0.23, y1: 0.3, x2: 0.34, y2: 0.24, w: 0.018, c: 0.83, b: 1.2, wt: 0.06 });
+      parts.push({ k: 'circ', x: 0.18, y: 0.29, rx: 0.02, c: 1, fill: 0.9, b: 1.3, wt: 0.02 });
+      parts.push({ k: 'arc', x: 0.02, y: -0.2, rx: 0.13, ry: 0.07, a0: PI * 1.1, a1: PI * 1.9, w: 0.035, c: 1, b: 1.3, wt: 0.3 });
+      const rock = 0.13 * sin(lt * 1.7), bob = 0.03 * sin(lt * 3.4);
+      drawParts(o, n, r, place(parts, { y: 0.02 + bob, s: 1.45 * p.size, rot: rock }));
+    },
+  },
+
+  stars: {
+    describe: 'A rating of ten stars in two rows. They light up one after another up to lit (6.7 lights six and most of the seventh); the rest stay as dim outlines. Ratings, "ten stars", superstar, "pretty good", reviews.',
+    params: { count: 10, lit: 6.7, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const N = max(1, min(10, floor(p.count))), perRow = N > 5 ? Math.ceil(N / 2) : N, rows = N > 5 ? 2 : 1;
+      const S = p.size, gap = min(0.32, (A * 1.7) / perRow) * S, Ro = gap * 0.42;
+      const nBg = floor(n * 0.08), nS = n - nBg;
+      for (let i = 0; i < nS; i++) {
+        const k = min(N - 1, floor(r0[i] * N)), row = floor(k / perRow), col = k % perRow;
+        const inRow = row === rows - 1 ? N - perRow * (rows - 1) : perRow;
+        const cx = (col - (inRow - 1) / 2) * gap, cy = rows === 2 ? (row === 0 ? 0.2 : -0.22) * S : 0;
+        const show = smooth(0, 0.35, lt - 0.16 * k);
+        const sc = Ro * (0.6 + 0.4 * show);
+        const edge = r2[i] < 0.42;
+        const j = floor(r1[i] * 10), uu = fract(r1[i] * 10);
+        const va = PI / 2 + j * PI / 5, vb = va + PI / 5;
+        const ra = j % 2 ? 0.42 : 1, rb = j % 2 ? 1 : 0.42;
+        let x, y;
+        if (edge) { x = (ra * cos(va)) * (1 - uu) + (rb * cos(vb)) * uu; y = (ra * sin(va)) * (1 - uu) + (rb * sin(vb)) * uu; }
+        else {
+          let a = r3[i], b = r4[i]; if (a + b > 1) { a = 1 - a; b = 1 - b; }
+          x = ra * cos(va) * a + rb * cos(vb) * b; y = ra * sin(va) * a + rb * sin(vb) * b;
+        }
+        const fl = clamp01(p.lit - k), on = x < -1 + 2 * fl || fl >= 1;
+        const tw = 0.85 + 0.15 * sin(t * 1.3 + k * 1.7);
+        o.x[i] = cx + x * sc; o.y[i] = cy + y * sc;
+        o.c[i] = on ? (edge ? 1 : 0.83) : 0.42;
+        o.b[i] = (on ? (edge ? 1.1 : 0.55) * tw : (edge ? 0.45 : 0.04)) * (0.3 + 0.7 * show);
+        o.s[i] = 0.6 + 0.7 * r4[i];
+      }
+      for (let i = nS; i < n; i++) {
+        o.x[i] = (r1[i] * 2 - 1) * A; o.y[i] = r2[i] * 2 - 1;
+        o.b[i] = 0.05 + 0.3 * pow(0.5 + 0.5 * sin(t * (0.7 + r3[i]) + r4[i] * 40), 4); o.c[i] = 0.5 + 0.5 * r3[i]; o.s[i] = 0.5 + 0.5 * r4[i];
+      }
+    },
+  },
+  // ---------- everyday chores turned into joy (added for It's Not What You Do) ----------
+  // Most of these take joy:false for the boring version of a chore and joy:true for the happy
+  // version. Put the two one after the other in a song and the pixels swirl from one to the other.
+  dishes: {
+    describe: 'Washing up. joy:false: a plate scrubbed slowly round and round in a dim sink under a dripping tap (a chore, punishment). joy:true: the sponge becomes a little pirate ship with a mast, a sail and a skull flag, rocking on foamy waves with soap bubbles rising. Dishes, sponge, pirates, chores turned into play.',
+    params: { joy: false, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      let parts;
+      if (!p.joy) {
+        const a = lt * 1.1;
+        parts = [
+          { k: 'arc', x: 0, y: -0.2, rx: 0.8, ry: 0.42, a0: PI, a1: TAU, w: 0.03, c: 0.22, b: 0.6 },
+          { k: 'line', x1: -1, y1: -0.2, x2: 1, y2: -0.2, w: 0.04, c: 0.28, b: 0.6 },
+          { k: 'line', x1: 0.62, y1: -0.2, x2: 0.62, y2: 0.42, w: 0.05, c: 0.28, b: 0.6 },
+          { k: 'arc', x: 0.47, y: 0.42, rx: 0.15, ry: 0.12, a0: 0, a1: PI, w: 0.05, c: 0.28, b: 0.6 },
+          { k: 'circ', x: 0.32, y: 0.33 - fract(lt * 0.5) * 0.55, rx: 0.018, ry: 0.028, c: 0.4, b: 0.7, fill: 0.8, wt: 0.05 },
+          { k: 'circ', x: -0.15, y: 0.08, rx: 0.34, c: 0.33, b: 0.6, fill: 0.25 },
+          { k: 'circ', x: -0.15, y: 0.08, rx: 0.21, c: 0.28, b: 0.45, fill: 0.05 },
+          { k: 'rect', x: -0.15 + 0.13 * cos(a), y: 0.08 + 0.13 * sin(a), w: 0.22, h: 0.13, c: 0.45, b: 0.55, fill: 0.75, rot: 0.15 * sin(a) },
+          { k: 'circ', x: -0.6, y: 0.05, rx: 0.07, ry: 0.11, c: 0.4, b: 0.5, fill: 0.5 },
+          { k: 'line', x1: -0.6, y1: -0.06, x2: -0.75, y2: -0.45, w: 0.08, c: 0.25, b: 0.45 },
+        ];
+      } else {
+        const rock = 0.14 * sin(lt * 1.3);
+        const ship = place([
+          { k: 'rect', x: 0, y: 0, w: 0.72, h: 0.2, c: 0.83, b: 1, fill: 0.75 },
+          { k: 'rect', x: 0, y: -0.1, w: 0.72, h: 0.05, c: 0.33, b: 0.9, fill: 0.6 },
+          { k: 'circ', x: -0.2, y: 0.03, rx: 0.025, c: 0.67, b: 0.8, fill: 0.9, wt: 0.05 },
+          { k: 'circ', x: 0.05, y: -0.02, rx: 0.02, c: 0.67, b: 0.8, fill: 0.9, wt: 0.04 },
+          { k: 'circ', x: 0.22, y: 0.04, rx: 0.028, c: 0.67, b: 0.8, fill: 0.9, wt: 0.05 },
+          { k: 'line', x1: 0, y1: 0.1, x2: 0, y2: 0.82, w: 0.025, c: 0.6, b: 0.9 },
+          { k: 'tri', x1: 0.03, y1: 0.72, x2: 0.03, y2: 0.18, x3: 0.36, y3: 0.2, c: 1, b: 0.95, fill: 0.6 },
+          { k: 'tri', x1: -0.03, y1: 0.66, x2: -0.03, y2: 0.2, x3: -0.3, y3: 0.22, c: 0.95, b: 0.85, fill: 0.6 },
+          { k: 'tri', x1: 0, y1: 0.82, x2: 0, y2: 0.7, x3: -0.2 - 0.03 * sin(lt * 5), y3: 0.76 + 0.02 * sin(lt * 4), c: 0.12, b: 1.1, fill: 0.85 },
+          { k: 'circ', x: -0.07, y: 0.765, rx: 0.022, c: 1, b: 1.2, fill: 0.9, wt: 0.04 },
+        ], { x: 0.12 * sin(lt * 0.45), y: -0.12 + 0.04 * sin(lt * 1.3 + 0.8), rot: rock, s: 0.95 });
+        parts = [
+          ...ship,
+          ...waveLine(-A * 1.05, A * 1.05, -0.32, 0.05, 4, lt * 1.6, 0.05, 0.33, 0.9, 24),
+          ...waveLine(-A * 1.05, A * 1.05, -0.5, 0.04, 3.2, -lt * 1.2, 0.05, 0.4, 0.7, 24),
+          ...waveLine(-A * 1.05, A * 1.05, -0.7, 0.035, 2.5, lt, 0.05, 0.3, 0.5, 20),
+          ...bubbleParts(14, -A * 0.9, A * 0.9, -0.4, 0.95, lt, 0.12, 1, 3),
+          ...sparkle(-0.7, 0.6, 0.06, lt, 1, 1), ...sparkle(0.75, 0.45, 0.05, lt, 0.83, 2),
+        ];
+      }
+      drawParts(o, n, r, place(parts, { s: p.size }));
+    },
+  },
+
+  walk: {
+    describe: 'A person walking a dog on a lead. joy:false: head down, slow steps on grey pavement slabs sliding past. joy:true: marching with high knees like an explorer, in a pith helmet with a flag held high, the dog marching too, mountains and a big sun on the horizon. Walking the dog, expeditions, adventures, marching.',
+    params: { joy: false, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const J = p.joy, G = -0.55, S = 0.95 * p.size;
+      const ph = lt * (J ? 4 : 2.6), b = J ? 1 : 0.6;
+      const wave = sin(lt * 3);
+      const fig = figParts({ ph, stride: J ? 0.7 : 0.45, knee: J ? 0.55 : 0, tilt: J ? -0.2 : 0.65, lean: J ? -0.04 : 0.12,
+        c: J ? 0.5 : 0.26, b, smile: J, armF: [J ? 1.0 : 0.55, 0.25], armB: J ? [PI * 0.92, 0.05] : [0.35 * sin(ph), 0.2] });
+      let parts = place(fig.parts, { x: -0.45, y: G, s: S });
+      const [hx, hy] = [-0.45 + fig.hand[0][0] * S, G + fig.hand[0][1] * S];
+      const dog = place(dogParts(ph * 1.1, J, J ? 0.62 : 0.3, b), { x: 0.42, y: G + 0.38 * 0.7 + (J ? 0.015 * abs(sin(ph)) : 0), s: 0.7 * p.size });
+      parts = parts.concat(dog);
+      parts.push({ k: 'arc', x: (hx + 0.47) / 2, y: (hy + G + 0.42) / 2 + 0.02, rx: (0.47 - hx) / 2, ry: 0.08, a0: PI, a1: TAU, w: 0.012, c: J ? 0.83 : 0.4, b, wt: 0.2 });
+      if (J) {
+        const [fx, fy] = [-0.45 + fig.hand[1][0] * S, G + fig.hand[1][1] * S];
+        const [kx, ky] = [-0.45 + fig.head[0] * S, G + fig.head[1] * S];
+        parts.push(
+          { k: 'line', x1: fx, y1: fy - 0.05, x2: fx, y2: fy + 0.42, w: 0.018, c: 0.8, b: 0.9 },
+          { k: 'tri', x1: fx, y1: fy + 0.42, x2: fx, y2: fy + 0.24, x3: fx - 0.26 + 0.03 * wave, y3: fy + 0.31 + 0.03 * wave, c: 0.5, b: 1.1, fill: 0.8 },
+          { k: 'circ', x: kx, y: ky + 0.04, rx: 0.1, ry: 0.07, half: true, c: 0.83, b: 1, fill: 0.7 },
+          { k: 'line', x1: kx - 0.14, y1: ky + 0.035, x2: kx + 0.14, y2: ky + 0.035, w: 0.02, c: 0.83, b: 1, wt: 0.06 },
+          { k: 'tri', x1: -A, y1: G, x2: -A + 0.7, y2: G + 0.5, x3: -A + 1.3, y3: G, c: 0.2, b: 0.45, fill: 0.5 },
+          { k: 'tri', x1: -0.1, y1: G, x2: 0.5, y2: G + 0.65, x3: 1.1, y3: G, c: 0.25, b: 0.5, fill: 0.5 },
+          { k: 'tri', x1: 0.8, y1: G, x2: A - 0.1, y2: G + 0.42, x3: A + 0.3, y3: G, c: 0.2, b: 0.45, fill: 0.5 },
+          { k: 'tri', x1: 0.39, y1: G + 0.55, x2: 0.5, y2: G + 0.65, x3: 0.61, y3: G + 0.55, c: 1, b: 0.9, fill: 0.7, wt: 0.1 },
+          { k: 'circ', x: 0.85, y: 0.62, rx: 0.17, c: 0.83, b: 0.9, fill: 0.7 },
+          { k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.015, c: 0.67, b: 0.7, wt: 0.5 },
+          ...sparkle(-0.85, 0.55, 0.05, lt, 1, 1), ...sparkle(0.2, 0.75, 0.045, lt, 1, 2),
+        );
+      } else {
+        parts.push({ k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.015, c: 0.3, b: 0.55, wt: 0.5 });
+        for (let k = 0; k < 10; k++) {
+          const x = (fract(k / 10 - lt * 0.05) * 2 - 1) * A * 1.05;
+          parts.push({ k: 'line', x1: x, y1: G, x2: x - 0.12, y2: G - 0.3, w: 0.008, c: 0.25, b: 0.45, wt: 0.05 });
+        }
+        parts.push({ k: 'line', x1: -A * 1.05, y1: G - 0.3, x2: A * 1.05, y2: G - 0.3, w: 0.01, c: 0.25, b: 0.45, wt: 0.4 });
+      }
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  laundry: {
+    describe: 'Folding laundry. joy:false: a tired person folding a shirt at a table, a pile of folded shirts and a slow wall clock ticking (clocking in, chores). joy:true: the same person in a hero pose with a flapping cape, holding a folded shirt high, the pile glowing with sparkles. Laundry, shirts, chores, heroes.',
+    params: { joy: false, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const J = p.joy, G = -0.6, S = 1.05 * p.size;
+      const b = J ? 1 : 0.6;
+      let parts;
+      const shirt = (x, y, s, c, bb) => [
+        { k: 'rect', x, y, w: 0.28 * s, h: 0.07 * s, c, b: bb, fill: 0.7 },
+        { k: 'line', x1: x - 0.1 * s, y1: y + 0.035 * s, x2: x + 0.1 * s, y2: y + 0.035 * s, w: 0.01 * s, c: c + 0.1, b: bb, wt: 0.03 },
+      ];
+      if (!J) {
+        const fold = 0.5 + 0.5 * sin(lt * 1.3);
+        const fig = figParts({ c: 0.26, b, tilt: 0.7, lean: 0.25, armF: [1.25 + 0.2 * fold, 0.3], armB: [1.1 + 0.2 * fold, 0.35] });
+        parts = place(fig.parts, { x: -0.45, y: G, s: S });
+        parts.push(
+          { k: 'rect', x: 0.2, y: G + 0.42, w: 0.95, h: 0.04, c: 0.3, b, fill: 0.6 },
+          { k: 'line', x1: -0.2, y1: G + 0.4, x2: -0.2, y2: G, w: 0.03, c: 0.25, b },
+          { k: 'line', x1: 0.6, y1: G + 0.4, x2: 0.6, y2: G, w: 0.03, c: 0.25, b },
+          { k: 'rect', x: 0.0 + 0.02 * fold, y: G + 0.47, w: 0.3 - 0.12 * fold, h: 0.05, c: 0.4, b, fill: 0.7 },
+          { k: 'circ', x: 0.55, y: 0.55, rx: 0.17, c: 0.3, b: 0.7, fill: 0.1 },
+          { k: 'line', x1: 0.55, y1: 0.55, x2: 0.55 + 0.12 * sin(lt * 0.5), y2: 0.55 + 0.12 * cos(lt * 0.5), w: 0.02, c: 0.4, b: 0.8, wt: 0.06 },
+          { k: 'line', x1: 0.55, y1: 0.55, x2: 0.55, y2: 0.64, w: 0.025, c: 0.4, b: 0.8, wt: 0.05 },
+          { k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.012, c: 0.25, b: 0.5, wt: 0.4 },
+        );
+        for (let k = 0; k < 5; k++) parts.push(...shirt(0.42, G + 0.48 + k * 0.075, 1, 0.28 + 0.03 * (k % 2), b));
+      } else {
+        const flap = sin(lt * 3);
+        const fig = figParts({ c: 0.5, b, tilt: -0.15, lean: -0.05, smile: true, armF: [0.5, -1.9], armB: [PI * 0.95, 0.05], legs: [[0.25, -0.05], [-0.2, 0.05]] });
+        const neck = fig.neck;
+        const cape = [
+          { k: 'tri', x1: neck[0] - 0.02, y1: neck[1], x2: neck[0] - 0.08, y2: neck[1] - 0.05, x3: -0.55 + 0.04 * flap, y3: 0.25 + 0.06 * sin(lt * 3 + 1), c: 0.5, b: 0.9, fill: 0.7 },
+          { k: 'tri', x1: neck[0] - 0.08, y1: neck[1] - 0.05, x2: -0.55 + 0.04 * flap, y2: 0.25 + 0.06 * sin(lt * 3 + 1), x3: -0.35 + 0.03 * flap, y3: 0.05, c: 0.45, b: 0.8, fill: 0.7 },
+        ];
+        parts = place([...cape, ...fig.parts], { x: -0.25, y: G, s: S });
+        const [hx, hy] = [-0.25 + fig.hand[1][0] * S, G + fig.hand[1][1] * S];
+        parts.push(...shirt(hx, hy + 0.06, 1.2, 0.83, 1.1), ...sparkle(hx - 0.2, hy + 0.15, 0.05, lt, 1, 1), ...sparkle(hx + 0.22, hy + 0.05, 0.04, lt, 1, 2));
+        for (let k = 0; k < 6; k++) parts.push(...shirt(0.6, G + 0.04 + k * 0.08, 1.1, k % 2 ? 0.67 : 0.83, 0.95));
+        parts.push(...sparkle(0.6, G + 0.65, 0.06, lt, 1, 3), ...sparkle(0.95, 0.2, 0.05, lt, 0.83, 4), ...sparkle(-0.9, 0.5, 0.05, lt, 1, 5),
+          { k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.012, c: 0.67, b: 0.7, wt: 0.4 });
+      }
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  pancakes: {
+    describe: 'Making pancakes. joy:false: a pancake jiggling in a pan like a sleepy machine, a flat stack on a plate and little Zzz floating up. joy:true: a pancake flipped sky high and spinning back into the pan, under a string of carnival bunting, with a tall stack dripping syrup. Pancakes, breakfast, flipping, carnival.',
+    params: { joy: false, size: 1, every: 2.6 },
+    fill(o, n, { lt, A, r, p }) {
+      const J = p.joy, b = J ? 1 : 0.6;
+      const parts = [];
+      const plate = (x, y, N, c) => {
+        parts.push({ k: 'circ', x, y, rx: 0.32, ry: 0.05, c: J ? 1 : 0.35, b, fill: 0.3 });
+        for (let k = 0; k < N; k++) parts.push({ k: 'circ', x: x + 0.01 * sin(k * 2.3), y: y + 0.05 + k * 0.055, rx: 0.24, ry: 0.035, c, b, fill: 0.7 });
+        return y + 0.05 + N * 0.055;
+      };
+      if (!J) {
+        const jig = 0.03 * sin(lt * 1.6);
+        parts.push(
+          { k: 'circ', x: -0.35, y: -0.3, rx: 0.36, ry: 0.08, c: 0.22, b, fill: 0.6 },
+          { k: 'line', x1: -0.7, y1: -0.3, x2: -1.1, y2: -0.25, w: 0.05, c: 0.22, b },
+          { k: 'circ', x: -0.35 + jig, y: -0.25, rx: 0.24, ry: 0.04, c: 0.45, b, fill: 0.8 },
+          { k: 'line', x1: -0.8, y1: -0.42, x2: 0.15, y2: -0.42, w: 0.04, c: 0.22, b: 0.5 },
+        );
+        plate(0.55, -0.4, 3, 0.45);
+        for (let k = 0; k < 3; k++) {
+          const f = fract(lt * 0.18 + k / 3), x = -0.2 + 0.25 * f + 0.05 * sin(lt + k), y = -0.05 + f * 0.9, s = 0.05 + 0.03 * k, zb = 0.7 * sin(PI * f);
+          parts.push(
+            { k: 'line', x1: x - s, y1: y + s, x2: x + s, y2: y + s, w: 0.012, c: 0.4, b: zb, wt: 0.04 },
+            { k: 'line', x1: x + s, y1: y + s, x2: x - s, y2: y - s, w: 0.012, c: 0.4, b: zb, wt: 0.05 },
+            { k: 'line', x1: x - s, y1: y - s, x2: x + s, y2: y - s, w: 0.012, c: 0.4, b: zb, wt: 0.04 },
+          );
+        }
+      } else {
+        const u = fract(lt / p.every), fly = 4 * u * (1 - u);
+        const tip = 0.25 * pow(max(0, sin(u * TAU * 1 - 0.3)), 3);
+        parts.push(...place([
+          { k: 'circ', x: 0, y: 0, rx: 0.34, ry: 0.08, c: 0.25, b, fill: 0.6 },
+          { k: 'line', x1: -0.34, y1: 0, x2: -0.75, y2: -0.1, w: 0.05, c: 0.25, b },
+        ], { x: -0.3, y: -0.55, rot: -tip }));
+        parts.push({ k: 'circ', x: -0.3 + 0.12 * sin(PI * u), y: -0.5 + 1.0 * fly, rx: 0.22, ry: 0.05, c: 0.75, b: 1.05, fill: 0.85, rot: u * TAU * 2 });
+        const top = plate(0.62, -0.6, 7, 0.72);
+        parts.push(
+          { k: 'rect', x: 0.62, y: top + 0.03, w: 0.1, h: 0.05, c: 0.95, b: 1.1, fill: 0.8 },
+          { k: 'line', x1: 0.42, y1: top - 0.01, x2: 0.42, y2: top - 0.12 - 0.04 * sin(lt), w: 0.025, c: 0.5, b, wt: 0.05 },
+          { k: 'line', x1: 0.8, y1: top - 0.02, x2: 0.8, y2: top - 0.18 - 0.04 * sin(lt + 1), w: 0.025, c: 0.5, b, wt: 0.05 },
+        );
+        const N = 9;
+        for (let k = 0; k <= N; k++) {
+          const x = -A + (2 * A) * k / N, sag = 0.12 * sin(PI * k / N), y = 0.92 - sag + 0.015 * sin(lt * 1.2 + k);
+          if (k < N) {
+            const x2 = -A + (2 * A) * (k + 1) / N, y2 = 0.92 - 0.12 * sin(PI * (k + 1) / N) + 0.015 * sin(lt * 1.2 + k + 1);
+            parts.push({ k: 'line', x1: x, y1: y, x2, y2, w: 0.008, c: 1, b: 0.7, wt: 0.06 });
+            const mx = (x + x2) / 2, my = (y + y2) / 2, sw = 0.03 * sin(lt * 1.5 + k);
+            parts.push({ k: 'tri', x1: mx - 0.08, y1: my, x2: mx + 0.08, y2: my, x3: mx + sw, y3: my - 0.16, c: [0.5, 0.83, 0.33, 0.67][k % 4], b: 1, fill: 0.7 });
+          }
+        }
+        parts.push(...sparkle(-0.85, 0.3, 0.05, lt, 1, 1), ...sparkle(0.1, 0.55, 0.05, lt, 0.83, 2), ...sparkle(0.95, 0.45, 0.04, lt, 1, 3));
+      }
+      drawParts(o, n, r, place(parts, { s: p.size }));
+    },
+  },
+
+  lawn: {
+    describe: 'Mowing the lawn. joy:false: a person trudging behind a mower in a dark rut on a dull flat lawn. joy:true: bright racing stripes in the grass, the mower zooming, the person cheering with a checkered flag waving. Lawn, mowing, garden, racing, "first one cut".',
+    params: { joy: false, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const J = p.joy, H = 0.05, nG = floor(n * 0.55);
+      for (let i = 0; i < nG; i++) {
+        const z = 1 + pow(r2[i], 1.6) * 12;
+        const gx = (r1[i] * 2 - 1) * A * z * 1.1;
+        const x = gx / z, y = H - 1.5 / z + 0.004 * sin(gx * 30 + r3[i] * 20);
+        let c, b;
+        if (J) {
+          const stripe = fract(gx * 0.9 + 100) < 0.5;
+          c = stripe ? 0.42 : 0.3; b = pow(1 / z, 0.25) * (stripe ? 1.1 : 0.3) * (0.75 + 0.25 * r4[i]);
+        } else {
+          const rut = abs(gx - 0.05) < 0.25;
+          c = 0.2 + 0.1 * r3[i]; b = pow(1 / z, 0.35) * (rut ? 0.12 : 0.35) * (0.7 + 0.3 * r4[i]);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = 0.6 + 0.6 * r0[i];
+      }
+      const G = -0.62, S = 0.9 * p.size, b = J ? 1 : 0.6;
+      const ph = lt * (J ? 5 : 2.4);
+      const fig = figParts({ ph, stride: J ? 0.7 : 0.4, c: J ? 0.5 : 0.26, b, tilt: J ? -0.1 : 0.6, lean: J ? 0.15 : 0.18, smile: J,
+        armF: [1.25, 0.15], armB: J ? [PI * 0.9, 0.1] : [1.2, 0.2] });
+      const fx = J ? -0.55 + 0.04 * sin(lt) : -0.5;
+      let parts = place(fig.parts, { x: fx, y: G + (J ? 0.02 * abs(sin(ph)) : 0), s: S });
+      const [hx, hy] = [fx + fig.hand[0][0] * S, G + fig.hand[0][1] * S];
+      const mx = fx + 0.5;
+      parts.push(
+        { k: 'line', x1: hx, y1: hy, x2: mx - 0.08, y2: G + 0.16, w: 0.025, c: J ? 0.8 : 0.35, b },
+        { k: 'rect', x: mx + 0.1, y: G + 0.12, w: 0.38, h: 0.13, c: J ? 0.5 : 0.3, b, fill: 0.7 },
+        { k: 'circ', x: mx + 0.1, y: G + 0.21, rx: 0.12, ry: 0.06, half: true, c: J ? 0.67 : 0.3, b, fill: 0.6 },
+        { k: 'circ', x: mx - 0.04, y: G + 0.05, rx: 0.05, c: 0.12, b, fill: 0.6 },
+        { k: 'circ', x: mx + 0.24, y: G + 0.05, rx: 0.05, c: 0.12, b, fill: 0.6 },
+      );
+      if (J) {
+        const [kx, ky] = [fx + fig.hand[1][0] * S, G + fig.hand[1][1] * S];
+        parts.push({ k: 'line', x1: kx, y1: ky - 0.05, x2: kx, y2: ky + 0.4, w: 0.015, c: 0.9, b: 0.9 });
+        for (let a = 0; a < 4; a++) for (let d = 0; d < 3; d++) {
+          const wv = 0.03 * sin(lt * 4 - a * 0.9);
+          parts.push({ k: 'rect', x: kx - 0.04 - a * 0.065, y: ky + 0.36 - d * 0.06 + wv, w: 0.065, h: 0.06, c: (a + d) % 2 ? 1 : 0.05, b: (a + d) % 2 ? 1 : 0.5, fill: 0.9 });
+        }
+        for (let k = 0; k < 4; k++) {
+          const y = G + 0.06 + k * 0.05, f = fract(lt * 0.8 + k * 0.27);
+          parts.push({ k: 'line', x1: mx - 0.15 - f * 0.4, y1: y, x2: mx - 0.35 - f * 0.4, y2: y, w: 0.01, c: 1, b: 0.8 * sin(PI * f), wt: 0.04 });
+        }
+        parts.push(...sparkle(0.8, 0.5, 0.06, lt, 1, 1), ...sparkle(0.3, 0.75, 0.05, lt, 0.83, 2));
+      }
+      drawParts(o, n - nG, r, parts, nG);
+    },
+  },
+
+  raincoat: {
+    describe: 'A person in a raincoat and hood out in the rain. joy:false: hunched under a grey cloud, head down, splashing through a puddle (a gloomy day). joy:true: drumming on their raincoat chest, raindrops bouncing off in little splashes, a big smile and sparkles. Rain, rainy days, raincoats, drums, drum solos.',
+    params: { joy: false, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const J = p.joy, G = -0.6, S = 1.05 * p.size, b = J ? 1 : 0.6;
+      const nP = floor(n * 0.72);
+      const drum = sin(lt * 5);
+      const fig = figParts({ c: J ? 0.83 : 0.3, b, tilt: J ? -0.1 : 0.6, lean: J ? 0 : 0.15, smile: J,
+        armF: J ? [1.9 + 0.35 * drum, 1.6] : [0.5, 1.2], armB: J ? [1.9 - 0.35 * drum, 1.6] : [0.4, 1.3], legs: [[0.08, -0.04], [-0.08, 0.02]] });
+      const nk = fig.neck, hd = fig.head;
+      const coat = [
+        { k: 'tri', x1: nk[0], y1: nk[1] + 0.02, x2: nk[0] - 0.19, y2: 0.22, x3: nk[0] + 0.19, y3: 0.22, c: J ? 0.83 : 0.3, b, fill: 0.75 },
+        { k: 'arc', x: hd[0], y: hd[1], rx: 0.11, ry: 0.115, a0: -0.3, a1: PI + 0.5, w: 0.035, c: J ? 0.83 : 0.3, b },
+      ];
+      let parts = place([...fig.parts, ...coat], { x: -0.1, y: G, s: S });
+      parts.push({ k: 'circ', x: -0.05, y: G - 0.02, rx: 0.5, ry: 0.06, c: J ? 0.33 : 0.22, b: b * 0.7, fill: 0.5 });
+      if (J) {
+        for (let k = 0; k < 6; k++) {
+          const a = 0.5 + k * 0.42, f = fract(lt * 0.9 + k * 0.37), R = 0.25 + 0.25 * f;
+          const cx = -0.1 + 0.02, cy = G + 0.72;
+          parts.push({ k: 'arc', x: cx + cos(a) * R, y: cy + sin(a) * R * 0.8, rx: 0.05, ry: 0.03, a0: 0, a1: PI, w: 0.012, c: 1, b: 1 - f, rot: a - PI / 2, wt: 0.05 });
+        }
+        parts.push(...sparkle(-0.7, 0.3, 0.06, lt, 1, 1), ...sparkle(0.55, 0.15, 0.05, lt, 0.83, 2), ...sparkle(0.6, 0.6, 0.04, lt, 1, 3),
+          ...noteParts(0.4 + 0.03 * sin(lt), 0.35 + 0.04 * sin(lt * 1.3), 1, 0.67, 1), ...noteParts(-0.6, 0.6 + 0.04 * sin(lt * 1.1), 0.8, 0.83, 0.9));
+      } else {
+        for (let k = 0; k < 5; k++) parts.push({ k: 'circ', x: -0.35 + k * 0.17, y: 0.72 + 0.05 * sin(k * 2.1), rx: 0.16, ry: 0.11, c: 0.2, b: 0.4, fill: 0.5 });
+      }
+      drawParts(o, nP, r, parts);
+      skyFill(o, nP, n, r, { t, lt, A, kind: 'rain', floor: G });
+      for (let i = nP; i < n; i++) o.b[i] *= J ? 2.2 : 1.8; // rain you can see
+    },
+  },
+
+  grocery: {
+    describe: 'A grocery queue. joy:false: four tired shoppers with carts standing still in a line at the checkout under a slow clock. joy:true: the queue on a stage between red curtains under a spotlight, bouncing and laughing, with a front row of audience heads bobbing with laughter. Shopping, waiting in line, comedy shows, audiences.',
+    params: { joy: false, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const J = p.joy, G = -0.35, S = 0.62 * p.size, b = J ? 1 : 0.6;
+      let parts = [];
+      for (let k = 0; k < 4; k++) {
+        const x = -0.95 + k * 0.48, ph = lt * 2.2 + k * 1.7;
+        const fig = figParts({ c: J ? [0.5, 0.33, 0.67, 0.45][k] : 0.26 + 0.02 * k, b, tilt: J ? -0.25 : 0.5, lean: J ? -0.1 + 0.08 * sin(ph) : 0.1, smile: J,
+          armF: J ? [1.5 + 0.5 * sin(ph), 0.6] : [1.1, 0.4], armB: J ? [PI * 0.85 + 0.15 * sin(ph + 1), 0.2] : [1.0, 0.45], y: J ? 0.04 * abs(sin(ph)) : 0 });
+        parts = parts.concat(place(fig.parts, { x, y: G, s: S }));
+        const cx = x + 0.24;
+        parts.push(
+          { k: 'rect', x: cx, y: G + 0.2, w: 0.2, h: 0.13, c: J ? 0.95 : 0.3, b: b * 0.8, fill: 0.2 },
+          { k: 'circ', x: cx - 0.07, y: G + 0.03, rx: 0.025, c: 0.2, b, fill: 0.6, wt: 0.04 },
+          { k: 'circ', x: cx + 0.07, y: G + 0.03, rx: 0.025, c: 0.2, b, fill: 0.6, wt: 0.04 },
+          { k: 'line', x1: cx - 0.09, y1: G + 0.13, x2: cx + 0.08, y2: G + 0.05, w: 0.01, c: 0.3, b: b * 0.7, wt: 0.03 },
+          { k: 'circ', x: cx - 0.04, y: G + 0.3, rx: 0.04, c: J ? 0.5 : 0.3, b, fill: 0.7, wt: 0.05 },
+          { k: 'rect', x: cx + 0.05, y: G + 0.31, w: 0.05, h: 0.09, c: J ? 0.83 : 0.3, b, fill: 0.7, wt: 0.05 },
+        );
+      }
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.015, c: J ? 0.67 : 0.25, b: b * 0.8, wt: 0.5 });
+      if (!J) {
+        parts.push(
+          { k: 'rect', x: 1.05, y: G + 0.2, w: 0.35, h: 0.4, c: 0.25, b, fill: 0.4 },
+          { k: 'rect', x: 1.05, y: G + 0.48, w: 0.2, h: 0.14, c: 0.3, b, fill: 0.3 },
+          { k: 'circ', x: 0, y: 0.62, rx: 0.15, c: 0.3, b: 0.7, fill: 0.1 },
+          { k: 'line', x1: 0, y1: 0.62, x2: 0.1 * sin(lt * 0.4), y2: 0.62 + 0.1 * cos(lt * 0.4), w: 0.018, c: 0.4, b: 0.8, wt: 0.05 },
+        );
+      } else {
+        for (const sd of [-1, 1]) {
+          const x0 = sd * (A - 0.12);
+          parts.push({ k: 'rect', x: x0, y: 0.25, w: 0.3, h: 1.6, c: 0.5, b: 1, fill: 0.75 });
+          for (let f = 0; f < 3; f++) parts.push({ k: 'line', x1: x0 - 0.1 + f * 0.1, y1: 1, x2: x0 - 0.1 + f * 0.1 + 0.02 * sin(lt + f), y2: -0.55, w: 0.01, c: 0.33, b: 0.7, wt: 0.1 });
+        }
+        parts.push({ k: 'rect', x: 0, y: 0.97, w: 2 * A, h: 0.12, c: 0.5, b: 0.85, fill: 0.6 });
+        parts.push({ k: 'tri', x1: 0, y1: 0.9, x2: -0.75, y2: G, x3: 0.75, y3: G, c: 1, b: 0.3, fill: 0.95 });
+        for (let k = 0; k < 9; k++) {
+          const x = -A + 0.15 + k * (2 * A - 0.3) / 8, y = -0.92 + 0.025 * abs(sin(lt * 4 + k * 1.3));
+          parts.push({ k: 'circ', x, y, rx: 0.12, ry: 0.13, half: true, c: 0.12, b: 0.55, fill: 0.6 });
+          parts.push({ k: 'circ', x, y: y + 0.17, rx: 0.07, c: 0.17, b: 0.6, fill: 0.6 });
+        }
+        parts.push(...sparkle(-0.3, 0.55, 0.05, lt, 1, 1), ...sparkle(0.35, 0.7, 0.05, lt, 0.83, 2));
+      }
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  astronaut: {
+    describe: 'A smiling astronaut floating gently over a little planet, planting a flag, with a ringed planet and twinkling stars behind. Space, exploring, discovering, dreams, adventure.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nS = floor(n * 0.3);
+      skyFill(o, 0, nS, r, { t, lt, A, kind: 'stars', floor: -1 });
+      const fl = 0.05 * sin(lt * 0.8);
+      const fig = figParts({ c: 0.95, b: 1, tilt: -0.2, lean: -0.1, smile: true, armF: [1.6 + 0.15 * sin(lt), 0.4], armB: [2.3, 0.3], legs: [[0.35, -0.3], [-0.15, -0.25]], skin: 0.66 });
+      const hd = fig.head;
+      const suit = [
+        { k: 'circ', x: hd[0], y: hd[1], rx: 0.13, c: 1, b: 0.9, fill: 0.15 },
+        { k: 'circ', x: hd[0] + 0.03, y: hd[1] + 0.03, rx: 0.03, ry: 0.02, c: 1, b: 1.2, fill: 0.9, wt: 0.03 },
+        { k: 'rect', x: fig.hip[0] - 0.08, y: fig.hip[1] + 0.17, w: 0.1, h: 0.22, c: 0.6, b: 0.8, fill: 0.6, rot: 0.1 },
+      ];
+      const parts = place([...suit, ...fig.parts], { x: -0.2, y: -0.42 + fl, s: 0.9 * p.size, rot: 0.08 * sin(lt * 0.6) });
+      const wv = 0.03 * sin(lt * 2.5);
+      parts.push(
+        { k: 'circ', x: 0, y: -1.55, rx: 1.4, ry: 0.95, c: 0.4, b: 0.6, fill: 0.5 },
+        { k: 'circ', x: -0.6, y: -0.7, rx: 0.08, ry: 0.03, c: 0.25, b: 0.6, fill: 0.6 },
+        { k: 'circ', x: 0.45, y: -0.68, rx: 0.06, ry: 0.025, c: 0.25, b: 0.6, fill: 0.6 },
+        { k: 'line', x1: 0.55, y1: -0.6, x2: 0.55, y2: 0.05, w: 0.018, c: 0.9, b: 0.9 },
+        { k: 'tri', x1: 0.55, y1: 0.05, x2: 0.55, y2: -0.17, x3: 0.88, y3: -0.06 + wv, c: 0.5, b: 1.1, fill: 0.75 },
+        { k: 'circ', x: -0.8, y: 0.55, rx: 0.17, c: 0.67, b: 0.85, fill: 0.6 },
+        { k: 'arc', x: -0.8, y: 0.55, rx: 0.32, ry: 0.07, a0: 0, a1: TAU, w: 0.025, c: 0.83, b: 0.9, rot: -0.25 },
+        ...sparkle(0.6, 0.65, 0.06, lt, 1, 1), ...sparkle(0.15, 0.85, 0.04, lt, 1, 2),
+      );
+      drawParts(o, n - nS, r, parts, nS);
+    },
+  },
+
+  chef: {
+    describe: 'A cheerful chef in a tall puffy hat tossing food high out of a flaming pan with a flourish, sparkles flying. Chefs, cooking with flair, kitchens, secret sauce.',
+    params: { size: 1, every: 2.2 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.65, S = 1.05 * p.size;
+      const u = fract(lt / p.every), toss = 0.12 * pow(max(0, sin(u * TAU)), 2);
+      const fig = figParts({ c: 0.95, b: 0.8, tilt: -0.15, smile: true, armF: [1.45 + toss, 0.25], armB: [2.4 + 0.25 * sin(lt * 1.2), 0.5] });
+      const hd = fig.head;
+      const hat = [
+        { k: 'rect', x: hd[0], y: hd[1] + 0.12, w: 0.15, h: 0.1, c: 1, b: 0.75, fill: 0.3 },
+        { k: 'circ', x: hd[0] - 0.06, y: hd[1] + 0.22, rx: 0.075, c: 1, b: 0.75, fill: 0.2 },
+        { k: 'circ', x: hd[0] + 0.06, y: hd[1] + 0.22, rx: 0.075, c: 1, b: 0.75, fill: 0.2 },
+        { k: 'circ', x: hd[0], y: hd[1] + 0.27, rx: 0.08, c: 1, b: 0.75, fill: 0.2 },
+        { k: 'line', x1: hd[0] + 0.02, y1: hd[1] - 0.045, x2: hd[0] + 0.1, y2: hd[1] - 0.02, w: 0.015, c: 0.12, b: 1, wt: 0.03 },
+      ];
+      let parts = place([...fig.parts, ...hat], { x: -0.55, y: G, s: S });
+      const [hx, hy] = [-0.55 + fig.hand[0][0] * S, G + fig.hand[0][1] * S];
+      const px = hx + 0.38, py = hy + 0.02;
+      parts.push(
+        { k: 'line', x1: hx, y1: hy, x2: px - 0.2, y2: py, w: 0.03, c: 0.25, b: 1 },
+        { k: 'circ', x: px, y: py, rx: 0.22, ry: 0.06, c: 0.2, b: 1, fill: 0.6, rot: -toss },
+      );
+      for (let k = 0; k < 5; k++) {
+        const f = 0.5 + 0.5 * sin(lt * 3 + k * 1.9);
+        parts.push({ k: 'tri', x1: px - 0.18 + k * 0.09, y1: py - 0.06, x2: px - 0.14 + k * 0.09, y2: py - 0.06, x3: px - 0.16 + k * 0.09 + 0.02 * sin(lt * 4 + k), y3: py - 0.2, c: 0.55 + 0.25 * f, b: 0.6 + 0.5 * f, fill: 0.8, wt: 0.05 });
+      }
+      for (let k = 0; k < 4; k++) {
+        const v = fract(lt / p.every + k * 0.12), h = 4 * v * (1 - v);
+        parts.push({ k: 'circ', x: px - 0.08 + k * 0.06 + 0.1 * sin(PI * v) * (k % 2 ? 1 : -1), y: py + 0.05 + 0.85 * h, rx: 0.04, c: [0.5, 0.33, 0.83, 0.67][k], b: 1.05, fill: 0.8 });
+      }
+      parts.push(
+        { k: 'rect', x: 0.75, y: G + 0.2, w: 0.9, h: 0.4, c: 0.3, b: 0.7, fill: 0.35 },
+        { k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.012, c: 0.5, b: 0.6, wt: 0.4 },
+        ...sparkle(px + 0.35, py + 0.55, 0.06, lt, 1, 1), ...sparkle(px - 0.3, py + 0.75, 0.05, lt, 0.83, 2), ...sparkle(0.85, 0.65, 0.05, lt, 1, 3),
+      );
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  teacher: {
+    describe: 'A teacher pointing at a chalkboard whose drawings come alive: a rocket lifting off the board, a star, a heart and 1+1=2, with sparkles floating out into the room. Teachers, school, lessons, learning, bringing ideas to life.',
+    params: { size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const G = -0.7, S = 1.0 * p.size;
+      const fig = figParts({ c: 0.5, b: 1, tilt: -0.25, smile: true, armF: [2.0 + 0.12 * sin(lt * 1.5), 0.1], armB: [0.3, 0.6] });
+      let parts = place(fig.parts, { x: -0.85, y: G, s: S });
+      const [hx, hy] = [-0.85 + fig.hand[0][0] * S, G + fig.hand[0][1] * S];
+      const a = 0.35 + 0.08 * sin(lt * 1.5);
+      parts.push({ k: 'line', x1: hx, y1: hy, x2: hx + 0.4 * cos(a), y2: hy + 0.4 * sin(a), w: 0.015, c: 0.8, b: 1 });
+      const bx = 0.3, by = 0.15, bw = 1.25, bh = 0.85;
+      parts.push(
+        { k: 'rect', x: bx, y: by, w: bw, h: bh, c: 0.33, b: 0.45, fill: 0.85 },
+        { k: 'rect', x: bx, y: by, w: bw + 0.06, h: bh + 0.06, c: 0.67, b: 0.8, fill: 0 },
+        { k: 'rect', x: bx, y: by - bh / 2 - 0.06, w: bw, h: 0.03, c: 0.67, b: 0.7, fill: 0.6 },
+      );
+      const lift = smooth(1, 6, lt) * 0.35;
+      const rk = place([
+        { k: 'rect', x: 0, y: 0, w: 0.08, h: 0.22, c: 1, b: 1.1, fill: 0.3 },
+        { k: 'tri', x1: -0.04, y1: 0.11, x2: 0.04, y2: 0.11, x3: 0, y3: 0.2, c: 0.5, b: 1.1, fill: 0.6 },
+        { k: 'tri', x1: -0.04, y1: -0.11, x2: -0.1, y2: -0.15, x3: -0.04, y3: -0.03, c: 1, b: 1, fill: 0.5 },
+        { k: 'tri', x1: 0.04, y1: -0.11, x2: 0.1, y2: -0.15, x3: 0.04, y3: -0.03, c: 1, b: 1, fill: 0.5 },
+        { k: 'tri', x1: -0.03, y1: -0.12, x2: 0.03, y2: -0.12, x3: 0, y3: -0.2 - 0.03 * sin(lt * 6), c: 0.75, b: 1.1, fill: 0.8 },
+      ], { x: bx - 0.35 + 0.03 * sin(lt * 1.3), y: by - 0.1 + lift, rot: 0.15 * sin(lt * 0.9), s: 1.2 });
+      parts.push(...rk);
+      const st = [];
+      for (let k = 0; k < 5; k++) {
+        const a1 = PI / 2 + k * TAU / 5, a2 = PI / 2 + (k + 2) * TAU / 5;
+        st.push({ k: 'line', x1: 0.12 * cos(a1), y1: 0.12 * sin(a1), x2: 0.12 * cos(a2), y2: 0.12 * sin(a2), w: 0.014, c: 0.83, b: 1.1 });
+      }
+      parts.push(...place(st, { x: bx + 0.05, y: by + 0.18 + 0.03 * sin(lt * 1.1), rot: lt * 0.4 }));
+      parts.push(...place([
+        { k: 'circ', x: -0.05, y: 0.03, rx: 0.06, c: 0.5, b: 1, fill: 0.2 }, { k: 'circ', x: 0.05, y: 0.03, rx: 0.06, c: 0.5, b: 1, fill: 0.2 },
+        { k: 'tri', x1: -0.105, y1: 0.01, x2: 0.105, y2: 0.01, x3: 0, y3: -0.12, c: 0.5, b: 1, fill: 0.2 },
+      ], { x: bx + 0.42, y: by + 0.18 + 0.03 * sin(lt * 1.4 + 1), s: 1 + 0 * lt }));
+      const eq = [[0, 0, 0, 0.1], [0.06, 0.05, 0.14, 0.05], [0.1, 0.01, 0.1, 0.09], [0.2, 0, 0.2, 0.1], [0.26, 0.03, 0.34, 0.03], [0.26, 0.07, 0.34, 0.07]];
+      for (const [x1, y1, x2, y2] of eq) parts.push({ k: 'line', x1: bx + 0.12 + x1, y1: by - 0.25 + y1, x2: bx + 0.12 + x2, y2: by - 0.25 + y2, w: 0.012, c: 1, b: 1, wt: 0.04 });
+      parts.push(...place([
+        { k: 'arc', x: 0, y: 0.06, rx: 0.06, ry: 0.04, a0: 0, a1: PI, w: 0.012, c: 1, b: 1 },
+        { k: 'line', x1: 0.06, y1: 0.06, x2: -0.06, y2: -0.05, w: 0.012, c: 1, b: 1 },
+        { k: 'line', x1: -0.06, y1: -0.05, x2: 0.07, y2: -0.05, w: 0.012, c: 1, b: 1 },
+      ], { x: bx + 0.12 + 0.46, y: by - 0.2 }));
+      for (let k = 0; k < 6; k++) {
+        const f = fract(lt * 0.15 + k / 6);
+        parts.push(...sparkle(bx - 0.5 + k * 0.2 + 0.1 * sin(lt + k), by + 0.3 + f * 0.6, 0.035, lt, k % 2 ? 1 : 0.83, k));
+      }
+      parts.push({ k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.012, c: 0.5, b: 0.6, wt: 0.4 });
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  bedtime: {
+    describe: 'Bedtime as a quest: a child tucked into bed waving a toy sword, a parent beside them reading from a storybook with the other hand raised like a knight, the shadow of a castle with flags on the wall and a moon in the window. Bedtime, parents, stories, quests, adventures at night.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const G = -0.65, S = p.size;
+      const parts = [];
+      parts.push(
+        { k: 'rect', x: -0.75, y: 0.5, w: 0.5, h: 0.5, c: 0.17, b: 0.6, fill: 0.5 },
+        { k: 'rect', x: -0.75, y: 0.5, w: 0.54, h: 0.54, c: 0.45, b: 0.7, fill: 0 },
+        { k: 'line', x1: -0.75, y1: 0.25, x2: -0.75, y2: 0.75, w: 0.015, c: 0.45, b: 0.6, wt: 0.06 },
+        { k: 'circ', x: -0.65, y: 0.6, rx: 0.08, c: 1, b: 1, fill: 0.8 },
+        { k: 'circ', x: -0.62, y: 0.62, rx: 0.07, c: 0.17, b: 0.6, fill: 0.9, wt: 0.05 },
+      );
+      const cx = 0.45, cy = 0.05;
+      parts.push(
+        { k: 'rect', x: cx, y: cy, w: 0.6, h: 0.3, c: 0.25, b: 0.45, fill: 0.8 },
+        { k: 'rect', x: cx - 0.3, y: cy + 0.15, w: 0.14, h: 0.55, c: 0.25, b: 0.45, fill: 0.8 },
+        { k: 'rect', x: cx + 0.3, y: cy + 0.15, w: 0.14, h: 0.55, c: 0.25, b: 0.45, fill: 0.8 },
+        { k: 'tri', x1: cx - 0.39, y1: cy + 0.42, x2: cx - 0.21, y2: cy + 0.42, x3: cx - 0.3, y3: cy + 0.6, c: 0.25, b: 0.45, fill: 0.8 },
+        { k: 'tri', x1: cx + 0.21, y1: cy + 0.42, x2: cx + 0.39, y2: cy + 0.42, x3: cx + 0.3, y3: cy + 0.6, c: 0.25, b: 0.45, fill: 0.8 },
+        { k: 'tri', x1: cx - 0.3, y1: cy + 0.68, x2: cx - 0.3, y2: cy + 0.6, x3: cx - 0.17 + 0.02 * sin(lt * 2), y3: cy + 0.64, c: 0.5, b: 0.8, fill: 0.8 },
+        { k: 'tri', x1: cx + 0.3, y1: cy + 0.68, x2: cx + 0.3, y2: cy + 0.6, x3: cx + 0.43 + 0.02 * sin(lt * 2 + 1), y3: cy + 0.64, c: 0.5, b: 0.8, fill: 0.8 },
+        { k: 'rect', x: cx, y: cy + 0.03, w: 0.12, h: 0.2, c: 0.17, b: 0.4, fill: 0.9 },
+      );
+      for (let k = 0; k < 3; k++) parts.push({ k: 'rect', x: cx - 0.2 + k * 0.2, y: cy + 0.18, w: 0.08, h: 0.06, c: 0.25, b: 0.45, fill: 0.8 });
+      const bx = 0.25;
+      parts.push(
+        { k: 'rect', x: bx, y: G + 0.18, w: 1.0, h: 0.12, c: 0.33, b: 0.8, fill: 0.5 },
+        { k: 'rect', x: bx + 0.55, y: G + 0.28, w: 0.08, h: 0.55, c: 0.45, b: 0.8, fill: 0.4 },
+        { k: 'line', x1: bx - 0.45, y1: G + 0.12, x2: bx - 0.45, y2: G, w: 0.04, c: 0.45, b: 0.8 },
+        { k: 'line', x1: bx + 0.52, y1: G + 0.12, x2: bx + 0.52, y2: G, w: 0.04, c: 0.45, b: 0.8 },
+        { k: 'circ', x: bx + 0.38, y: G + 0.3, rx: 0.12, ry: 0.06, c: 1, b: 0.85, fill: 0.6 },
+        { k: 'circ', x: bx + 0.33, y: G + 0.38, rx: 0.08, c: 0.66, b: 1, fill: 0.55 },
+        { k: 'circ', x: bx - 0.05, y: G + 0.28, rx: 0.4, ry: 0.11, half: true, c: 0.5, b: 0.85, fill: 0.6 },
+      );
+      const sw = 0.3 * sin(lt * 1.4);
+      parts.push(...place([
+        { k: 'line', x1: 0, y1: 0, x2: 0, y2: 0.3, w: 0.025, c: 1, b: 1.1 },
+        { k: 'line', x1: -0.06, y1: 0.04, x2: 0.06, y2: 0.04, w: 0.025, c: 0.83, b: 1 },
+      ], { x: bx + 0.2, y: G + 0.36, rot: sw }));
+      const fig = figParts({ c: 0.67, b: 1, tilt: 0.1, smile: true, armF: [1.4, 0.3], armB: [2.6 + 0.15 * sin(lt * 1.2), 0.2] });
+      parts.push(...place(fig.parts, { x: -0.55, y: G, s: 1.05 }));
+      const [hx, hy] = [-0.55 + fig.hand[0][0] * 1.05, G + fig.hand[0][1] * 1.05];
+      parts.push(
+        { k: 'tri', x1: hx, y1: hy, x2: hx + 0.16, y2: hy + 0.1, x3: hx + 0.16, y3: hy - 0.04, c: 1, b: 1, fill: 0.7 },
+        { k: 'tri', x1: hx, y1: hy, x2: hx - 0.04, y2: hy + 0.14, x3: hx - 0.04, y3: hy - 0.01, c: 0.95, b: 0.9, fill: 0.7 },
+        ...sparkle(hx + 0.1, hy + 0.3, 0.04, lt, 1, 1), ...sparkle(hx + 0.3, hy + 0.45, 0.035, lt, 0.83, 2), ...sparkle(0.95, 0.75, 0.04, lt, 1, 3),
+        { k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.012, c: 0.33, b: 0.5, wt: 0.4 },
+      );
+      drawParts(o, n, r, place(parts, { s: S }));
+    },
+  },
+
+  moonwalk: {
+    describe: 'A person in a hat moonwalking smoothly backwards across the stage, holding a bulging trash bag, sliding away from a trash can, with a big full moon and stars behind. Taking out the trash, moonwalking, dancing, a big finish.',
+    params: { size: 1, slide: 12 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nS = floor(n * 0.15);
+      skyFill(o, 0, nS, r, { t, lt, A, kind: 'stars', floor: -0.45 });
+      const G = -0.6, S = 1.05 * p.size;
+      const go = smooth(0, p.slide, lt);
+      const x = 0.35 - 0.9 * go;
+      const s = 0.5 + 0.5 * sin(lt * 3.2), q = 1 - s;
+      const fig = figParts({ c: 0.6, b: 1, tilt: -0.05, lean: 0.12, smile: true, armF: [0.35, 0.6], armB: [0.6 + 0.2 * sin(lt * 1.6), 0.15],
+        legs: [[0.05 + 0.3 * s, -0.75 * s], [0.05 + 0.3 * q, -0.75 * q]] });
+      const hd = fig.head;
+      const hat = [
+        { k: 'rect', x: hd[0], y: hd[1] + 0.1, w: 0.14, h: 0.08, c: 0.33, b: 1, fill: 0.8 },
+        { k: 'line', x1: hd[0] - 0.12, y1: hd[1] + 0.06, x2: hd[0] + 0.13, y2: hd[1] + 0.06, w: 0.02, c: 0.33, b: 1, wt: 0.05 },
+        { k: 'line', x1: hd[0] - 0.07, y1: hd[1] + 0.085, x2: hd[0] + 0.07, y2: hd[1] + 0.085, w: 0.012, c: 0.95, b: 1, wt: 0.03 },
+      ];
+      const parts = place([...fig.parts, ...hat], { x, y: G + 0.03 * q, s: S });
+      const [hx, hy] = [x + fig.hand[1][0] * S, G + fig.hand[1][1] * S];
+      parts.push(
+        { k: 'circ', x: hx + 0.05, y: hy - 0.13, rx: 0.13, ry: 0.15, c: 0.2, b: 0.9, fill: 0.5 },
+        { k: 'tri', x1: hx, y1: hy, x2: hx - 0.06, y2: hy + 0.06, x3: hx + 0.07, y3: hy + 0.05, c: 0.2, b: 0.9, fill: 0.7, wt: 0.05 },
+        { k: 'circ', x: -0.6, y: 0.5, rx: 0.36, c: 1, b: 0.5, fill: 0.6 },
+        { k: 'circ', x: -0.7, y: 0.58, rx: 0.07, c: 0.83, b: 0.3, fill: 0.7 },
+        { k: 'circ', x: -0.5, y: 0.4, rx: 0.05, c: 0.83, b: 0.3, fill: 0.7 },
+        { k: 'rect', x: 0.95, y: G + 0.2, w: 0.26, h: 0.4, c: 0.33, b: 0.8, fill: 0.4 },
+        { k: 'rect', x: 0.95, y: G + 0.43, w: 0.32, h: 0.05, c: 0.33, b: 0.9, fill: 0.5 },
+        { k: 'line', x1: -A * 1.05, y1: G, x2: A * 1.05, y2: G, w: 0.015, c: 0.67, b: 0.6, wt: 0.5 },
+        ...sparkle(x + 0.25, G + 0.05, 0.04, lt, 1, 1), ...sparkle(-0.85, 0.7, 0.05, lt, 1, 2),
+      );
+      drawParts(o, n - nS, r, parts, nS);
+    },
+  },
+
+  notes: {
+    describe: 'Little music notes drifting and swaying across the screen like whistled tunes, around a whistling cartoon face (face:false for notes only). Whistling, humming, snaps, intros and outros, a happy tune.',
+    params: { face: true, count: 14, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      let parts = [];
+      if (p.face) parts = parts.concat(place(faceParts({ eyes: 'closed', mouth: 'whistle' }, lt), { y: 0.02 * sin(lt * 1.2), s: 0.85 * p.size, rot: 0.06 * sin(lt * 0.7) }));
+      for (let k = 0; k < p.count; k++) {
+        const h = hash(k + 1), f = fract(h + lt * (0.05 + 0.03 * hash(k * 2.3 + 2)));
+        const x = -A + f * 2 * A, y = (hash(k * 5.1 + 3) * 1.6 - 0.8) + 0.12 * sin(lt * 1.1 + k * 1.7);
+        parts.push(...noteParts(x, y, 0.9 + 0.6 * hash(k * 1.9), [0.5, 0.67, 0.83, 1][k % 4], 1.05 * pow(sin(PI * f), 0.5)));
+      }
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  glow: {
+    describe: 'A soft glowing light in the middle of a restless field of dim drifting static, which slowly clears away around it. A quiet voice cutting through the noise, intuition, a small hope, "when the world gets loud". warm (0..1) turns the light from pale blue to gold; clear (0..1) is how far the noise opens up around it.',
+    params: { size: 1, warm: 0.3, clear: 1 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nG = floor(n * 0.3), R = 0.11 * p.size * (1 + 0.04 * sin(lt * 0.7));
+      softGlow(o, 0, nG, r, { lt, x: 0, y: 0.02 * sin(lt * 0.5), R, c: warmC(0.55, 0.85, p.warm), halo: 3.2 });
+      const hole = (0.1 + 0.32 * smooth(0.3, 6, lt)) * p.clear * p.size;
+      const e = audio ? audio.energy : 0.5;
+      for (let i = nG; i < n; i++) {
+        let x = (r1[i] * 2 - 1) * A * 1.05 + 0.05 * sin(t * (1.1 + r2[i] * 1.7) + r0[i] * 60);
+        let y = (r3[i] * 2 - 1) * 1.05 + 0.05 * cos(t * (0.9 + r4[i] * 1.5) + r0[i] * 90);
+        const d = Math.hypot(x, y);
+        if (d < hole) { const f = (hole + (hole - d) * 0.5) / max(d, 1e-3); x *= f; y *= f; }
+        const tw = 0.5 + 0.5 * sin(t * (1.5 + r2[i] * 2.5) + r1[i] * 70);
+        o.x[i] = x; o.y[i] = y; o.c[i] = 0.2 + 0.32 * r4[i];
+        o.b[i] = (0.12 + 0.55 * tw * tw) * (0.7 + 0.5 * e) * smooth(hole * 0.9, hole * 1.6, d); o.s[i] = 0.7 + 0.9 * r4[i];
+      }
+    },
+  },
+
+  crossroads: {
+    describe: 'A lone figure standing where a road splits in two under a night sky, a signpost pointing both ways beside them, looking left and right. turn:true makes them turn around turnAt seconds in, and a small light starts glowing in their chest. Choices, doubt, "it turns me around", walking the line.',
+    params: { turn: false, turnAt: 1.5, warm: 0.2, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, cR = warmC(0.36, 0.67, w), H = 0.03;
+      const k = p.turn ? smooth(p.turnAt, p.turnAt + 1.8, lt) : 0;
+      const roads = [
+        Ln(-0.62, -1.06, -0.12, -0.3, 0.012, cR, { b: 0.7, wt: 0.5 }), Ln(0.62, -1.06, 0.12, -0.3, 0.012, cR, { b: 0.7, wt: 0.5 }),
+        Ln(-0.12, -0.3, -A * 0.98, -0.02, 0.01, cR, { b: 0.6, wt: 0.5 }), Ln(0, -0.2, -A * 0.85, 0.01, 0.008, cR, { b: 0.5, wt: 0.4 }),
+        Ln(0.12, -0.3, A * 0.98, -0.02, 0.01, cR, { b: 0.6, wt: 0.5 }), Ln(0, -0.2, A * 0.85, 0.01, 0.008, cR, { b: 0.5, wt: 0.4 }),
+        Ln(-A * 1.05, H, A * 1.05, H, 0.006, cR, { b: 0.35, wt: 0.3 }),
+      ];
+      for (let j = 0; j < 4; j++) { const y1 = -1 + j * 0.17, L = 0.07 - j * 0.012; roads.push(Ln(0, y1, 0, y1 + L, 0.012, cR, { b: 0.5, wt: 0.04 })); }
+      const cS = warmC(0.4, 0.62, w), px = 0.5;
+      const sign = [Ln(px, -0.46, px, 0.0, 0.025, cS, { wt: 0.25 }),
+        Ln(px + 0.02, -0.06, px - 0.2, -0.02, 0.05, cS, { b: 0.8, wt: 0.2 }), Tr(px - 0.2, 0.01, px - 0.2, -0.05, px - 0.26, -0.015, cS, { wt: 0.05 }),
+        Ln(px - 0.02, -0.15, px + 0.2, -0.18, 0.05, cS, { b: 0.8, wt: 0.2 }), Tr(px + 0.2, -0.15, px + 0.2, -0.21, px + 0.26, -0.185, cS, { wt: 0.05 })];
+      const look = p.turn ? 1.6 * sin(lt * 0.8) * (1 - k) : 1.6 * sin(lt * 0.8);
+      const fig = personParts({ lean: 0.03 * sin(lt * 0.6), look, armL: -0.12, armR: 0.2, elR: 0.15, glow: k, glowC: warmC(0.75, 0.95, w) }, warmC(0.5, 0.78, w), 0.6);
+      const nP = floor(n * 0.72);
+      drawParts(o, nP, r, [...roads, ...sign, ...place(fig, { x: -0.02, y: -0.44, s: 0.52 * p.size, fx: k > 0 ? cos(PI * k) : 1 })]);
+      soften(o, 0, nP, 1 - 0.35 * w);
+      nightStars(o, nP, n - nP, r, { t, A, floor: H + 0.05 });
+    },
+  },
+
+  chest: {
+    describe: 'A person seen from the chest up in soft outline, with a warm light glowing in their chest that swells slowly like a calm heartbeat, and faint ribs curving around it (ribs:false hides them). Feeling it in your bones and your chest, gut feeling, instinct, the heart. period is the seconds between heartbeats: slow and smooth, never a flash.',
+    params: { size: 1, warm: 0.5, period: 1.8, ribs: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const w = p.warm, S = p.size, cB = warmC(0.42, 0.62, w);
+      const parts = [Ci(0, 0.5, 0.16, 0.2, cB, { b: 0.8, fill: 0.15, wt: 1.0 })];
+      for (const sd of [-1, 1]) {
+        parts.push(Ln(sd * 0.065, 0.31, sd * 0.08, 0.17, 0.012, cB, { b: 0.75, wt: 0.12 }),
+          Ln(sd * 0.08, 0.17, sd * 0.4, 0.1, 0.014, cB, { b: 0.8, wt: 0.35 }),
+          Ac(sd * 0.4, -0.02, 0.12, 0.12, sd > 0 ? 0 : PI / 2, sd > 0 ? PI / 2 : PI, 0.014, cB, { b: 0.8, wt: 0.18 }),
+          Ln(sd * 0.52, -0.02, sd * 0.57, -1.06, 0.014, cB, { b: 0.7, wt: 0.8 }));
+        if (p.ribs) for (let k = 0; k < 4; k++) {
+          const y = -0.05 - k * 0.12, rx = 0.3 - 0.015 * k;
+          parts.push(Ac(0, y, rx, 0.1, sd > 0 ? 0.12 : PI / 2 + 0.28, sd > 0 ? PI / 2 - 0.28 : PI - 0.12, 0.01, cB, { b: 0.35, wt: 0.12 }));
+        }
+      }
+      if (p.ribs) parts.push(Ln(0, 0.02, 0, -0.5, 0.012, cB, { b: 0.3, wt: 0.12 }));
+      const nP = floor(n * 0.4), nH = floor(n * 0.35);
+      drawParts(o, nP, r, place(parts, { s: S, y: -0.05 })); soften(o, 0, nP, 1 - 0.35 * w);
+      const beat = 0.5 - 0.5 * cos(TAU * lt / p.period), sw = 1 + 0.07 * beat * beat;
+      const hx0 = 0, hy0 = -0.3 * S, sc = 0.0105 * S * sw, cH = warmC(0.62, 0.83, w);
+      for (let i = nP; i < nP + nH; i++) {
+        const th = r1[i] * TAU, s3 = sin(th), out = r0[i] < 0.4, f = out ? 1 : sqrt(r2[i]);
+        o.x[i] = hx0 + 16 * s3 * s3 * s3 * f * sc; o.y[i] = hy0 + (13 * cos(th) - 5 * cos(2 * th) - 2 * cos(3 * th) - cos(4 * th) + 2.5) * f * sc;
+        o.c[i] = min(1, cH + 0.17 * (1 - f)); o.b[i] = (out ? 0.95 : 0.35 + 0.6 * (1 - f)) * (0.85 + 0.2 * beat); o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+      softGlow(o, nP + nH, n - nP - nH, r, { lt, x: hx0, y: hy0 + 0.01, R: 0.11 * S * sw, c: cH, b: 0.55 + 0.25 * beat, halo: 3.5 });
+    },
+  },
+
+  compass: {
+    describe: 'A round compass seen from above: an outer ring with tick marks, a four-pointed star and a glowing needle that swings, slows and settles pointing at point degrees (0 = up, 90 = right). Direction, guidance, "no map, no sign", "a compass buried deep in me", "pointing where I\'m meant to be".',
+    params: { point: 25, swing: 70, settle: 2.5, size: 1, warm: 0.5 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, cR = warmC(0.42, 0.66, w), cN = warmC(0.72, 0.9, w);
+      const ang = (p.point + p.swing * Math.exp(-lt / p.settle) * cos(lt * 1.7)) * PI / 180;
+      const parts = [Ac(0, 0, 1, 1, 0, TAU, 0.035, cR, { b: 0.95, wt: 2.6 }), Ac(0, 0, 0.88, 0.88, 0, TAU, 0.012, cR, { b: 0.5, wt: 1.2 })];
+      for (let k = 0; k < 32; k++) {
+        const a = k * TAU / 32, L = k % 8 === 0 ? 0.14 : k % 4 === 0 ? 0.09 : 0.05;
+        parts.push(Ln(0.88 * sin(a), 0.88 * cos(a), (0.88 - L) * sin(a), (0.88 - L) * cos(a), 0.014, cR, { b: 0.7, wt: 0.03 + L * 0.4 }));
+      }
+      for (let k = 0; k < 4; k++) {
+        const big = k % 2 === 0 ? 0.62 : 0.5;
+        parts.push(...place([Tr(0, big, -0.09, 0.09, 0.09, 0.09, cR, { b: 0.55, fill: 0.4 })], { rot: k * PI / 2 }));
+        parts.push(...place([Tr(0, 0.3, -0.05, 0.05, 0.05, 0.05, cR, { b: 0.4, fill: 0.4 })], { rot: k * PI / 2 + PI / 4 }));
+      }
+      parts.push(...place([Tr(0, 0.74, -0.075, 0, 0.075, 0, cN, { b: 1.3, fill: 0.55, wt: 0.9 }), Tr(0, -0.6, -0.075, 0, 0.075, 0, cR, { b: 0.55, fill: 0.5, wt: 0.6 }),
+        Ci(0, 0, 0.05, 0.05, cN, { b: 1.2, fill: 0.7, wt: 0.15 })], { rot: -ang }));
+      const S = 0.66 * p.size, nP = floor(n * 0.78), nG = floor(n * 0.08);
+      drawParts(o, nP, r, place(parts, { s: S })); soften(o, 0, nP, 1 - 0.35 * w);
+      softGlow(o, nP, nG, r, { lt, x: 0.7 * S * sin(ang), y: 0.7 * S * cos(ang), R: 0.03, c: cN, b: 0.8, halo: 3 });
+      nightStars(o, nP + nG, n - nP - nG, r, { t, A, floor: -1.05, c: warmC(0.6, 0.9, w) });
+      for (let i = nP + nG; i < n; i++) if (Math.hypot(o.x[i], o.y[i]) < 0.75) o.b[i] *= 0.15;
+    },
+  },
+
+  leap: {
+    describe: 'A figure runs to the edge of a cliff and leaps across a dark gap to the other side, landing with arms raised, under a night sky with a warm glow on the far side. leapAt is when the jump starts (seconds into the scene). Leaping, taking a chance, "the moment just before I leap", courage, trust.',
+    params: { leapAt: 1.4, warm: 0.4, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, cG = warmC(0.36, 0.6, w), L0 = -0.42, R0 = -0.36, eL = -0.38, eR = 0.38;
+      const ground = [Ln(-A * 1.05, L0, eL, L0, 0.014, cG, { b: 0.8, wt: 0.7 }), Ln(eL, L0, eL - 0.06, -1.06, 0.014, cG, { b: 0.6, wt: 0.4 }), Rb((-A * 1.05 + eL) / 2, -1.06, A * 1.05 + eL, 1.06 + L0, cG, { b: 0.35, fill: 0.9, wt: 0.6 }),
+        Ln(eR, R0, A * 1.05, R0, 0.014, cG, { b: 0.8, wt: 0.7 }), Ln(eR, R0, eR + 0.06, -1.06, 0.014, cG, { b: 0.6, wt: 0.4 }), Rb((eR + A * 1.05) / 2, -1.06, A * 1.05 - eR, 1.06 + R0, cG, { b: 0.35, fill: 0.9, wt: 0.6 })];
+      const la = p.leapAt, u = clamp01((lt - la) / 1.5), land = smooth(la + 1.5, la + 2.3, lt), air = smooth(la - 0.15, la + 0.25, lt) * (1 - smooth(la + 1.3, la + 1.6, lt));
+      let x, y;
+      if (lt < la) { x = -1.2 + 0.75 * clamp01(lt / la); y = L0; }
+      else { const uu = u * u * (3 - 2 * u) * 0.3 + u * 0.7; x = -0.45 + 0.95 * uu; y = L0 + (R0 - L0) * uu + 0.42 * sin(PI * uu); }
+      if (lt > la + 1.5) x = 0.5 + 0.05 * smooth(la + 1.5, la + 2.3, lt);
+      const run = walkPose(lt * 8, 0.55 * (1 - smooth(la - 0.1, la + 0.1, lt))), jump = { legL: -0.9, knL: 0.9, legR: 0.75, knR: 0.2, armL: 2.3, armR: 2.6, elL: 0.2, elR: 0.1 };
+      const up = { legL: -0.12, legR: 0.12, armL: -2.55, armR: 2.55, elL: -0.15, elR: 0.15 };
+      const pose = {};
+      for (const key of ['legL', 'legR', 'knL', 'knR', 'armL', 'armR', 'elL', 'elR']) {
+        const a = run[key] || 0, b = jump[key] || 0, c = up[key] || 0;
+        pose[key] = (a * (1 - air) + b * air) * (1 - land) + c * land;
+      }
+      pose.lean = 0.25 * (1 - land) * (lt < la + 1.5 ? 1 : 0.4);
+      pose.glow = 0.3 + 0.7 * land; pose.glowC = warmC(0.75, 0.95, w);
+      const nP = floor(n * 0.62), nGl = floor(n * 0.13);
+      drawParts(o, nP, r, [...ground, ...place(personParts(pose, warmC(0.5, 0.8, w), 0.7), { x, y, s: 0.42 * p.size })]);
+      soften(o, 0, nP, 1 - 0.35 * w);
+      softGlow(o, nP, nGl, r, { lt, x: 1.05, y: 0.3, R: 0.07, c: warmC(0.6, 0.85, w), b: 0.55 + 0.35 * land, halo: 5 });
+      nightStars(o, nP + nGl, n - nP - nGl, r, { t, A, floor: -0.25 });
+    },
+  },
+
+  people: {
+    describe: 'A person standing in the middle with a soft light in their chest, and other people around them. mode:"close" has the others walk in from the sides and gather close in a warm glow; mode:"away" starts them close and lets them drift apart and fade into the dark. time is how long the walk takes. Friends, "the people that I let come close", "the ones I should have let go", belonging, letting go.',
+    params: { mode: 'close', count: 4, time: 4, warm: 0.4, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const w = p.warm, G = -0.62, N = max(2, min(6, floor(p.count))), close = p.mode !== 'away';
+      const u = smooth(0, p.time, lt), parts = [];
+      parts.push(...place(personParts({ armL: -0.15, armR: 0.15, glow: close ? 0.5 + 0.5 * u : 0.9 - 0.3 * u, glowC: warmC(0.75, 0.95, w) }, warmC(0.55, 0.82, w), 0.7), { x: 0, y: G, s: 0.62 * p.size }));
+      for (let k = 0; k < N; k++) {
+        const sd = k % 2 ? 1 : -1, row = floor(k / 2);
+        const near = sd * (0.36 + 0.27 * row), far = sd * (1.3 + 0.25 * row);
+        const x = close ? far + (near - far) * u : near + (far * 1.15 - near) * u;
+        const mv = sin(PI * u) * (lt < p.time ? 1 : 0), pose = walkPose(lt * 5 + k, 0.35 * mv);
+        const reach = close ? 0.7 * smooth(0.75, 1, u) : 0.7 * (1 - smooth(0, 0.25, u));
+        if (sd < 0) { pose.armR += reach; } else { pose.armL -= reach; }
+        const fade = close ? 1 : 1 - 0.85 * u;
+        const c = close ? warmC(0.4, 0.75, w * (0.4 + 0.6 * u)) : warmC(0.45, 0.7, w * (1 - u));
+        parts.push(...place(personParts(pose, c, 0.55 * fade), { x: x * p.size, y: G + 0.03 * row, s: (0.56 - 0.05 * row) * p.size }));
+      }
+      parts.push(Ln(-A * 1.05, G - 0.005, A * 1.05, G - 0.005, 0.01, warmC(0.36, 0.6, w), { b: 0.5, wt: 0.6 }));
+      const nP = floor(n * 0.62), nGl = floor(n * 0.12);
+      drawParts(o, nP, r, parts); soften(o, 0, nP, 1 - 0.35 * w);
+      softGlow(o, nP, nGl, r, { lt, x: 0, y: G + 0.35, R: 0.2, c: warmC(0.6, 0.85, w), b: close ? 0.15 + 0.35 * u : 0.4 - 0.3 * u, halo: 2.5 });
+      nightStars(o, nP + nGl, n - nP - nGl, r, { t, A, floor: G });
+    },
+  },
+
+  pathhome: {
+    describe: 'A winding path leading through dark fields up to a little house on the horizon with a warm light in its window, and a small figure walking up the path towards it (walk:false leaves the path empty). Coming back home, finding the way back, "every time I come back home", "it was there all along".',
+    params: { warm: 0.6, walk: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const w = p.warm, H = 0.08;
+      const py = (d) => H - 0.02 - (H + 1.1) * pow(1 - d, 1.8);
+      const pxc = (d) => 0.5 * sin(d * 5 + 0.6) * pow(1 - d, 1.2);
+      const hw = (d) => 0.75 * pow(1 - d, 1.6) + 0.012;
+      const nHo = floor(n * 0.07), nF = floor(n * 0.07), nWin = floor(n * 0.08), nE = floor(n * 0.3), nI = floor(n * 0.1), nFi = floor(n * 0.14);
+      const cH = warmC(0.4, 0.62, w), cL = warmC(0.75, 0.95, w), hx = pxc(1), hy = H - 0.005;
+      drawParts(o, nHo, r, place([Rb(0, 0, 0.16, 0.1, cH, { b: 0.8 }), Tr(-0.1, 0.1, 0.1, 0.1, 0, 0.18, cH, { b: 0.8 }), Rb(0.035, 0.03, 0.04, 0.04, cL, { b: 1.6, fill: 0.8 })], { x: hx, y: hy, s: 0.9 * p.size }));
+      let i0 = nHo;
+      if (p.walk) {
+        const d = 0.08 + 0.3 * smooth(0, 14, lt), s = 0.34 * pow(1 - d, 1.3);
+        drawParts(o, nF, r, place(personParts(walkPose(lt * 4, 0.3), warmC(0.5, 0.78, w), 0.7), { x: pxc(d), y: py(d), s }), i0);
+      } else for (let i = i0; i < i0 + nF; i++) { o.x[i] = hx; o.y[i] = hy + 0.05; o.c[i] = cL; o.b[i] = 0.2; o.s[i] = 0.6; }
+      i0 += nF;
+      softGlow(o, i0, nWin, r, { lt, x: hx + 0.03 * p.size, y: hy + 0.05 * p.size, R: 0.02, c: cL, b: 0.9, halo: 6 }); i0 += nWin;
+      for (let i = i0; i < i0 + nE + nI; i++) {
+        const edge = i < i0 + nE, d = pow(r1[i], 0.7), sd = r2[i] < 0.5 ? -1 : 1;
+        const off = edge ? sd * hw(d) : (r2[i] * 2 - 1) * hw(d) * 0.9;
+        o.x[i] = pxc(d) + off + (r3[i] - 0.5) * 0.01; o.y[i] = py(d) + (edge ? 0 : (r3[i] - 0.5) * 0.02 * (1 - d));
+        const glowPath = 0.5 + 0.5 * smooth(0.6, 1, d);
+        o.c[i] = edge ? warmC(0.42, 0.7, w * glowPath) : warmC(0.36, 0.6, w); o.b[i] = edge ? 0.25 + 0.4 * (1 - d) : 0.08 + 0.12 * r4[i]; o.s[i] = 0.5 + 0.7 * r4[i] * (1 - 0.5 * d);
+      }
+      i0 += nE + nI;
+      for (let i = i0; i < i0 + nFi; i++) {
+        const d = pow(r1[i], 0.6), x = (r2[i] * 2 - 1) * A * 1.05;
+        o.x[i] = x + 0.01 * sin(t * 0.8 + r0[i] * 30); o.y[i] = py(d) + (r3[i] - 0.5) * 0.04;
+        if (abs(x - pxc(d)) < hw(d) * 1.1) o.x[i] += (x > pxc(d) ? 1 : -1) * hw(d) * 1.2;
+        o.c[i] = 0.2 + 0.2 * r4[i]; o.b[i] = 0.1 + 0.22 * (1 - d); o.s[i] = 0.5 + 0.5 * r4[i];
+      }
+      i0 += nFi;
+      nightStars(o, i0, n - i0, r, { t, A, floor: H + 0.04 });
+    },
+  },
+
+  lantern: {
+    describe: 'An old lantern standing on the ground in the dark, its flame burning calm and steady, a warm glow around it and on the ground, with a few slow sparks drifting up. A steady light, hope, "a truth in me that don\'t fade away", "it\'s always there", quiet endings.',
+    params: { size: 1, warm: 0.8 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const w = p.warm, S = p.size, cF = warmC(0.42, 0.62, w), cL = warmC(0.78, 0.95, w), G = -0.62;
+      const frame = [Rb(0, 0, 0.42, 0.05, cF, { b: 0.8 }), Rb(0, 0.05, 0.36, 0.03, cF, { b: 0.7 }),
+        Ln(-0.16, 0.08, -0.16, 0.58, 0.02, cF), Ln(0.16, 0.08, 0.16, 0.58, 0.02, cF), Ln(-0.055, 0.08, -0.055, 0.58, 0.01, cF, { b: 0.5 }), Ln(0.055, 0.08, 0.055, 0.58, 0.01, cF, { b: 0.5 }),
+        Rb(0, 0.58, 0.38, 0.035, cF, { b: 0.8 }), Tr(-0.2, 0.615, 0.2, 0.615, 0, 0.75, cF, { b: 0.75 }), Rb(0, 0.75, 0.06, 0.03, cF),
+        Ac(0, 0.8, 0.09, 0.09, 0, PI, 0.016, cF, { b: 0.8 })];
+      const nP = floor(n * 0.28), nFl = floor(n * 0.17), nHa = floor(n * 0.24), nGr = floor(n * 0.13);
+      drawParts(o, nP, r, place(frame, { y: G, s: S })); soften(o, 0, nP, 1 - 0.35 * w);
+      const fy = G + 0.2 * S, fh = 0.22 * S;
+      for (let i = nP; i < nP + nFl; i++) {
+        const v = r1[i], wd = 0.055 * S * pow(sin(PI * min(1, v * 1.15)), 0.8) * (1 - 0.45 * v), core = r0[i] < 0.45;
+        const sway = 0.01 * S * sin(lt * 1.3 + v * 2.5) * v;
+        o.x[i] = (r2[i] * 2 - 1) * wd * (core ? 0.45 : 1) + sway; o.y[i] = fy + v * fh;
+        o.c[i] = core ? 1 : cL; o.b[i] = core ? 0.8 : 0.55 + 0.3 * (1 - v); o.s[i] = 0.6 + 0.7 * r4[i];
+      }
+      softGlow(o, nP + nFl, nHa, r, { lt, x: 0, y: fy + fh * 0.4, R: 0.09 * S, c: cL, b: 0.7, halo: 5.5 });
+      let i0 = nP + nFl + nHa;
+      for (let i = i0; i < i0 + nGr; i++) {
+        const th = r1[i] * TAU, rho = pow(r2[i], 0.6);
+        o.x[i] = 0.85 * S * rho * cos(th); o.y[i] = G - 0.015 + 0.08 * S * rho * sin(th);
+        o.c[i] = warmC(0.5, 0.8, w); o.b[i] = 0.08 + 0.3 * (1 - rho); o.s[i] = 0.5 + 0.6 * r4[i];
+      }
+      i0 += nGr;
+      for (let i = i0; i < n; i++) {
+        if (r0[i] < 0.1) {
+          const f = fract(lt * (0.05 + 0.04 * r2[i]) + r3[i]);
+          o.x[i] = (r1[i] - 0.5) * 0.5 * S + 0.1 * sin(lt * 0.7 + r3[i] * 20) * f; o.y[i] = G + 0.8 * S + f * 1.1;
+          o.c[i] = cL; o.b[i] = 0.7 * sin(PI * f) * (0.4 + 0.6 * r4[i]); o.s[i] = 0.5 + 0.5 * r4[i];
+        } else {
+          const tw = 0.5 + 0.5 * sin(t * (0.4 + r2[i]) + r0[i] * 40);
+          o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = G + r3[i] * (1.05 - G); o.c[i] = 0.3 + 0.2 * r4[i]; o.b[i] = 0.03 + 0.15 * tw * tw; o.s[i] = 0.5 + 0.5 * r4[i];
+        }
+      }
+    },
+  },
+
+  // ---------- resilience scenes (Adapt and Move On) ----------
+
+  puzzle: {
+    describe: 'A jigsaw puzzle made of glowing pieces. mode "build" (default) flies scattered pieces into place one by one; "spill" breaks a finished puzzle apart into drifting pieces; "both" spills it, then rebuilds it rebuildAt seconds in. Puzzles, pieces, a mess, plans, fixing things, "reset", rebuilding.',
+    params: { mode: 'build', build: 3, rebuildAt: 3, cols: 4, rows: 3, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nb = floor(n * 0.1);
+      sparkles(o, 0, nb, r, { t, A });
+      soften(o, 0, nb, 0.5);
+      const C = max(2, floor(p.cols)), R = max(2, floor(p.rows)), S = p.size;
+      const W = 1.5 * S, H = 1.05 * S, pw = W / C, ph = H / R, kr = min(pw, ph) * 0.15;
+      const parts = [];
+      for (let k = 0; k < C * R; k++) {
+        const cx = (k % C), cy = floor(k / C);
+        const hx = -W / 2 + (cx + 0.5) * pw, hy = -H / 2 + (cy + 0.5) * ph;
+        const st = hash(k * 7 + 1) * 0.9;
+        let e;
+        if (p.mode === 'spill') e = 1 - smooth(0.2, 1.6, lt - st * 0.4);
+        else if (p.mode === 'both') e = lt < p.rebuildAt ? 1 - smooth(0.2, 1.6, lt - st * 0.4) : smooth(0, p.build, lt - p.rebuildAt - st);
+        else e = smooth(0, p.build, lt - st);
+        const sx = (hash(k * 3 + 1) * 2 - 1) * min(A, 1.6) * 0.8 + 0.05 * sin(lt * 0.6 + k);
+        const sy = (hash(k * 3 + 2) * 2 - 1) * 0.7 + 0.05 * cos(lt * 0.5 + k * 1.3);
+        const sr = (hash(k * 3 + 3) - 0.5) * 3 + 0.2 * sin(lt * 0.4 + k);
+        const x = sx + (hx - sx) * e, y = sy + (hy - sy) * e, rot = sr * (1 - e);
+        const c = 0.5 + 0.35 * hash(k * 5 + 4), b = 0.75 + 0.35 * e;
+        const piece = [{ k: 'rect', x: 0, y: 0, w: pw * 0.94, h: ph * 0.94, c, b, fill: 0.55, wt: 1 }];
+        if (cx < C - 1) piece.push({ k: 'circ', x: pw * 0.47 + kr * 0.7, y: 0, rx: kr, c, b, fill: 0.5, wt: 0.18 });
+        if (cy < R - 1) piece.push({ k: 'circ', x: 0, y: ph * 0.47 + kr * 0.7, rx: kr, c, b, fill: 0.5, wt: 0.18 });
+        parts.push(...place(piece, { x, y, rot }));
+      }
+      drawParts(o, n - nb, r, parts, nb);
+    },
+  },
+
+  map: {
+    describe: 'A folded paper map seen from above, with roads, a lake and a gold X. A dotted trail walks across it in walk seconds, takes a wrong turn at a crossroads and wanders right off the edge of the map (wrong:false heads to the X instead). Maps, wrong turns, detours, journeys, "off the map", "different road".',
+    params: { walk: 4.5, wrong: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, rot = -0.06 + 0.02 * sin(lt * 0.3);
+      const g = { x: -0.1 * S, y: 0.02, s: S, rot };
+      const parts = [
+        { k: 'rect', x: 0, y: 0, w: 1.5, h: 1.0, c: 0.2, b: 0.55, fill: 0.55, wt: 4 },
+      ];
+      for (const fx of [-0.375, 0, 0.375]) parts.push({ k: 'line', x1: fx, y1: -0.5, x2: fx, y2: 0.5, w: 0.006, c: 0.3, b: 0.4, wt: 0.25 });
+      parts.push({ k: 'line', x1: -0.75, y1: 0, x2: 0.75, y2: 0, w: 0.006, c: 0.3, b: 0.4, wt: 0.3 });
+      const road = [[-0.75, -0.3], [-0.4, -0.22], [-0.1, -0.3], [0.15, -0.08], [0.3, 0.2], [0.75, 0.3]];
+      for (let j = 0; j < road.length - 1; j++) parts.push({ k: 'line', x1: road[j][0], y1: road[j][1], x2: road[j + 1][0], y2: road[j + 1][1], w: 0.03, c: 0.33, b: 0.6, wt: 0.35 });
+      parts.push({ k: 'line', x1: 0.15, y1: -0.08, x2: 0.75, y2: -0.38, w: 0.03, c: 0.33, b: 0.6, wt: 0.4 });
+      parts.push({ k: 'circ', x: -0.45, y: 0.22, rx: 0.17, ry: 0.1, c: 0.5, b: 0.6, fill: 0.7, wt: 0.6 });
+      for (let j = 0; j < 5; j++) { const tx = -0.05 + j * 0.08, ty = 0.28 + 0.05 * (j % 2); parts.push({ k: 'tri', x1: tx - 0.035, y1: ty - 0.04, x2: tx + 0.035, y2: ty - 0.04, x3: tx, y3: ty + 0.05, c: 0.5, b: 0.7, wt: 0.08 }); }
+      parts.push({ k: 'line', x1: 0.42, y1: 0.24, x2: 0.54, y2: 0.36, w: 0.025, c: 0.83, b: 1.1, wt: 0.2 });
+      parts.push({ k: 'line', x1: 0.42, y1: 0.36, x2: 0.54, y2: 0.24, w: 0.025, c: 0.83, b: 1.1, wt: 0.2 });
+      const nMap = floor(n * 0.6);
+      drawParts(o, nMap, r, place(parts, g));
+      // the trail: dashes appear one after another along a path, then a glowing walker at its head
+      const path = p.wrong
+        ? [[-0.62, -0.36], [-0.4, -0.18], [-0.12, -0.24], [0.15, -0.06], [0.42, -0.16], [0.7, -0.36], [1.0, -0.5], [1.5, -0.62]]
+        : [[-0.62, -0.36], [-0.4, -0.18], [-0.12, -0.24], [0.15, -0.06], [0.3, 0.12], [0.48, 0.3]];
+      const L = [0];
+      for (let j = 1; j < path.length; j++) L.push(L[j - 1] + Math.hypot(path[j][0] - path[j - 1][0], path[j][1] - path[j - 1][1]));
+      const tot = L[L.length - 1];
+      const at = (d) => {
+        let j = 1; while (j < path.length - 1 && L[j] < d) j++;
+        const u = clamp01((d - L[j - 1]) / (L[j] - L[j - 1] || 1));
+        return [path[j - 1][0] + (path[j][0] - path[j - 1][0]) * u, path[j - 1][1] + (path[j][1] - path[j - 1][1]) * u];
+      };
+      const prog = smooth(0, p.walk, lt) * tot;
+      const cr = cos(rot), sr = sin(rot);
+      const tw = (x, y) => [g.x + (x * cr - y * sr) * S, g.y + (x * sr + y * cr) * S];
+      const head = at(prog);
+      const ND = 34;
+      for (let i = nMap; i < n; i++) {
+        let x, y, c, b, s = 0.6 + 0.7 * r4[i];
+        if (r0[i] < 0.8) {
+          const j = floor(r1[i] * ND), d = (j + r2[i] * 0.5) / ND * tot;
+          [x, y] = at(min(d, prog));
+          x += (r3[i] - 0.5) * 0.018; y += (r4[i] - 0.5) * 0.018;
+          c = 0.67 + 0.15 * (d / tot); b = d <= prog ? 1.0 : 0;
+        } else {
+          const th = r1[i] * TAU, rho = sqrt(r2[i]) * 0.045 * (1 + 0.15 * sin(t * 2));
+          x = head[0] + rho * cos(th); y = head[1] + rho * sin(th); c = 0.83; b = 0.6 + 0.6 * (1 - rho / 0.05);
+        }
+        [x, y] = tw(x, y);
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  door: {
+    describe: 'A plain door in a grey wall slams shut slamAt seconds in (with a little shudder), then window:true builds a bright window beside it from buildAt seconds, its frame drawing itself in and warm light pouring through onto the floor. "A door slammed in my face", closed doors, new openings, "built a window".',
+    params: { slamAt: 0.6, window: true, buildAt: 2.2, build: 2, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, G = -0.55;
+      const close = smooth(p.slamAt - 0.45, p.slamAt, lt);
+      const after = lt - p.slamAt;
+      const shud = after > 0 ? 0.012 * sin(after * 28) * Math.exp(-after * 5) : 0;
+      const ang = (1 - close) * 1.25;
+      const dx = -0.42, DW = 0.4, DH = 0.92;
+      const vis = max(0.06, cos(ang));
+      const parts = [
+        { k: 'line', x1: -A * 1.1, y1: G, x2: A * 1.1, y2: G, w: 0.012, c: 0.33, b: 0.6, wt: 0.6 },
+        { k: 'rect', x: dx, y: G + DH / 2 + 0.03, w: DW + 0.08, h: DH + 0.06, c: 0.2, b: 0.5, fill: 0.1, wt: 0.7 }, // frame
+        { k: 'rect', x: dx - DW / 2 + (DW * vis) / 2 + shud, y: G + DH / 2 + sin(ang) * 0.03, w: DW * vis, h: DH + sin(ang) * 0.06, c: 0.27, b: 0.85, fill: 0.5, wt: 1.6 }, // door panel
+        { k: 'circ', x: dx - DW / 2 + DW * vis * 0.86 + shud, y: G + DH * 0.48, rx: 0.022, c: 0.83, b: 1.1, fill: 0.5, wt: 0.06 },
+        { k: 'rect', x: dx - DW / 2 + DW * vis * 0.5 + shud, y: G + DH * 0.72, w: DW * vis * 0.6, h: DH * 0.25, c: 0.2, b: 0.5, fill: 0, wt: 0.25 },
+        { k: 'rect', x: dx - DW / 2 + DW * vis * 0.5 + shud, y: G + DH * 0.28, w: DW * vis * 0.6, h: DH * 0.3, c: 0.2, b: 0.5, fill: 0, wt: 0.25 },
+      ];
+      const slamFade = after > 0 ? Math.exp(-after * 1.5) * smooth(0, 0.1, after) : 0;
+      for (let j = 0; j < 3; j++) { // slam lines
+        const R0 = 0.1 + j * 0.06 + after * 0.15;
+        parts.push({ k: 'arc', x: dx + DW / 2 + 0.02, y: G + DH * 0.55, rx: R0, ry: R0 * 1.6, a0: -0.7, a1: 0.7, w: 0.01, c: 0.5, b: 1.2 * slamFade, wt: 0.12 });
+      }
+      if (p.window) {
+        const wx = 0.38, wy = 0.02, WW = 0.56, WH = 0.5;
+        const pr = (k) => smooth(p.buildAt + k * p.build * 0.15, p.buildAt + k * p.build * 0.15 + p.build * 0.4, lt);
+        const glow = smooth(p.buildAt + p.build * 0.6, p.buildAt + p.build * 1.2, lt);
+        const ln = (k, x1, y1, x2, y2, w, wt) => { const e = pr(k); parts.push({ k: 'line', x1, y1, x2: x1 + (x2 - x1) * e, y2: y1 + (y2 - y1) * e, w, c: 0.83, b: e > 0.01 ? 1.1 : 0, wt }); };
+        const L = wx - WW / 2, R = wx + WW / 2, B = wy - WH / 2, T = wy + WH / 2;
+        ln(0, L, B, R, B, 0.035, 0.5); ln(1, R, B, R, T, 0.035, 0.45); ln(2, R, T, L, T, 0.035, 0.5); ln(3, L, T, L, B, 0.035, 0.45);
+        ln(4, wx, B, wx, T, 0.022, 0.3); ln(5, L, wy, R, wy, 0.022, 0.3);
+        ln(4, L - 0.05, B - 0.03, R + 0.05, B - 0.03, 0.03, 0.4); // sill
+        parts.push({ k: 'rect', x: wx, y: wy, w: WW * 0.92, h: WH * 0.9, c: 0.5, b: 0.5 * glow, fill: 1, wt: 1.2 }); // sky through the glass
+        parts.push({ k: 'circ', x: wx + 0.13, y: wy + 0.1, rx: 0.07, c: 0.85, b: 1.1 * glow, fill: 0.7, wt: 0.3 }); // sun
+        parts.push({ k: 'tri', x1: L, y1: B, x2: R, y2: B, x3: R + 0.35, y3: G - 0.02, c: 0.8, b: 0.35 * glow, fill: 1, wt: 0.6 }); // light on the floor
+        parts.push({ k: 'tri', x1: L, y1: B, x2: R + 0.35, y2: G - 0.02, x3: L + 0.1, y3: G - 0.02, c: 0.8, b: 0.35 * glow, fill: 1, wt: 0.6 });
+      }
+      drawParts(o, n, r, place(parts, { s: S, y: (1 - S) * G }));
+    },
+  },
+
+  blueprint: {
+    describe: 'A blueprint: a faint grid on which crisp white lines draw themselves one stroke at a time (every seconds per stroke) into the plan of a house with windows, a door, measurements and a compass, a glowing pen tip leading the way. Plans, design, redesign, "a new blueprint line", building something new.',
+    params: { every: 0.18, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, segs = [];
+      let k = 0;
+      const add = (x1, y1, x2, y2) => segs.push([x1, y1, x2, y2, k++]);
+      const box = (x, y, w, h) => { add(x, y, x + w, y); add(x + w, y, x + w, y + h); add(x + w, y + h, x, y + h); add(x, y + h, x, y); };
+      add(-0.75, -0.5, 0.75, -0.5); // ground
+      add(-0.5, -0.5, -0.5, 0.1); add(0.5, -0.5, 0.5, 0.1); // walls
+      add(-0.6, 0.1, 0, 0.55); add(0, 0.55, 0.6, 0.1); add(-0.6, 0.1, 0.6, 0.1); // roof
+      box(-0.1, -0.5, 0.2, 0.36); // door
+      box(-0.4, -0.25, 0.2, 0.2); add(-0.3, -0.25, -0.3, -0.05); // window 1
+      box(0.2, -0.25, 0.2, 0.2); add(0.3, -0.25, 0.3, -0.05); // window 2
+      add(0.25, 0.3, 0.25, 0.48); add(0.25, 0.48, 0.35, 0.48); add(0.35, 0.48, 0.35, 0.2); // chimney
+      add(-0.5, -0.62, 0.5, -0.62); add(-0.5, -0.66, -0.5, -0.58); add(0.5, -0.66, 0.5, -0.58); // measurement
+      add(0.68, -0.5, 0.68, 0.55); add(0.64, -0.5, 0.72, -0.5); add(0.64, 0.55, 0.72, 0.55);
+      const cmp = k; // compass circle, drawn as one stroke of 16 pieces
+      for (let j = 0; j < 16; j++) { const a0 = j * TAU / 16, a1 = (j + 1) * TAU / 16; segs.push([-0.72 + 0.1 * cos(a0), 0.5 + 0.1 * sin(a0), -0.72 + 0.1 * cos(a1), 0.5 + 0.1 * sin(a1), cmp + j / 16]); }
+      k = cmp + 1;
+      add(-0.72, 0.38, -0.72, 0.66); add(-0.72, 0.66, -0.75, 0.6);
+      const NS = segs.length, dur = p.every * 1.6;
+      const pr = (s) => clamp01((lt - s[4] * p.every) / dur);
+      let pen = segs[0], pk = -1;
+      for (const s of segs) if (lt >= s[4] * p.every && s[4] > pk) { pen = s; pk = s[4]; }
+      const pe = pr(pen), penX = pen[0] + (pen[2] - pen[0]) * pe, penY = pen[1] + (pen[3] - pen[1]) * pe;
+      const done = lt > (k + 1) * p.every + dur;
+      const ng = floor(n * 0.3), np = floor(n * 0.05);
+      for (let i = 0; i < n; i++) {
+        let x, y, c, b, s = 0.55 + 0.6 * r4[i];
+        if (i < ng) { // grid
+          const G = 0.125, horiz = r0[i] < 0.5;
+          const line = floor(r1[i] * 24) - 12, u = (r2[i] * 2 - 1) * 1.8;
+          x = horiz ? u : line * G; y = horiz ? line * G * 0.999 : u * 0.6;
+          c = 0.33; b = 0.12 + 0.08 * (line % 4 === 0 ? 1 : 0); s *= 0.8;
+          x /= S; y /= S;
+        } else if (i < ng + np) { // pen tip
+          const th = r1[i] * TAU, rho = sqrt(r2[i]) * 0.03;
+          x = penX + rho * cos(th); y = penY + rho * sin(th); c = 0.83; b = done ? 0 : 1.2 - rho * 20;
+        } else {
+          const sg = segs[floor(r1[i] * NS)], e = pr(sg), u = r2[i] * e;
+          const dx = sg[2] - sg[0], dy = sg[3] - sg[1], Ls = Math.hypot(dx, dy) || 1, w = (r3[i] - 0.5) * 0.012;
+          x = sg[0] + dx * u - dy / Ls * w; y = sg[1] + dy * u + dx / Ls * w;
+          c = 1; b = e > 0 ? 0.85 + 0.25 * r0[i] : 0;
+        }
+        o.x[i] = x * S; o.y[i] = y * S; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  storm: {
+    describe: 'A storm: dark rolling clouds, slanting rain and rippling puddles, and in the middle a glowing figure dancing happily in the rain. sun (0..1) lets golden light break through the clouds over the first few seconds. Storms, rain, "dancing in the rain", chaos, keeping your light.',
+    params: { sun: 0, rain: 1, speed: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const G = -0.58;
+      const ph = lt * 3 * p.speed;
+      const fig = riserParts({
+        arms: [[2.3 + 0.45 * sin(ph), 0.5 * sin(ph + 1)], [2.3 + 0.45 * sin(ph + PI), 0.5 * sin(ph + 2)]],
+        legs: [[0.15 + 0.35 * max(0, sin(ph)), 0.5 * max(0, sin(ph))], [0.15 + 0.35 * max(0, -sin(ph)), 0.5 * max(0, -sin(ph))]],
+        lean: 0.12 * sin(ph * 0.5), c: 0.74, b: 0.8,
+      });
+      const nf = floor(n * 0.24);
+      drawParts(o, nf, r, place(fig, { x: 0.25 * sin(lt * 0.35), y: G + 0.03 * abs(sin(ph)), s: 0.85 }));
+      const sunE = p.sun * smooth(0, 3, lt);
+      for (let i = nf; i < n; i++) {
+        let x, y, c, b, s = 0.55 + 0.6 * r4[i];
+        const v = r0[i];
+        if (v < 0.42) { // clouds
+          const k = floor(r1[i] * 9), cx = ((hash(k) * 2 - 1) * 1.1 + lt * 0.03 * (0.5 + hash(k + 1))) , wrap = cx - 2.4 * floor((cx + 1.2) / 2.4);
+          const th = r2[i] * TAU, rho = sqrt(r3[i]);
+          x = wrap * A + 0.42 * rho * cos(th) * (0.8 + 0.4 * hash(k + 2)); y = 0.7 + 0.1 * hash(k + 3) + 0.17 * rho * sin(th) + 0.015 * sin(t * 0.5 + k); s *= 1.5;
+          c = 0.22 + 0.15 * (1 - rho) + 0.45 * sunE * smooth(0.3, 1, sin(th)); b = 0.3 + 0.45 * (1 - rho) * r4[i] + (rho > 0.92 ? 0.25 : 0) + 0.4 * sunE * (sin(th) > 0.5 ? 1 : 0);
+        } else if (v < 0.42 + 0.32 * p.rain) { // rain
+          const f = fract(r3[i] + lt * (0.9 + 0.4 * r2[i]) * p.speed);
+          y = 0.75 - f * 1.4; x = (r1[i] * 2 - 1) * A * 1.1 + (1 - f) * 0.18 + r4[i] * 0.012;
+          c = 0.45 + 0.2 * r2[i]; b = 0.5 + 0.5 * r2[i] * intensity; s *= 1.1; x += r3[i] * 0.03; y += r4[i] * 0.06;
+          if (y < G) { b = 0; }
+        } else if (v < 0.86) { // ground and puddle ripples
+          if (r1[i] < 0.5) { x = (r2[i] * 2 - 1) * A * 1.1; y = G - pow(r3[i], 2) * 0.35; c = 0.2; b = 0.12 + 0.25 * (1 - r3[i]) * (r3[i] < 0.03 ? 3 : 1); }
+          else { const k = floor(r2[i] * 12), f = fract(lt * 0.7 + hash(k + 20)), px = (hash(k + 30) * 2 - 1) * A * 0.9, th = r3[i] * TAU, R = 0.02 + 0.13 * f;
+            x = px + R * cos(th); y = G - 0.06 - 0.1 * hash(k + 40) + R * 0.25 * sin(th); c = 0.5; b = 0.5 * (1 - f); }
+        } else { // sun breaking through, upper right
+          const k = floor(r1[i] * 10), a = -PI / 2 - 0.9 + k * 0.18 + 0.03 * sin(lt * 0.4 + k), u = r2[i];
+          const sx = 0.55 * min(A, 1.6), sy = 0.9;
+          x = sx + cos(a) * u * 1.6 + (r3[i] - 0.5) * 0.02 * u; y = sy + sin(a) * u * 1.6;
+          c = 0.83; b = sunE * 0.8 * (1 - u) * (k % 2 ? 0.6 : 1);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  surf: {
+    describe: 'A big curling wave rolling in, its lip spilling foam and spray, with a surfer riding along its face on a board, arms out for balance. Waves, surfing, "learn how to ride", riding the tide, going with the flow.',
+    params: { speed: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const X0 = 0.5, base = -0.62, top = 0.3, left = -A * 1.1;
+      const surf = (x) => x <= X0 ? base + (top - base) * pow(clamp01((x - left) / (X0 - left)), 2.2) : max(base, top - (x - X0) * (x - X0) * 3);
+      const sx = -0.15 + 0.17 * sin(lt * 0.45 * p.speed), sy = surf(sx);
+      const slope = (surf(sx + 0.02) - surf(sx - 0.02)) / 0.04;
+      const ph = lt * 1.6;
+      const fig = riserParts({ arms: [[1.5 + 0.25 * sin(ph), 0.2], [1.6 + 0.25 * sin(ph + 1), -0.2]], legs: [[0.4, 0.6], [0.4, 0.6]], lean: -0.15 + 0.05 * sin(ph), c: 0.74, b: 0.8 });
+      fig.push({ k: 'circ', x: 0, y: -0.02, rx: 0.32, ry: 0.035, c: 0.67, b: 1, fill: 0.6, wt: 0.5 }); // board
+      const nf = floor(n * 0.16);
+      drawParts(o, nf, r, place(fig, { x: sx, y: sy + 0.01, s: 0.5 * p.size, rot: Math.atan(slope) * 0.7 }));
+      const cx = X0 - 0.26, cy = top - 0.03;
+      for (let i = nf; i < n; i++) {
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        const v = r0[i];
+        if (v < 0.5) { // the water body, brightest near the surface
+          x = left + r1[i] * (A * 1.1 - left);
+          const d = pow(r2[i], 1.6), sy0 = surf(x);
+          y = sy0 - d * (sy0 + 1.05);
+          const streak = 0.5 + 0.5 * sin(x * 8 - t * 1.4 * p.speed + d * 25 + 3 * sin(d * 6 + x));
+          c = 0.42 + 0.12 * (1 - d) + 0.1 * streak; b = (0.14 + 0.45 * pow(1 - d, 4) + 0.18 * streak * (1 - d)) * (0.85 + 0.15 * intensity);
+        } else if (v < 0.62) { // foam line along the face
+          x = left + r1[i] * (X0 + 0.12 - left); y = surf(x) + (r2[i] - 0.5) * 0.02 + 0.006 * sin(x * 30 - t * 3);
+          c = 0.95; b = 0.45 + 0.4 * r3[i];
+        } else if (v < 0.8) { // the curling lip
+          const u = r1[i], a = 0.1 + u * 3.8, R = 0.28 * (1 - u * 0.55), th = (r2[i] - 0.5) * 0.07 * (1 - u * 0.5);
+          x = cx + (R + th) * cos(a) * 1.1; y = cy + (R + th) * sin(a);
+          c = 0.5 + 0.45 * (1 - u); b = 0.4 + 0.6 * (1 - u) + (r3[i] > 0.85 ? 0.3 : 0);
+        } else if (v < 0.88) { // spray off the lip
+          const f = fract(r1[i] + lt * 0.6 * p.speed), a = 0.5 + 1.8 * r2[i];
+          x = X0 + cos(a) * f * 0.45 - f * 0.15; y = top + 0.12 + sin(a) * f * 0.4 - f * f * 0.45;
+          c = 0.95; b = 0.75 * (1 - f); s *= 0.8;
+        } else { // sky sparkle
+          x = (r1[i] * 2 - 1) * A * 1.05; y = 0.45 + r2[i] * 0.6;
+          c = r3[i] < 0.5 ? 0.83 : 1; b = 0.05 + 0.3 * pow(0.5 + 0.5 * sin(t * (0.6 + r3[i]) + r4[i] * 50), 3);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  bounce: {
+    describe: 'A figure tumbles down from the top, lands on a springy line, bounces back up in big slow arcs, then stands tall with arms raised while gold sparks rise. speed scales how fast it all happens (the whole fall-and-bounce takes about 3.5 s at speed 1). Falling, "bounce back", getting up again, resilience.',
+    params: { speed: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const L = lt * p.speed, G = -0.45, FALL = 0.7;
+      const hs = [0.75, 0.32, 0.1];
+      let y, rot = 0, up = 0, contact = -1, cT = FALL;
+      if (L < FALL) { const u = L / FALL; y = 1.15 - u * u * (1.15 - G); rot = 2.4 * (1 - u); }
+      else {
+        y = G; let t0 = FALL, done = true;
+        for (const h of hs) {
+          const d = 1.5 * sqrt(h);
+          if (L < t0 + d) { const u = (L - t0) / d; y = G + h * 4 * u * (1 - u); up = 1 - u; contact = t0; done = false; break; }
+          t0 += d;
+        }
+        cT = done ? t0 : contact;
+        if (done) up = 0;
+      }
+      const sinceHit = L - (contact > 0 ? contact : cT);
+      const dip = 0.09 * Math.exp(-pow(max(0, sinceHit) * 7, 2)) * (L >= FALL ? 1 : 0);
+      const standing = L > FALL + hs.reduce((a, h) => a + 1.5 * sqrt(h), 0);
+      const ph = lt * 1.4;
+      const raise = L < FALL ? 2.6 + 0.4 * sin(L * 14) : standing ? 2.5 + 0.12 * sin(ph) : 2.2 + 0.5 * up;
+      const fig = riserParts({ arms: [[raise, 0.2], [raise + (L < FALL ? 0.6 * sin(L * 11) : 0), -0.2]], legs: [[0.25, 0.1 + 0.6 * dip / 0.09], [0.25, 0.1 + 0.6 * dip / 0.09]], c: 0.74, b: 0.8 });
+      const nf = floor(n * 0.3);
+      drawParts(o, nf, r, place(fig, { x: 0, y: y - dip, s: 0.6 * p.size, rot }));
+      const parts = [
+        { k: 'line', x1: -A * 1.1, y1: G, x2: -0.18, y2: G, w: 0.02, c: 0.5, b: 0.9, wt: 1 },
+        { k: 'line', x1: -0.18, y1: G, x2: 0, y2: G - dip, w: 0.02, c: 0.6, b: 1, wt: 0.3 },
+        { k: 'line', x1: 0, y1: G - dip, x2: 0.18, y2: G, w: 0.02, c: 0.6, b: 1, wt: 0.3 },
+        { k: 'line', x1: 0.18, y1: G, x2: A * 1.1, y2: G, w: 0.02, c: 0.5, b: 0.9, wt: 1 },
+      ];
+      for (let j = 0; j < 3; j++) { // speed lines while falling
+        const fb = L < FALL ? 0.8 : 0;
+        parts.push({ k: 'line', x1: -0.12 + j * 0.12, y1: y + 0.65, x2: -0.12 + j * 0.12, y2: y + 0.95, w: 0.008, c: 0.5, b: fb, wt: 0.15 });
+      }
+      const ring = clamp01(sinceHit / 0.8);
+      parts.push({ k: 'arc', x: 0, y: G, rx: 0.1 + 0.5 * ring, ry: 0.03 + 0.1 * ring, a0: 0, a1: TAU, w: 0.012, c: 0.83, b: L >= FALL ? 0.9 * (1 - ring) : 0, wt: 0.6 });
+      const ng = floor(n * 0.14);
+      drawParts(o, ng, r, parts, nf);
+      const [r0, r1, r2, r3, r4] = r;
+      const glow = standing ? 1 : 0.35;
+      for (let i = nf + ng; i < n; i++) { // gold sparks rising
+        const f = fract(r1[i] + lt * (0.08 + 0.08 * r2[i]));
+        o.x[i] = (r3[i] * 2 - 1) * A * 1.05 + 0.04 * sin(lt + r0[i] * 30); o.y[i] = G - 0.4 + f * 1.9;
+        o.c[i] = 0.67 + 0.33 * r2[i]; o.b[i] = (0.05 + 0.3 * pow(0.5 + 0.5 * sin(t * (0.7 + r4[i]) + r0[i] * 40), 2)) * sin(PI * f) * glow; o.s[i] = 0.5 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  stairs: {
+    describe: 'An endless glowing staircase climbing up to the right, steps turning from teal to gold as they rise, with a figure steadily climbing one step every `every` seconds toward a warm sun. Climbing, "aim higher", "climb higher", progress, every step, levelling up.',
+    params: { every: 0.6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, sw = 0.24 * S, sh = 0.15 * S;
+      const s = lt / p.every, f = fract(s);
+      const X0 = -0.15, Y0 = -0.25;
+      const parts = [];
+      for (let j = -9; j <= 9; j++) {
+        const x = X0 + (j - f) * sw - sw * 0.5, y = Y0 + (j - f) * sh;
+        const edge = clamp01(1.3 - abs(x) / A);
+        const c = 0.45 + 0.4 * clamp01((j + 9) / 18);
+        parts.push({ k: 'line', x1: x, y1: y, x2: x + sw, y2: y, w: 0.02, c, b: 1.05 * edge, wt: 0.5 }); // tread
+        parts.push({ k: 'line', x1: x + sw, y1: y, x2: x + sw, y2: y + sh, w: 0.018, c, b: 0.8 * edge, wt: 0.3 }); // riser
+        parts.push({ k: 'rect', x: x + sw / 2, y: y - 0.12, w: sw, h: 0.24, c: c - 0.25, b: 0.25 * edge, fill: 1, wt: 0.25 }); // body under the step
+      }
+      const nst = floor(n * 0.55);
+      drawParts(o, nst, r, parts);
+      const hop = 0.06 * sin(PI * f), ph = s * PI;
+      const fig = riserParts({
+        arms: [[0.5 + 0.4 * sin(ph), 0.4], [0.5 - 0.4 * sin(ph), 0.4]],
+        legs: [[0.15 + 0.5 * max(0, sin(ph)), 0.7 * max(0, sin(ph))], [0.15 + 0.5 * max(0, -sin(ph)), 0.7 * max(0, -sin(ph))]],
+        lean: 0.12, c: 0.74, b: 0.8,
+      });
+      const nf = floor(n * 0.25);
+      drawParts(o, nf, r, place(fig, { x: X0, y: Y0 + hop + 0.01, s: 0.55 * S }), nst);
+      sunrise(o, nst + nf, n - nst - nf, r, { lt: lt, A, x: 0.7 * min(A, 1.6), rise: 1.25 });
+    },
+  },
+
+  empire: {
+    describe: 'An empire rising: a city of towers grows up out of the ground one building after another over rise seconds, windows lighting up gold as they climb, the tallest one in the middle topped with a spire and a crown, with warm rays fanning out behind. "Build an empire", building something big, success, victory, finales.',
+    params: { rise: 5, size: 1, crown: true },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, G = -0.62;
+      const NB = 11, Bs = [];
+      let tw = 0;
+      for (let k = 0; k < NB; k++) {
+        const u = (k + 0.5) / NB - 0.5, mid = 1 - abs(u) * 1.7;
+        const w = (0.13 + 0.06 * hash(k + 7)) * S, h = (0.3 + 0.6 * mid * mid + 0.12 * hash(k + 3)) * S * (k === 5 ? 1.12 : 1);
+        const order = abs(k - 5) / 5, st = p.rise * 0.55 * (1 - order * 0.15) * hash(k + 13) * 0.6 + p.rise * 0.35 * order;
+        const g = smooth(st, st + p.rise * 0.45, lt);
+        Bs.push({ x: u * min(A * 1.9, 2.6) * S, w, h, g, wt: w + h * 0.4 });
+        tw += w + h * 0.4;
+      }
+      const cum = []; let acc = 0; for (const B of Bs) { acc += B.wt / tw; cum.push(acc); }
+      const top = Bs[5], crownE = p.crown ? smooth(0.85, 1, top.g) : 0;
+      const nRays = floor(n * 0.16), nCrown = p.crown ? floor(n * 0.06) : 0, nB = n - nRays - nCrown;
+      for (let i = 0; i < nB; i++) {
+        let k = 0; while (k < NB - 1 && cum[k] < r0[i]) k++;
+        const B = Bs[k], H = B.h * B.g;
+        let x, y, c, b, s = 0.55 + 0.6 * r4[i];
+        const part = r1[i];
+        if (part < 0.42) { // outline
+          const per = 2 * H + B.w, d = r2[i] * per;
+          if (d < H) { x = B.x - B.w / 2; y = G + d; } else if (d < H + B.w) { x = B.x - B.w / 2 + (d - H); y = G + H; } else { x = B.x + B.w / 2; y = G + (d - H - B.w); }
+          x += (r3[i] - 0.5) * 0.008; c = 0.4 + 0.2 * (k % 3) / 2; b = B.g > 0.01 ? 0.9 : 0;
+        } else if (part < 0.75) { // windows
+          const cols = 3, rows = max(2, floor(B.h / 0.07));
+          const ci = floor(r2[i] * cols), ri = floor(r3[i] * rows);
+          const wy = (ri + 0.5) / rows;
+          x = B.x - B.w / 2 + (ci + 0.5) / cols * B.w + (r4[i] - 0.5) * 0.02; y = G + wy * H;
+          const lit = hash(k * 31 + ri * 7 + ci) < 0.75 ? smooth(wy, wy + 0.25, B.g) : 0.1;
+          c = 0.83; b = 0.2 + 0.9 * lit;
+        } else { // body
+          x = B.x + (r2[i] - 0.5) * B.w; y = G + r3[i] * H; c = 0.2 + 0.1 * (k % 2); b = 0.2;
+        }
+        if (k === 5 && part > 0.94) { x = B.x + (r3[i] - 0.5) * 0.012; y = G + H + r2[i] * 0.14 * S * B.g; c = 0.9; b = B.g > 0.5 ? 1 : 0; } // spire
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+      // crown on the top tower
+      const cY = G + top.h + 0.16 * S, crown = [
+        { k: 'line', x1: -0.12, y1: 0, x2: 0.12, y2: 0, w: 0.03, c: 0.83 },
+        { k: 'line', x1: -0.12, y1: 0, x2: -0.14, y2: 0.13, w: 0.02, c: 0.83 }, { k: 'line', x1: -0.14, y1: 0.13, x2: -0.06, y2: 0.05, w: 0.02, c: 0.83 },
+        { k: 'line', x1: -0.06, y1: 0.05, x2: 0, y2: 0.16, w: 0.02, c: 0.83 }, { k: 'line', x1: 0, y1: 0.16, x2: 0.06, y2: 0.05, w: 0.02, c: 0.83 },
+        { k: 'line', x1: 0.06, y1: 0.05, x2: 0.14, y2: 0.13, w: 0.02, c: 0.83 }, { k: 'line', x1: 0.14, y1: 0.13, x2: 0.12, y2: 0, w: 0.02, c: 0.83 },
+        { k: 'circ', x: 0, y: 0.18, rx: 0.02, c: 1, fill: 0.6, wt: 0.05 }, { k: 'circ', x: -0.14, y: 0.15, rx: 0.015, c: 1, fill: 0.6, wt: 0.04 }, { k: 'circ', x: 0.14, y: 0.15, rx: 0.015, c: 1, fill: 0.6, wt: 0.04 },
+      ];
+      if (nCrown) {
+        drawParts(o, nCrown, r, place(crown, { x: top.x, y: cY + 0.02 * sin(lt * 1.2), s: S * (0.4 + 0.6 * crownE) }), nB);
+        for (let i = nB; i < nB + nCrown; i++) o.b[i] *= crownE * 1.15;
+      }
+      for (let i = nB + nCrown; i < n; i++) { // warm rays fanning out behind
+        const k = floor(r1[i] * 16), a = PI * (k + 0.5) / 16 + 0.04 * sin(lt * 0.3 + k), u = r2[i];
+        const R = (0.2 + 1.6 * u) * (0.6 + 0.4 * smooth(0, p.rise, lt));
+        o.x[i] = top.x + cos(a) * R * 1.2 + (r3[i] - 0.5) * 0.03; o.y[i] = G + sin(a) * R;
+        o.c[i] = 0.67 + 0.2 * (1 - u); o.b[i] = (0.08 + 0.18 * (1 - u)) * (0.85 + 0.15 * intensity) * (k % 2 ? 0.6 : 1); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+    },
+  },
+  // ---------- stage show scenes (first used by "Fake It Till You Make It") ----------
+  // A cartoon showman in a sharp suit, a stage with curtains and a spotlight, an office
+  // clipboard, a speech bubble, a rebooting brain, a crowd, steps, jazz hands and a trophy.
+  // Shared drawings (performerParts, performerPose, stageFill, textFill...) are at the end of this file.
+  // Colour spots for a 7-colour palette ordered: near black, navy, blue, hot pink, light pink, gold, cream.
+
+  strut: {
+    describe: 'A cartoon showman in a sharp suit and shades on a stage under a spotlight. move: "strut" (a swaggering walk), "nod" (stands and nods slowly, like he understands), "pose" (disco pose, one finger up), "spin" (a confident spin moveAt seconds in, ending in the pose) or "trip" (stumbles moveAt seconds in and turns it into the pose). prop: "clipboard" or "mic" in his hand. Confidence, strutting, walking in, the man, nodding, spinning, tripping, choreography.',
+    params: { move: 'strut', moveAt: 1.5, speed: 1, prop: 'none', size: 1, x: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const q = performerPose(p.move, lt, p);
+      const fx = p.x + q.x;
+      const nF = floor(n * 0.58);
+      drawParts(o, nF, r, place(performerParts(q, lt, p.prop), { x: fx, y: -0.58, s: 1.15 * p.size, rot: q.rot }));
+      stageFill(o, nF, n - nF, r, { t, lt, A, floor: -0.58, beam: fx });
+    },
+  },
+
+  clipboard: {
+    describe: 'A big office clipboard with a page headed "PLAN:" that is completely blank, a pencil tapping on it and a small question mark floating up beside it. title sets the heading. A blank plan, paperwork, meetings, "I have no idea".',
+    params: { title: 'PLAN:', size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, sway = 0.035 * sin(lt * 0.9);
+      const tap = 0.03 * max(0, sin(lt * 4.2));
+      const parts = [
+        Rb(0, -0.55, 0.82, 1.08, K2, { fill: 0.55, b: 0.9 }),
+        Rb(0, -0.48, 0.68, 0.9, K6, { fill: 0.25, b: 0.55 }),
+        Rb(0, 0.46, 0.3, 0.1, K5, { fill: 0.6, b: 1.1 }),
+        Ac(0, 0.53, 0.07, 0.05, 0, PI, 0.025, K5, { b: 1.1 }),
+      ];
+      for (let k = 0; k < 6; k++) parts.push(Ln(-0.27, 0.1 - k * 0.11, 0.27, 0.1 - k * 0.11, 0.006, K2, { b: 0.35, wt: 0.12 }));
+      // pencil leaning on the page, tapping
+      const px = 0.46, py = -0.25 + tap;
+      parts.push(Ln(px, py, px + 0.26, py + 0.42, 0.06, K5, { b: 1 }), Tr(px - 0.026, py + 0.016, px + 0.026, py - 0.016, px - 0.02, py - 0.07, K6, { b: 0.9 }),
+        Ln(px + 0.26, py + 0.42, px + 0.3, py + 0.48, 0.06, K3, { b: 1.2, wt: 0.06 }));
+      const nP = floor(n * 0.6), nT = floor(n * 0.1), nQ = floor(n * 0.06);
+      drawParts(o, nP, r, place(parts, { y: 0.02, s: 1.05 * S, rot: sway }));
+      const c = cos(sway), s = sin(sway);
+      textFill(o, nP, nT, r, p.title, { x: -0.03 * S - 0.38 * s * S, y: 0.38 * S * c - 0.02, size: 0.3 * S, maxW: 0.5 * S, c: K3 });
+      const f = fract(lt * 0.28);
+      textFill(o, nP + nT, nQ, r, '?', { x: 0.72 * S + 0.04 * sin(lt * 1.3), y: 0.15 + f * 0.5, size: 0.3 * S, maxW: 0.3, c: K5, b: sin(PI * f) });
+      sparkles(o, nP + nT + nQ, n - nP - nT - nQ, r, { t, A });
+      soften(o, nP + nT + nQ, n - nP - nT - nQ, 0.6);
+    },
+  },
+
+  bubble: {
+    describe: 'A big comic speech bubble with words in it (text, default "GREAT QUESTION!"; keep it under about 16 letters) coming from the grinning showman in shades, who nods along. thumb:true adds a thumbs up. Talking, answering, bluffing, "Great question!", "Sounds good", jargon.',
+    params: { text: 'GREAT QUESTION!', thumb: false, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, W = min(0.98, A * 0.72) * S;
+      const bx = 0.18 * S, by = 0.3 + 0.015 * sin(lt * 1.1);
+      const hx = -0.62 * min(A, 1.6) * 0.85, hy = -0.42;
+      const bub = [
+        Ci(bx, by, W, 0.36 * S, K6, { fill: 0.15, b: 0.9 }),
+        Tr(bx - W * 0.55, by - 0.22 * S, bx - W * 0.25, by - 0.3 * S, hx + 0.28, hy + 0.22, K6, { fill: 0.15, b: 0.9 }),
+      ];
+      const nod = 0.5 + 0.5 * sin(lt * 2.2);
+      const head = place(performerHead({ nod, mouth: 'grin', shades: true }, lt), { x: hx, y: hy, s: 2.3 * S, rot: 0.08 * sin(lt * 1.1) });
+      if (p.thumb) head.push(...place(thumbParts(), { x: hx + 0.48, y: hy - 0.1 + 0.02 * sin(lt * 2), s: 0.9 * S, rot: -0.1 }));
+      const nB = floor(n * 0.2), nH = floor(n * 0.27), nT = floor(n * 0.33);
+      drawParts(o, nB, r, bub);
+      drawParts(o, nH, r, head, nB);
+      textFill(o, nB + nH, nT, r, p.text, { x: bx, y: by, size: 0.4 * S, maxW: W * 1.6, c: K3 });
+      stageFill(o, nB + nH + nT, n - nB - nH - nT, r, { t, lt, A, floor: -0.85, beam: hx, spot: 0.7 });
+    },
+  },
+
+  brain: {
+    describe: 'A cartoon brain wobbling and blinking with a spinner turning above it and a loading bar under it that fills over boot seconds, with the word "REBOOTING..." (text) below. Thinking, confusion, "my brain went beep... reboot", loading, figuring it out.',
+    params: { text: 'REBOOTING...', boot: 6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, wob = 0.04 * sin(lt * 1.6);
+      const parts = [Ci(-0.2, 0, 0.24, 0.22, K4, { fill: 1, b: 0.5, wt: 0.25 }), Ci(0.2, 0, 0.24, 0.22, K4, { fill: 1, b: 0.5, wt: 0.25 }), Ln(0, 0.21, 0, -0.17, 0.014, K3, { b: 1 }),
+        Ln(0.02, -0.2, 0.06, -0.34, 0.07, K4, { b: 0.8 })];
+      for (const sd of [-1, 1]) for (let k = 0; k < 9; k++) { // bumpy outline: little bulges all round each half
+        const a = -0.55 * PI + k * (1.1 * PI) / 8, cx = sd * (0.2 + 0.22 * cos(a)), cy = 0.2 * sin(a);
+        parts.push(Ac(cx, cy, 0.075, 0.07, (sd > 0 ? a : PI - a) - 1.5, (sd > 0 ? a : PI - a) + 1.5, 0.018, K4, { b: 1.1, wt: 0.14 }));
+      }
+      const folds = [[-0.3, 0.1, 0.4], [-0.16, -0.08, 2.1], [-0.28, -0.12, 1.2], [-0.12, 0.13, 3.3], [0.3, 0.1, 2.6], [0.16, -0.08, 0.9], [0.28, -0.12, 4.1], [0.12, 0.13, 5.0]];
+      for (const [x, y, a] of folds) parts.push(Ac(x, y, 0.07, 0.045, a, a + PI * 1.2, 0.014, K3, { b: 0.95, wt: 0.12 }));
+      // two dizzy little eyes that blink slowly
+      const bl = 0.25 + 0.75 * smooth(0.0, 0.25, abs(sin(lt * 0.9)));
+      parts.push(Ci(-0.09, -0.04, 0.03, 0.035 * bl, K6, { fill: 0.15, b: 1.8, wt: 0.06 }), Ci(0.09, -0.04, 0.03, 0.035 * bl, K6, { fill: 0.15, b: 1.8, wt: 0.06 }));
+      parts.push(Ac(0, -0.12, 0.05, 0.02, PI * 1.1, PI * 1.9, 0.012, K6, { b: 1.2, wt: 0.04 }));
+      const nP = floor(n * 0.42), nS = floor(n * 0.1), nBar = floor(n * 0.16), nT = floor(n * 0.12);
+      drawParts(o, nP, r, place(parts, { x: 0, y: 0.12, s: 1.35 * S, rot: wob }));
+      // spinner above
+      for (let i = nP; i < nP + nS; i++) {
+        const k = floor(r1[i] * 10), a = PI / 2 - k * TAU / 10 - lt * 3.2, R = 0.03 * S;
+        const fade = fract(-k / 10 + 1), th = r2[i] * TAU, rho = sqrt(r3[i]);
+        o.x[i] = 0.14 * S * cos(a) + R * rho * cos(th); o.y[i] = 0.72 * S + 0.07 * S * sin(a) + R * rho * sin(th);
+        o.c[i] = K5; o.b[i] = 0.2 + 0.9 * (1 - fade); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      // loading bar: outline, then the fill growing from the left
+      const prog = 0.04 + 0.96 * smooth(0, p.boot, lt), BW = 1.0 * S, BH = 0.08 * S, by = -0.47;
+      for (let i = nP + nS; i < nP + nS + nBar; i++) {
+        let x, y, b;
+        if (r0[i] < 0.35) {
+          const d = r1[i] * 2 * (BW + BH);
+          if (d < BW) { x = -BW / 2 + d; y = by + BH / 2; } else if (d < BW + BH) { x = BW / 2; y = by + BH / 2 - (d - BW); }
+          else if (d < 2 * BW + BH) { x = BW / 2 - (d - BW - BH); y = by - BH / 2; } else { x = -BW / 2; y = by - BH / 2 + (d - 2 * BW - BH); }
+          b = 0.8; o.c[i] = K6;
+        } else { x = -BW / 2 + 0.02 + r1[i] * (BW - 0.04) * prog; y = by + (r3[i] - 0.5) * (BH - 0.03); b = 0.55; o.c[i] = K3 + (K5 - K3) * (x + BW / 2) / BW; }
+        o.x[i] = x; o.y[i] = y; o.b[i] = b; o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      textFill(o, nP + nS + nBar, nT, r, p.text, { x: 0, y: -0.68, size: 0.2 * S, maxW: 1.2 * S, c: K6, b: 0.6 + 0.3 * sin(lt * 1.5) });
+      const i0 = nP + nS + nBar + nT;
+      sparkles(o, i0, n - i0, r, { t, A }); soften(o, i0, n - i0, 0.6);
+    },
+  },
+
+  suit: {
+    describe: 'A sharp tailored suit jacket on a gold hanger, gently swinging, with a hot pink tie, gold buttons and pocket square, and sparkles twinkling round it. text puts a little label above it (like "I GOT THIS"). Suits, dressing up, looking the part, confidence, business.',
+    params: { text: '', size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size;
+      const parts = [
+        Ac(0, 0.62, 0.05, 0.06, -0.3, PI, 0.02, K5, { b: 1.1, wt: 0.1 }), Ln(0, 0.56, -0.38, 0.4, 0.02, K5, { b: 1 }), Ln(0, 0.56, 0.38, 0.4, 0.02, K5, { b: 1 }),
+        // body panels: shoulders down to the hem
+        Tr(-0.36, 0.42, -0.02, 0.42, -0.02, -0.5, K2, { fill: 0.6 }), Tr(-0.36, 0.42, -0.02, -0.5, -0.32, -0.46, K2, { fill: 0.6 }),
+        Tr(0.36, 0.42, 0.02, 0.42, 0.02, -0.5, K2, { fill: 0.6 }), Tr(0.36, 0.42, 0.02, -0.5, 0.32, -0.46, K2, { fill: 0.6 }),
+        // sleeves
+        Tr(-0.36, 0.42, -0.46, -0.4, -0.34, -0.4, K2, { fill: 0.5, b: 0.85 }), Tr(0.36, 0.42, 0.46, -0.4, 0.34, -0.4, K2, { fill: 0.5, b: 0.85 }),
+        Ln(-0.46, -0.38, -0.34, -0.38, 0.02, K5, { b: 0.8, wt: 0.05 }), Ln(0.46, -0.38, 0.34, -0.38, 0.02, K5, { b: 0.8, wt: 0.05 }),
+        // shirt, lapels, tie
+        Tr(-0.12, 0.42, 0.12, 0.42, 0, 0.0, K6, { fill: 0.7, b: 0.7 }),
+        Tr(-0.12, 0.42, -0.02, -0.02, -0.18, 0.18, K3, { fill: 0.4, b: 0.8 }), Tr(0.12, 0.42, 0.02, -0.02, 0.18, 0.18, K3, { fill: 0.4, b: 0.8 }),
+        Tr(-0.035, 0.4, 0.035, 0.4, 0, 0.35, K3, { fill: 0.8, b: 1.3 }), Tr(-0.03, 0.35, 0.03, 0.35, 0, 0.02, K3, { fill: 0.7, b: 1.3 }),
+        Ci(0, -0.1, 0.022, 0.022, K5, { fill: 0.8, b: 1.4, wt: 0.05 }), Ci(0, -0.24, 0.022, 0.022, K5, { fill: 0.8, b: 1.4, wt: 0.05 }),
+        Tr(-0.3, 0.2, -0.2, 0.2, -0.25, 0.27, K5, { fill: 0.7, b: 1.2 }), Ln(-0.31, 0.2, -0.19, 0.2, 0.012, K5, { b: 0.9, wt: 0.04 }),
+      ];
+      const nP = floor(n * (p.text ? 0.6 : 0.68)), nT = p.text ? floor(n * 0.1) : 0, nS = floor(n * 0.08);
+      drawParts(o, nP, r, place(parts, { x: 0, y: -0.06, s: 1.2 * S, rot: 0.05 * sin(lt * 0.8) }));
+      if (nT) textFill(o, nP, nT, r, p.text, { x: 0, y: 0.86, size: 0.17 * S, maxW: 1.2, c: K5 });
+      starBursts(o, nP + nT, nS, r, { lt, A, count: 7, c: K5 });
+      const i0 = nP + nT + nS;
+      stageFill(o, i0, n - i0, r, { t, lt, A, floor: -0.85, beam: 0, spot: 0.8 });
+    },
+  },
+
+  stage: {
+    describe: 'An empty stage under a big spotlight: red-pink curtains at the sides, a shining floor with a gold star on it, a microphone on a stand in the middle and two coloured beams sweeping slowly across. mic:false hides the microphone. Owning the stage, the show, performing, improv, intros, endings.',
+    params: { mic: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const F = -0.58;
+      const parts = [];
+      if (p.mic) parts.push(Ln(0, F, 0, F + 0.72, 0.022, K6, { b: 0.7 }), Ci(0, F + 0.01, 0.16, 0.03, K6, { fill: 0.5, b: 0.6 }),
+        Ln(0, F + 0.72, 0.05, F + 0.82, 0.04, K6, { b: 0.7 }), Ci(0.06, F + 0.86, 0.05, 0.06, K5, { fill: 0.6, b: 1.3, rot: -0.4 }));
+      const pts = [];
+      for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([0.28 * cos(a), F - 0.17 + 0.07 * sin(a)]); }
+      [0, 2, 4, 1, 3].forEach((k, j, arr) => { const a = pts[k], b = pts[arr[(j + 1) % 5]]; parts.push(Ln(a[0], a[1], b[0], b[1], 0.012, K5, { b: 0.9, wt: 0.12 })); });
+      const nP = p.mic ? floor(n * 0.14) : floor(n * 0.06), nB = floor(n * 0.2);
+      drawParts(o, nP, r, place(parts, { s: p.size }));
+      for (let i = nP; i < nP + nB; i++) { // two beams sweeping from the top corners
+        const sd = r0[i] < 0.5 ? -1 : 1, a = -PI / 2 + sd * (0.45 + 0.3 * sin(lt * 0.35 + (sd > 0 ? 1.5 : 0)));
+        const ox = sd * A * 0.95, oy = 1.05, u = r3[i], L = 2.4 * u, wdt = 0.03 + 0.22 * u;
+        const ca = cos(a), sa = sin(a);
+        o.x[i] = ox + ca * L - sa * (r1[i] - 0.5) * wdt; o.y[i] = oy + sa * L + ca * (r1[i] - 0.5) * wdt;
+        o.c[i] = sd < 0 ? K3 : K5; o.b[i] = 0.12 * (1 - u * 0.6) * (o.y[i] > F ? 1 : 0.2); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      stageFill(o, nP + nB, n - nP - nB, r, { t, lt, A, floor: F, beam: 0, spot: 1.2 });
+    },
+  },
+
+  crowd: {
+    describe: 'A cheering crowd seen from the stage: rows of heads and raised fists pumping slowly in the stage lights, with a shouted word above them (text, default "WE ARE!"; keep it short). Crowd, audience, call and response, "We are!", everybody together.',
+    params: { text: 'WE ARE!', size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const parts = [];
+      const rows = [[13, -0.38, 0.55, K2, 0.6], [10, -0.6, 0.75, K2, 0.8], [7, -0.88, 1, K4, 0.75]];
+      rows.forEach(([cnt, y, s, c, b], ri) => {
+        for (let k = 0; k < cnt; k++) {
+          const x = ((k + 0.5) / cnt - 0.5) * 2 * A * 1.0 + (ri % 2) * 0.05;
+          const sway = 0.02 * sin(lt * 1.3 + k * 1.7 + ri);
+          const hx = x + sway, hy = y + 0.12 * s;
+          parts.push(Ci(hx, hy, 0.065 * s, 0.075 * s, c, { fill: 0.4, b }), Ac(x, y - 0.03 * s, 0.13 * s, 0.09 * s, 0.1, PI - 0.1, 0.03 * s, c, { b }));
+          if ((k + ri) % 2 === 0 || ri === 2) { // a raised fist, pumping gently
+            const sd = (k % 3 === 0) ? -1 : 1, pump = 0.5 + 0.5 * sin(lt * 2.4 * (0.9 + 0.1 * intensity) + k * 0.9 + ri * 2);
+            const sx = x + sd * 0.09 * s, sy = y + 0.02 * s, ex = sx + sd * 0.04 * s, ey = sy + (0.15 + 0.06 * pump) * s, fx = ex - sd * 0.01 * s, fy = ey + (0.1 + 0.06 * pump) * s;
+            parts.push(Ln(sx, sy, ex, ey, 0.035 * s, K4, { b: 0.9 * b }), Ln(ex, ey, fx, fy, 0.03 * s, K4, { b: 0.9 * b }), Ci(fx, fy + 0.02 * s, 0.035 * s, 0.035 * s, K4, { fill: 0.6, b: b * 1.1 }));
+          }
+        }
+      });
+      const nC = floor(n * 0.46), nT = floor(n * 0.3);
+      drawParts(o, nC, r, parts);
+      textFill(o, nC, nT, r, p.text, { x: 0, y: 0.48 + 0.02 * sin(lt * 1.2), size: 0.62 * p.size, maxW: A * 1.6, c: K5 });
+      for (let i = nC + nT; i < n; i++) { // stage lights fanning over the crowd
+        const k = floor(r0[i] * 5), a = -PI / 2 + (k - 2) * 0.32 + 0.18 * sin(lt * 0.5 + k * 1.3);
+        const u = r3[i], L = 2.2 * u, wdt = 0.02 + 0.16 * u;
+        o.x[i] = (k - 2) * 0.3 + cos(a) * L - sin(a) * (r1[i] - 0.5) * wdt; o.y[i] = 1.08 + sin(a) * L + cos(a) * (r1[i] - 0.5) * wdt;
+        o.c[i] = k % 2 ? K3 : K5; o.b[i] = 0.1 * (1 - 0.7 * u); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  steps: {
+    describe: 'Three glowing stage steps numbered 1, 2 and 3, and the showman hopping up one step every `every` seconds, the first hop start seconds in (each step lights up as he lands). Step one, two, three, a plan, climbing, levelling up.',
+    params: { every: 2.5, start: 0.4, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const F = -0.72, SW = 0.46, SH = 0.2, xs = [-0.46, 0, 0.46];
+      const land = (k) => p.start + k * p.every + 0.55;
+      const lit = (k) => smooth(land(k) - 0.15, land(k) + 0.3, lt);
+      const parts = [];
+      xs.forEach((x, k) => {
+        const top = F + SH * (k + 1), h = top - F;
+        parts.push(Rb(x, F, SW, h, K2, { fill: 0.35, b: 0.55 + 0.6 * lit(k) }), Ln(x - SW / 2, top, x + SW / 2, top, 0.015, K5, { b: 0.4 + 0.9 * lit(k), wt: 0.25 }));
+      });
+      // where the showman stands: floor at the left, then each step in turn, with a little hop between
+      let fx = -0.86, fy = F, air = 0;
+      for (let k = 0; k < 3; k++) {
+        const t0 = p.start + k * p.every, e = smooth(t0, t0 + 0.55, lt);
+        if (lt > t0) {
+          const px = k === 0 ? -0.86 : xs[k - 1], py = k === 0 ? F : F + SH * k;
+          fx = px + (xs[k] - px) * e; fy = py + (F + SH * (k + 1) - py) * e + 0.18 * sin(PI * e); air = sin(PI * e);
+        }
+      }
+      const q = lerpPose(performerPose('pose', lt, {}), { ...POSE_STAND, arms: [[PI / 2 + 0.6, PI / 2 + 0.3], [PI / 2 - 0.6, PI / 2 - 0.3]], legs: [[-PI / 2 - 0.5, -PI / 2 + 0.3], [-PI / 2 + 0.5, -PI / 2 - 0.3]] }, air);
+      const nS = floor(n * 0.2), nF = floor(n * 0.36), nN = floor(n * 0.06);
+      drawParts(o, nS, r, parts);
+      drawParts(o, nF, r, place(performerParts(q, lt, 'none'), { x: fx, y: fy, s: 0.6 * p.size }), nS);
+      let i0 = nS + nF;
+      xs.forEach((x, k) => { textFill(o, i0, nN, r, String(k + 1), { x, y: F + SH * (k + 1) / 2, size: 0.15, maxW: 0.3, c: lit(k) > 0.5 ? K5 : K6, b: 0.45 + 0.7 * lit(k) }); i0 += nN; });
+      stageFill(o, i0, n - i0, r, { t, lt, A, floor: F, beam: fx, spot: 0.8 });
+    },
+  },
+
+  jazzhands: {
+    describe: 'Jazz hands! The grinning showman in shades with two big open hands spread wide beside his face, fingers shimmering, and sparkles bursting out around them. Jazz hands, showbiz, ta-da, "if all else fails".',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size;
+      let parts = place(performerHead({ nod: 0.2 * sin(lt * 1.4), mouth: 'grin', shades: true }, lt), { x: 0, y: 0.05, s: 3.2 * S, rot: 0.06 * sin(lt * 1.2) });
+      for (const sd of [-1, 1]) {
+        const shim = 0.06 * sin(lt * 5 + (sd > 0 ? 1 : 0));
+        parts = parts.concat(place(jazzHandParts(lt), { x: sd * 0.8 * S, y: 0.02 + 0.03 * sin(lt * 1.5), s: 1.35 * S, fx: sd, rot: -sd * 0.25 + shim }));
+      }
+      const nP = floor(n * 0.62), nS = floor(n * 0.14);
+      drawParts(o, nP, r, parts);
+      starBursts(o, nP, nS, r, { lt, A, count: 10, c: K5 });
+      stageFill(o, nP + nS, n - nP - nS, r, { t, lt, A, floor: -0.85, beam: 0, spot: 0.9 });
+    },
+  },
+
+  trophy: {
+    describe: 'A shining gold trophy cup with a star on it rising up into a spotlight, a glint sweeping across it and pink and gold confetti falling all around. text puts a word on its base (like "WINNER"). Winning, success, champions, "actually winning", "how the greats were made".',
+    params: { text: '', rise: 1.6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, up = smooth(0, p.rise, lt);
+      const cup = [
+        Ac(0, 0.25, 0.3, 0.42, PI, TAU, 0.03, K5, { b: 1.2 }), Ci(0, 0.25, 0.3, 0.05, K5, { fill: 0.3, b: 1.1 }),
+        Ci(0, 0.05, 0.27, 0.2, K5, { fill: 1, b: 0.45, wt: 0.4 }),
+        Ac(-0.3, 0.12, 0.13, 0.1, PI * 0.5, PI * 1.5, 0.03, K5, { b: 1.1 }), Ac(0.3, 0.12, 0.13, 0.1, -PI * 0.5, PI * 0.5, 0.03, K5, { b: 1.1 }),
+        Ln(0, -0.17, 0, -0.33, 0.06, K5, { b: 1 }), Rb(0, -0.42, 0.34, 0.09, K5, { b: 0.9 }), Rb(0, -0.6, 0.6, 0.2, K2, { b: 0.9 }),
+      ];
+      const pts = [];
+      for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([0.09 * cos(a), 0.06 + 0.09 * sin(a)]); }
+      [0, 2, 4, 1, 3].forEach((k, j, arr) => { const a = pts[k], b = pts[arr[(j + 1) % 5]]; cup.push(Ln(a[0], a[1], b[0], b[1], 0.018, K6, { b: 1.3, wt: 0.07 })); });
+      const g = fract(lt * 0.3) * 1.4 - 0.7; // glint
+      cup.push(Ln(g - 0.05, -0.1, g + 0.07, 0.22, 0.025, K6, { b: 1.5 * smooth(-0.7, -0.3, g) * (1 - smooth(0.3, 0.7, g)), wt: 0.06 }));
+      const nP = floor(n * 0.46), nT = p.text ? floor(n * 0.07) : 0, nC = floor(n * 0.2);
+      const cy = -0.25 + 0.3 * up;
+      drawParts(o, nP, r, place(cup, { y: cy, s: 1.15 * S, rot: 0.03 * sin(lt * 0.8) }));
+      if (nT) textFill(o, nP, nT, r, p.text, { x: 0, y: cy - 0.6 * 1.15 * S, size: 0.13 * S, maxW: 0.6 * S, c: K6 });
+      for (let i = nP + nT; i < nP + nT + nC; i++) { // confetti
+        const f = fract(r3[i] + lt * (0.1 + 0.08 * r2[i]));
+        const k = floor(r0[i] * 120), cx = (hash(k + 1) * 2 - 1) * A * 1.05 + 0.06 * sin(lt * (1 + hash(k)) + k);
+        const spin = lt * (2 + 3 * hash(k + 7)) + k, L = 0.02 * cos(spin);
+        o.x[i] = cx + (r1[i] - 0.5) * 2 * L; o.y[i] = 1.1 - f * 2.25 + (r1[i] - 0.5) * 0.012;
+        o.c[i] = [K3, K5, K6, K4][k % 4]; o.b[i] = 0.75 * smooth(0, 0.3, up) * (0.5 + 0.5 * abs(cos(spin))); o.s[i] = 0.7 + 0.5 * r4[i];
+      }
+      const i0 = nP + nT + nC;
+      stageFill(o, i0, n - i0, r, { t, lt, A, floor: -0.85, beam: 0, spot: 1.1 });
+    },
+  },
+  // ---------- party scenes (first used by "Being Bonus Is Freaking Awesome") ----------
+  // Shared helpers: confetti, twinkles, starParts and wordsFill live after SCENES.
+
+  fireworks: {
+    describe: 'Fireworks over a night sky: rockets streak up from the bottom and burst into big round showers of sparks that drift down and fade, several at once in turn, with a faint crowd glow along the bottom. bursts sets how many are in the air, period the seconds each one takes. Fireworks, celebration, "the crowd\'s gone wild", big moments.',
+    params: { bursts: 5, period: 3.4, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nB = floor(n * 0.9), N = max(1, floor(p.bursts));
+      const cols = [K2, K3, K4, K5];
+      for (let i = 0; i < nB; i++) {
+        const k = floor(r0[i] * N);
+        const cyc = lt / p.period + k / N + 0.35;
+        const m = floor(cyc), f = cyc - m;
+        const h1 = hash(k * 17.3 + m * 3.7), h2 = hash(k * 5.1 + m * 11.9), h3 = hash(k * 2.3 + m * 7.7);
+        const bx = (((k + 0.5) / N) * 2 - 1) * min(A, 1.4) * 0.8 + (h1 - 0.5) * 0.35, by = 0.1 + 0.5 * h2;
+        const col = cols[floor(h3 * 4)];
+        const R = (0.42 + 0.2 * h2) * p.size;
+        let x, y, b, c = col, s = 0.6 + 0.7 * r4[i];
+        if (f < 0.2) { // the rocket climbing, with a short fading trail
+          const u = smooth(0, 0.2, f), tail = r1[i] * 0.22;
+          x = bx + 0.02 * sin(f * 40 + k); y = -1.05 + (by + 1.05) * u - tail;
+          b = (1 - r1[i]) * 0.9 * (r2[i] < 0.5 ? 1 : 0.4); c = K5;
+        } else { // the burst: sparks flying out, slowing, falling and fading
+          const u = (f - 0.2) / 0.8;
+          const th = floor(r1[i] * 48) / 48 * TAU + (r1[i] * 48 % 1) * 0.02, tl = r2[i] < 0.75 ? r3[i] : 0, sp = r2[i] < 0.75 ? 1 - 0.35 * tl * (1 - 0.6 * u) : sqrt(r3[i]) * 0.7;
+          const d = R * sp * (1 - Math.exp(-5 * u));
+          x = bx + d * cos(th); y = by + d * sin(th) * 0.95 - 0.22 * u * u;
+          b = (1 - 0.7 * tl) * (0.2 + 1.1 * pow(1 - u, 1.6)) * (0.6 + 0.4 * sin(lt * 9 * (0.5 + r4[i]) + r3[i] * 30) * u) * smooth(1, 0.82, u);
+          c = r2[i] < 0.12 ? K6 : col + 0.08 * (r4[i] - 0.5);
+          if (u < 0.08) b *= 1.3;
+        }
+        o.x[i] = x; o.y[i] = y; o.b[i] = b * (0.85 + 0.15 * intensity); o.c[i] = c; o.s[i] = s;
+      }
+      for (let i = nB; i < n; i++) { // crowd glow along the bottom
+        o.x[i] = (r1[i] * 2 - 1) * A * 1.05; o.y[i] = -1 + pow(r2[i], 2) * 0.22 + 0.015 * sin(t * 2 + r1[i] * 40);
+        o.c[i] = r3[i] < 0.5 ? K1 : K3; o.b[i] = 0.12 + 0.25 * (1 - r2[i]); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  cherry: {
+    describe: 'An ice cream sundae in a tall glass: three scoops, a swirl of whipped cream, sprinkles, and a shiny cherry that drops onto the very top dropAt seconds in and settles with a little bounce, with twinkles around. "The cherry on top", treats, extra sweetness.',
+    params: { size: 1, dropAt: 0.9 },
+    fill(o, n, { lt, A, r, p }) {
+      const land = 0.56, e = smooth(p.dropAt, p.dropAt + 0.75, lt);
+      const bounce = 0.05 * sin(PI * smooth(p.dropAt + 0.75, p.dropAt + 1.25, lt));
+      const cy = land + 0.85 * (1 - e * e) + bounce;
+      const parts = [
+        Tr(-0.44, -0.04, 0.44, -0.04, 0, -0.44, K2, { b: 0.6, fill: 0.35 }), // glass bowl
+        Ln(0, -0.44, 0, -0.68, 0.04, K2, { b: 0.7 }), Ci(0, -0.7, 0.2, 0.04, K2, { b: 0.8, fill: 0.2 }),
+        Ln(-0.3, -0.12, -0.18, -0.3, 0.02, K6, { b: 0.7, wt: 0.12 }), // glint on the glass
+        Ci(-0.2, 0.06, 0.18, 0.16, K3, { fill: 0.6 }), Ci(0.2, 0.06, 0.18, 0.16, K2 + 0.05, { fill: 0.6, b: 1.2 }),
+        Ci(0, 0.22, 0.19, 0.17, K5, { fill: 0.6, b: 0.8 }),
+        Ci(0, 0.38, 0.15, 0.07, K6, { b: 0.8 }), Ci(0, 0.45, 0.1, 0.055, K6, { b: 0.8 }), Ci(0, 0.5, 0.05, 0.04, K6, { b: 0.8 }),
+      ];
+      for (let k = 0; k < 9; k++) { // sprinkles
+        const sx = (hash(k * 3.3) - 0.5) * 0.6, sy = 0.03 + hash(k * 7.1) * 0.3, a = hash(k * 1.9) * PI;
+        parts.push(Ln(sx, sy, sx + 0.04 * cos(a), sy + 0.04 * sin(a), 0.018, k % 2 ? K4 : K6, { b: 1.2, wt: 0.05 }));
+      }
+      parts.push(Ci(0, cy, 0.075, 0.07, K3, { fill: 0.7, b: 1.5, wt: 0.5 }), Ci(-0.025, cy + 0.025, 0.018, 0.015, K6, { fill: 0.9, b: 1.4, wt: 0.05 }));
+      parts.push(Ac(0.09, cy + 0.06, 0.09, 0.12, PI * 0.55, PI * 1.0, 0.016, K2 + 0.1, { b: 1, wt: 0.12 }));
+      const nS = floor(n * 0.84);
+      drawParts(o, nS, r, place(parts, { y: 0.02, s: 1.15 * p.size, rot: 0.02 * sin(lt * 1.2) }));
+      twinkles(o, nS, n - nS, r, { lt, A, count: 14, avoid: 0.6, c: K5 });
+    },
+  },
+
+  cake: {
+    describe: 'A two-tier party cake on a plate with candles flickering on top, and white icing pouring over the edges in slow drips that grow longer over drip seconds. Cake, icing, "here\'s the icing", birthdays, treats.',
+    params: { size: 1, drip: 3.5, candles: 3 },
+    fill(o, n, { lt, A, r, p }) {
+      const g = smooth(0, p.drip, lt);
+      const parts = [
+        Ci(0, -0.6, 0.72, 0.07, K2, { b: 0.8, fill: 0.15 }), // plate
+        Rb(0, -0.58, 1.0, 0.36, K3, { b: 0.7 }), Rb(0, -0.22, 0.66, 0.3, K2, { b: 0.85 }),
+        Ln(-0.5, -0.4, 0.5, -0.4, 0.03, K4, { b: 0.9, wt: 0.25 }), // a gold ribbon
+        Ln(-0.51, -0.22, 0.51, -0.22, 0.05, K6, { b: 0.8, wt: 0.3 }), Ln(-0.34, 0.08, 0.34, 0.08, 0.05, K6, { b: 0.8, wt: 0.25 }),
+      ];
+      const drips = (y, w, cnt, seed) => {
+        for (let k = 0; k < cnt; k++) {
+          const x = -w / 2 + (k + 0.5) * (w / cnt) + (hash(seed + k) - 0.5) * 0.04;
+          const L = (0.05 + 0.14 * hash(seed + k * 3.1)) * (0.15 + 0.85 * smooth(hash(seed + k) * 0.4, 1, g));
+          parts.push(Ln(x, y, x, y - L, 0.035, K6, { b: 0.85, wt: 0.06 }), Ci(x, y - L, 0.024, 0.024, K6, { b: 0.9, fill: 0.6, wt: 0.04 }));
+        }
+      };
+      drips(-0.22, 0.96, 9, 3); drips(0.08, 0.62, 6, 41);
+      const C = max(1, min(5, floor(p.candles)));
+      for (let k = 0; k < C; k++) {
+        const x = C === 1 ? 0 : (k / (C - 1) - 0.5) * 0.4;
+        const fl = 1 + 0.12 * sin(lt * 7 + k * 2) + 0.06 * sin(lt * 11.3 + k);
+        parts.push(Rb(x, 0.1, 0.035, 0.16, k % 2 ? K4 : K6, { b: 0.8, wt: 0.12 }));
+        parts.push(Ci(x + 0.008 * sin(lt * 5 + k), 0.31, 0.024, 0.045 * fl, K5, { b: 1.5, fill: 0.7, wt: 0.1 }));
+      }
+      const nC = floor(n * 0.82);
+      drawParts(o, nC, r, place(parts, { y: 0.12, s: 1.15 * p.size }));
+      confetti(o, nC, n - nC, r, { lt, A, speed: 0.8, bright: 0.8 });
+    },
+  },
+
+  crown: {
+    describe: 'A royal gold crown with five points, a pearl on each tip and coloured jewels along its band, surrounded by twinkling four-pointed sparkles. lift:true raises it up slowly from low on the screen starting liftAt seconds in. Crown, king, queen, royalty, sparkle, "own that crown".',
+    params: { size: 1, lift: false, liftAt: 0.4 },
+    fill(o, n, { lt, A, r, p }) {
+      const up = p.lift ? smooth(p.liftAt, p.liftAt + 2.5, lt) : 1;
+      const parts = [Rb(0, -0.3, 0.92, 0.2, K4, { b: 0.85 }), Ln(-0.46, -0.1, 0.46, -0.1, 0.03, K5, { wt: 0.2 })];
+      for (let k = 0; k < 5; k++) {
+        const x = -0.46 + k * 0.23, h = k === 2 ? 0.48 : k % 2 ? 0.3 : 0.38;
+        const xl = max(-0.46, x - 0.12), xr = min(0.46, x + 0.12);
+        parts.push(Tr(xl, -0.1, xr, -0.1, x, -0.1 + h, K4, { b: 0.9 }));
+        parts.push(Ci(x, -0.1 + h + 0.04, 0.045, 0.045, K6, { b: 1.2, fill: 0.6, wt: 0.12 }));
+      }
+      for (let k = 0; k < 5; k++) {
+        const x = -0.36 + k * 0.18;
+        parts.push(Ci(x, -0.2, k % 2 ? 0.035 : 0.045, 0.05, k % 2 ? K2 : K3, { b: 1.5, fill: 0.7, wt: 0.12 }));
+      }
+      const nC = floor(n * 0.68);
+      drawParts(o, nC, r, place(parts, { y: -0.4 + 0.45 * up + 0.02 * sin(lt * 1.3), s: 1.25 * p.size, rot: 0.04 * sin(lt * 0.8) * (0.4 + 0.6 * up) }));
+      twinkles(o, nC, n - nC, r, { lt, A, count: 18, avoid: 0.62 });
+    },
+  },
+
+  bonusround: {
+    describe: 'A video-game "BONUS ROUND" screen: the words in big pixels inside a frame of chasing marquee lights, with a row of gold coins spinning and bobbing underneath and stars twinkling. text changes the words. Bonus round, games, levelling up, extra lives.',
+    params: { size: 1, text: 'BONUS ROUND', coins: 5 },
+    fill(o, n, { lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const W = min(1.5, A * 0.92) * p.size, H = 0.62 * p.size;
+      const nT = floor(n * 0.38), nM = floor(n * 0.22), nC = floor(n * 0.28);
+      wordsFill(o, 0, nT, r, { lt, A: W * 0.9, list: [p.text], every: 1, size: 0.8 * p.size, cy: 0.12 });
+      const bulbs = 34, per = 2 * (2 * W + 2 * H);
+      for (let i = nT; i < nT + nM; i++) { // marquee lights chasing around the frame
+        const k = floor(r1[i] * bulbs);
+        let d = (k + 0.5) / bulbs * per, x, y;
+        if (d < 2 * W) { x = -W + d; y = H; } else if ((d -= 2 * W) < 2 * H) { x = W; y = H - d; }
+        else if ((d -= 2 * H) < 2 * W) { x = W - d; y = -H; } else { d -= 2 * W; x = -W; y = -H + d; }
+        const th = r2[i] * TAU, rho = sqrt(r3[i]) * 0.028;
+        const on = pow(0.5 + 0.5 * sin(k * 0.9 - lt * 3.2), 3);
+        o.x[i] = x + rho * cos(th); o.y[i] = 0.1 + y * 0.72 + rho * sin(th);
+        o.c[i] = k % 2 ? K3 : K2 + 0.1; o.b[i] = 0.3 + 1.0 * on; o.s[i] = 0.7 + 0.6 * r4[i];
+      }
+      const N = max(1, floor(p.coins)), parts = [];
+      for (let k = 0; k < N; k++) {
+        const x = N === 1 ? 0 : (k / (N - 1) - 0.5) * min(1.2, W * 1.4), y = -0.52 + 0.04 * sin(lt * 2 + k * 0.9);
+        const sq = 0.15 + 0.85 * abs(cos(lt * 1.6 + k * 0.7));
+        parts.push(Ci(x, y, 0.075 * sq, 0.075, K4, { fill: 0.5, b: 1.1, wt: 0.4 }), Ci(x, y, 0.045 * sq, 0.045, K5, { fill: 0.1, b: 0.9, wt: 0.15 }));
+      }
+      drawParts(o, nC, r, parts, nT + nM);
+      twinkles(o, nT + nM + nC, n - nT - nM - nC, r, { lt, A, count: 12, avoid: 0.9 });
+    },
+  },
+
+  replay: {
+    describe: 'A big glowing replay loop: a circular arrow going round and round (blue to magenta to gold) with a white play button in the middle and soft echo rings spreading out. Replay, "play again", encore, repeat, coming back around.',
+    params: { size: 1, spin: 0.7 },
+    fill(o, n, { lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const R = 0.48, a0 = 0.35, rot = lt * p.spin;
+      const parts = [
+        Ac(0, 0, R, R, a0, a0 + 1.8, 0.09, K2 + 0.05, { wt: 1 }), Ac(0, 0, R, R, a0 + 1.8, a0 + 3.8, 0.09, K3, { wt: 1 }),
+        Ac(0, 0, R, R, a0 + 3.8, TAU - 0.15, 0.09, K4, { wt: 1 }),
+        Tr(R * cos(TAU - 0.15) - 0.15, R * sin(TAU - 0.15), R * cos(TAU - 0.15) + 0.15, R * sin(TAU - 0.15), R + 0.0, 0.16, K5, { b: 1.4, fill: 0.6, wt: 0.5 }),
+      ];
+      const nA = floor(n * 0.55), nP = floor(n * 0.17);
+      drawParts(o, nA, r, place(parts, { s: p.size, rot }));
+      drawParts(o, nP, r, place([Tr(-0.09, 0.14, -0.09, -0.14, 0.16, 0, K6, { b: 1.1, fill: 0.55 })], { s: p.size * (1 + 0.04 * sin(lt * 1.4)) }), nA);
+      for (let i = nA + nP; i < n; i++) { // echo rings
+        const j = floor(r1[i] * 3), f = fract(lt * 0.28 + j / 3), d = (R + 0.1 + f * 0.9) * p.size, th = r2[i] * TAU;
+        o.x[i] = d * cos(th); o.y[i] = d * sin(th); o.c[i] = [K2, K3, K4][j]; o.b[i] = 0.55 * (1 - f) * smooth(0, 0.1, f); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  victorylap: {
+    describe: 'A victory lap: a little runner with both arms up jogging round an oval running track seen from above at an angle, leaving a glowing trail, with a waving checkered flag at the finish line and confetti falling. Victory lap, winning, running, "climb again".',
+    params: { size: 1, speed: 0.55 },
+    fill(o, n, { lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, cy = -0.3, RX = 0.95 * min(1, A / 1.1) * S, RY = 0.34 * S;
+      const nTr = floor(n * 0.3), nTl = floor(n * 0.1), nR = floor(n * 0.3), nF = floor(n * 0.12);
+      for (let i = 0; i < nTr; i++) { // the track: three lane rings
+        const j = floor(r1[i] * 3), k = 0.78 + j * 0.11, th = r2[i] * TAU;
+        o.x[i] = RX * k * cos(th) + (r3[i] - 0.5) * 0.01; o.y[i] = cy + RY * k * sin(th);
+        o.c[i] = j === 1 ? K2 : K1 + 0.12; o.b[i] = j === 1 ? 0.35 : 0.6; o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      const a = -PI / 2 + lt * p.speed;
+      for (let i = nTr; i < nTr + nTl; i++) { // glowing trail behind the runner
+        const u = r1[i], th = a - u * 1.6;
+        o.x[i] = RX * 0.89 * cos(th) + (r3[i] - 0.5) * 0.02; o.y[i] = cy + RY * 0.89 * sin(th) + 0.02 + (r2[i] - 0.5) * 0.02;
+        o.c[i] = K3 + 0.3 * (1 - u); o.b[i] = 1.1 * pow(1 - u, 1.5); o.s[i] = 0.7 + 0.8 * r4[i];
+      }
+      const px = RX * 0.89 * cos(a), py = cy + RY * 0.89 * sin(a), ds = (1.05 - 0.3 * sin(a)) * S;
+      const sw = sin(lt * 8);
+      const runner = [
+        Ci(0, 0.36, 0.06, 0.06, K5, { fill: 0.5 }), Ln(0, 0.3, 0, 0.12, 0.05, K4),
+        Ln(0, 0.27, -0.13, 0.42 + 0.02 * sw, 0.035, K4), Ln(0, 0.27, 0.13, 0.42 - 0.02 * sw, 0.035, K4),
+        Ln(0, 0.12, -0.06 * sw, 0.0, 0.04, K3), Ln(0, 0.12, 0.06 * sw, 0.0, 0.04, K3),
+      ];
+      drawParts(o, nR, r, place(runner, { x: px, y: py + 0.02 * abs(sw), s: 1.5 * ds }), nTr + nTl);
+      const flag = [Ln(0, 0, 0, 0.62, 0.02, K6, { b: 0.8, wt: 0.2 })];
+      for (let k = 0; k < 4; k++) for (let m = 0; m < 3; m++) {
+        const x = 0.02 + k * 0.07, y = 0.6 - m * 0.07, wv = 0.02 * sin(lt * 3 - k * 0.9);
+        if ((k + m) % 2 === 0) flag.push({ k: 'rect', x: x + 0.035, y: y - 0.035 + wv, w: 0.07, h: 0.07, c: K6, fill: 0.7, b: 1, wt: 0.1 });
+        else flag.push({ k: 'rect', x: x + 0.035, y: y - 0.035 + wv, w: 0.07, h: 0.07, c: K3, fill: 0.7, b: 0.5, wt: 0.06 });
+      }
+      drawParts(o, nF, r, place(flag, { x: 0.04 * S, y: cy - RY * 0.89 - 0.02, s: 1.1 * S }), nTr + nTl + nR);
+      confetti(o, nTr + nTl + nR + nF, n - nTr - nTl - nR - nF, r, { lt, A });
+    },
+  },
+
+  burst: {
+    describe: 'A huge shouted phrase in big pixels at the centre of an explosion: spinning rays and streams of sparks flying out in all directions behind the words. text:"YES!" or words:["YOU\'RE","THE","BONUS!"] with every to step through them. For the biggest shouted moment of a song, like a drop.',
+    params: { text: '', words: null, every: 0.8, size: 1.5, speed: 1 },
+    fill(o, n, { lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const list = p.words && p.words.length ? p.words : [p.text || ' '];
+      const nT = floor(n * 0.5);
+      wordsFill(o, 0, nT, r, { lt, A, list, every: p.every, size: p.size, pop: 1 });
+      const sp = p.speed * (0.75 + 0.25 * intensity);
+      for (let i = nT; i < n; i++) {
+        let x, y, c, b, s = 0.6 + 0.8 * r4[i];
+        if (r0[i] < 0.45) { // rays
+          const k = floor(r1[i] * 16), dir = k % 2 ? 1 : -0.6, q = r2[i];
+          const ang = (k / 16) * TAU + lt * 0.4 * sp * dir + (r3[i] - 0.5) * 0.1 * (1 - 0.6 * q), d = 0.25 + q * 1.6;
+          x = d * cos(ang); y = d * sin(ang); c = k % 2 ? K3 : K2 + 0.05; b = 0.15 + 0.45 * (1 - q);
+        } else { // sparks flying out in spirals
+          const f = fract(r1[i] + lt * 0.3 * sp), d = 0.15 + pow(f, 1.3) * 2.0, ang = r2[i] * TAU + d * 0.8;
+          x = d * cos(ang); y = d * sin(ang); c = r3[i] < 0.5 ? K4 : K3; b = 1.0 * sin(PI * f); s *= 0.7 + 0.8 * f;
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  // ---------- storybook theatre scenes (first used by "Change Is Constant") ----------
+  // They share a candlelit stage frame (theatreFill) and the drawings below SCENES
+  // (tavernParts, figureParts, pigeonParts, armchairParts). Best with a warm palette ordered:
+  // near black, deep velvet, curtain red, warm red, amber, gold, candle cream.
+
+  theatre: {
+    describe: 'A storybook theatre stage in candlelight: red velvet curtains at the sides, a gold-fringed valance, candle footlights and a cosy tavern set behind (beams, a bar with barrels and bottles, two hanging lanterns swinging gently, warm dust in the air). curtain: "open" (default), "reveal" (starts closed and opens over time seconds: "gather round", beginnings) or "close" (closes over time seconds: "the curtain falls", endings). tavern:false leaves an empty stage.',
+    params: { curtain: 'open', time: 4, tavern: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const k = smooth(0, p.time, lt);
+      const shut = p.curtain === 'reveal' ? 1 - k : p.curtain === 'close' ? k : 0;
+      const nS = floor(n * (p.tavern ? 0.5 : 0.75));
+      theatreFill(o, 0, nS, r, { t, A, shut, glow: 1.15 });
+      const nT = p.tavern ? floor(n * 0.4) : 0;
+      if (nT) { drawParts(o, nT, r, tavernParts(lt), nS); soften(o, nS, nT, 0.75 * (1 - 0.85 * shut)); }
+      motes(o, nS + nT, n - nS - nT, r, { t, A, dim: 1 - 0.7 * shut });
+    },
+  },
+
+  checklist: {
+    describe: 'A clipboard with a neat to-do list on a candlelit stage: ticks appear in the boxes one by one (every seconds), beside a gold pocket watch whose hands turn from the time from to the time to (in hours: 9.25 is 9:15) over turn seconds, starting turnAt seconds in. "I had a list", plans, schedules, "at 9:15", deadlines, being organised.',
+    params: { every: 1.1, from: 9.25, to: 10, turn: 6, turnAt: 0, items: 5, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, N = max(1, min(7, floor(p.items)));
+      const parts = [
+        Rb(0, -0.62, 0.62, 1.2, 0.45, { fill: 0.35, b: 0.7 }), // board
+        Rb(0, -0.56, 0.54, 1.06, 1, { fill: 0.55, b: 0.45 }), // paper
+        Rb(0, 0.52, 0.22, 0.09, 0.83, { fill: 0.6 }), Ac(0, 0.61, 0.06, 0.05, 0, PI, 0.02, 0.83), // clip
+      ];
+      for (let j = 0; j < N; j++) {
+        const y = 0.3 - j * (0.88 / N);
+        parts.push(Rb(-0.19, y - 0.04, 0.08, 0.08, 0.5, { fill: 0.2, wt: 0.08 }));
+        parts.push(Ln(-0.11, y, 0.08 + 0.1 * hash(j + 2), y, 0.016, 0.5, { b: 0.7, wt: 0.1 }));
+        const a = smooth(j * p.every + 0.3, j * p.every + 0.55, lt), b2 = smooth(j * p.every + 0.5, j * p.every + 0.85, lt);
+        const ax = -0.215, ay = y + 0.005, mx = -0.19, my = y - 0.03, ex = -0.13, ey = y + 0.07;
+        parts.push(Ln(ax, ay, ax + (mx - ax) * a, ay + (my - ay) * a, 0.022, 0.66, { b: 1.4 * a, wt: 0.06 }));
+        parts.push(Ln(mx, my, mx + (ex - mx) * b2, my + (ey - my) * b2, 0.022, 0.66, { b: 1.4 * b2, wt: 0.08 }));
+      }
+      const h = p.from + (p.to - p.from) * smooth(p.turnAt, p.turnAt + p.turn, lt);
+      const am = PI / 2 - fract(h) * TAU, ah = PI / 2 - ((h % 12) / 12) * TAU;
+      const clock = [
+        Ci(0, 0, 0.36, 0.36, 0.83, { fill: 0.12, b: 1.1 }), Ci(0, 0, 0.32, 0.32, 1, { fill: 0.5, b: 0.25 }),
+        Ci(0, 0.42, 0.05, 0.05, 0.83, { fill: 0.1, wt: 0.15 }), Rb(0, 0.355, 0.06, 0.04, 0.83, { wt: 0.08 }),
+        Ln(0, 0, 0.17 * cos(ah), 0.17 * sin(ah), 0.04, 1, { b: 1.2, fill: 1, wt: 0.2 }),
+        Ln(0, 0, 0.27 * cos(am), 0.27 * sin(am), 0.025, 1, { b: 1.2, wt: 0.2 }),
+        Ci(0, 0, 0.025, 0.025, 0.83, { fill: 0.8, wt: 0.03 }),
+      ];
+      for (let k = 0; k < 12; k++) { const a = k * TAU / 12, L = k % 3 ? 0.03 : 0.055; clock.push(Ln(0.29 * cos(a), 0.29 * sin(a), (0.29 - L) * cos(a), (0.29 - L) * sin(a), 0.015, 0.5, { b: 1.2, wt: 0.03 })); }
+      const nS = floor(n * 0.3), nL = floor(n * 0.42);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, nL, r, place(parts, { x: -0.42 * S, y: 0.1, s: S, rot: 0.04 + 0.015 * sin(lt * 0.8) }), nS);
+      drawParts(o, n - nS - nL, r, place(clock, { x: 0.45 * S, y: 0.08 + 0.02 * sin(lt * 1.1), s: S * 1.05, rot: 0.05 * sin(lt * 0.9) }), nS + nL);
+    },
+  },
+
+  pigeon: {
+    describe: 'A plump cartoon pigeon struts onto the candlelit stage, pecks at a piece of bread, then snatches it grabAt seconds in and flaps away with it up into the air. "A pigeon stole my bread", birds, mischief, plans going wrong.',
+    params: { grabAt: 2.6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, F = -0.86, g = lt - p.grabAt;
+      let px, py, flap = 0, peck = 0, rot = 0, sc = 0.95 * S;
+      if (g < 0) {
+        const w = smooth(0, 1.3, lt);
+        px = 0.95 - 0.7 * w; py = F + 0.25 * sc + 0.025 * abs(sin(lt * 7)) * (1 - smooth(1.1, 1.4, lt));
+        peck = lt > 1.3 ? pow(max(0, sin((lt - 1.3) * 5.5)), 2) : 0;
+      } else {
+        const f = smooth(0, 3.2, g);
+        px = 0.25 - 0.95 * f + 0.05 * sin(g * 1.3); py = F + 0.25 * sc + 1.15 * smooth(0.1, 3.6, g) + 0.03 * sin(g * 2.2);
+        flap = sin(g * 9) * (1 - 0.4 * smooth(2.5, 5, g)); rot = -0.25 * smooth(0, 0.6, g) * (1 - 0.6 * smooth(2.4, 4, g)); sc *= 1 - 0.2 * f;
+      }
+      const bird = place(pigeonParts({ flap, peck, bread: g >= 0 }, lt), { x: px, y: py, s: sc, fx: -1, rot });
+      const parts = bird.concat(g < 0 ? place(breadParts(), { x: -0.1, y: F + 0.05, s: S }) : []);
+      const nS = floor(n * 0.35);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, floor(n * 0.5), r, parts, nS);
+      crumbs(o, nS + floor(n * 0.5), n - nS - floor(n * 0.5), r, { lt, g, x: -0.1, y: F + 0.05 });
+    },
+  },
+
+  flip: {
+    describe: 'A tidy little room in a picture-box frame (a table with a vase, a framed picture, a lamp and a neat stack of pages) that tips over and turns upside down flipAt seconds in, over flipTime seconds, while loose pages flutter out. turns: 0.5 ends upside down, 1 spins all the way round. "My world went upside down", "flip the script", chaos.',
+    params: { flipAt: 1, flipTime: 2.5, turns: 0.5, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, k = smooth(p.flipAt, p.flipAt + p.flipTime, lt);
+      const pre = smooth(p.flipAt - 0.6, p.flipAt, lt) * (1 - k);
+      const ang = p.turns * TAU * k + 0.08 * pre * sin(lt * 9);
+      const room = [
+        Rb(0, -0.5, 1.3, 1.0, 0.33, { fill: 0.06, b: 1.1, wt: 0.8 }), // frame
+        Ln(-0.65, -0.32, 0.65, -0.32, 0.015, 0.5, { b: 0.7 }), // floor line
+        Rb(0, -0.32, 0.5, 0.03, 0.66, { fill: 0.4 }), Rb(0, -0.12, 0.6, 0.04, 0.66, { fill: 0.5 }), // table
+        Ln(-0.24, -0.32, -0.24, -0.12, 0.025, 0.6), Ln(0.24, -0.32, 0.24, -0.12, 0.025, 0.6),
+        Ci(-0.1, -0.02, 0.06, 0.08, 0.5, { fill: 0.5 }), Ln(-0.1, 0.06, -0.1, 0.16, 0.01, 0.6), Ci(-0.1, 0.19, 0.035, 0.035, 0.83, { fill: 0.6 }), Ci(-0.13, 0.15, 0.03, 0.03, 1, { fill: 0.6, b: 0.8 }), // vase and flowers
+        Rb(0.15, -0.08, 0.18, 0.02, 1, { fill: 0.7, b: 0.6 }), Rb(0.15, -0.06, 0.18, 0.02, 1, { fill: 0.7, b: 0.6 }), Rb(0.15, -0.04, 0.18, 0.02, 1, { fill: 0.7, b: 0.6 }), // stack of pages
+        Rb(0, 0.12, 0.34, 0.24, 0.83, { fill: 0.1 }), Ci(-0.04, 0.22, 0.04, 0.04, 0.83, { b: 0.8 }), Tr(-0.15, 0.14, -0.04, 0.28, 0.06, 0.14, 0.66, { b: 0.7 }), Tr(0.0, 0.14, 0.08, 0.22, 0.15, 0.14, 0.5, { b: 0.7 }), // framed picture
+        Ln(0.48, -0.32, 0.48, 0.05, 0.015, 0.6), Tr(0.4, 0.05, 0.48, 0.17, 0.56, 0.05, 0.83, { b: 0.9 }), Ci(0.48, 0.03, 0.05, 0.05, 1, { fill: 0.5, b: 0.5 }), // lamp
+        Ln(-0.5, -0.32, -0.5, 0.0, 0.02, 0.45), Rb(-0.5, 0.0, 0.14, 0.06, 0.45), Ln(-0.56, -0.32, -0.56, -0.15, 0.02, 0.45), Rb(-0.53, -0.17, 0.1, 0.03, 0.45), // chair
+      ];
+      const parts = place(room, { x: 0, y: 0.08, s: 1.15 * S, rot: ang });
+      const fly = smooth(p.flipAt + 0.3, p.flipAt + 1.5, lt);
+      for (let j = 0; j < 7; j++) { // loose pages fluttering out
+        const a = j * 0.9 + 0.3 + 0.2 * lt, d = 0.9 * fly * (0.6 + 0.4 * hash(j + 1));
+        const x = 0.15 * S + d * 1.3 * cos(a + 0.4 * sin(lt * 0.7 + j)), y = 0.0 + d * 0.65 * sin(a) + 0.05 * sin(lt * 1.6 + j);
+        parts.push(Rb(x, y - 0.035, 0.07, 0.09, 1, { fill: 0.6, b: 0.75 * fly + 0.01, rot: lt * (0.8 + 0.3 * j) + j, wt: 0.05 }));
+      }
+      const nS = floor(n * 0.32);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, n - nS, r, parts, nS);
+    },
+  },
+
+  boats: {
+    describe: 'Folded paper boats bobbing along between rows of painted theatre waves that roll from side to side, drifting slowly away to the right, under a paper moon hung on a string. "Plans are paper boats", floating, drifting away, going with the flow.',
+    params: { count: 3, drift: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, NR = 5, NB = max(1, min(4, floor(p.count)));
+      const rowY = (j) => -0.78 + j * 0.15, wave = (j, x) => 0.035 * sin(x * (5 - 0.4 * j) + (j % 2 ? 1 : -1) * lt * (1.1 - 0.1 * j) + j * 1.7);
+      const nW = floor(n * 0.42);
+      for (let i = 0; i < nW; i++) { // painted wave rows, front row brightest
+        const j = floor(r1[i] * NR), x = (r2[i] * 2 - 1) * A * 1.05, crest = r3[i] < 0.45;
+        const y0 = rowY(j) + wave(j, x);
+        o.x[i] = x; o.y[i] = crest ? y0 + (r4[i] - 0.5) * 0.012 : y0 - r3[i] * 0.11;
+        o.c[i] = crest ? 0.66 + 0.15 * (1 - j / NR) : 0.33 + 0.12 * r4[i];
+        o.b[i] = (crest ? 0.7 : 0.18) * (1 - 0.12 * j); o.s[i] = 0.55 + 0.6 * r0[i];
+      }
+      const parts = [];
+      for (let k = 0; k < NB; k++) {
+        const j = NB === 1 ? 1 : k % 3, x = (-0.8 + 1.6 * (NB === 1 ? 0.5 : k / (NB - 1))) * min(A, 1.4) + 0.06 * lt * p.drift * (1 + 0.3 * k);
+        const xx = ((x + 1.6) % 3.2 + 3.2) % 3.2 - 1.6, y = rowY(j) + wave(j, xx) + 0.035;
+        const slope = (wave(j, xx + 0.01) - wave(j, xx - 0.01)) / 0.02, s = 0.55 * S * (1 - 0.08 * j);
+        parts.push(...place([
+          Tr(-0.3, 0.1, 0.3, 0.1, 0.18, -0.05, 1, { fill: 0.7, b: 0.75 }), Tr(-0.3, 0.1, 0.18, -0.05, -0.18, -0.05, 1, { fill: 0.7, b: 0.75 }),
+          Tr(-0.16, 0.1, 0, 0.36, 0.16, 0.1, 0.95, { fill: 0.6, b: 0.85 }), Ln(0, 0.1, 0, 0.36, 0.008, 0.66, { b: 0.7, wt: 0.03 }),
+        ], { x: xx, y, s, rot: Math.atan(slope) * 0.8 }));
+      }
+      const mx = 0.62 * min(A, 1.5), my = 0.58 + 0.02 * sin(lt * 0.7);
+      parts.push(Ln(mx + 0.02, 1.1, mx + 0.02, my + 0.16, 0.006, 0.83, { b: 0.5, wt: 0.06 }));
+      parts.push(Ac(mx, my, 0.16, 0.16, PI * 0.35, PI * 1.65, 0.05, 1, { b: 1, fill: 1 }), Ac(mx + 0.07, my, 0.12, 0.13, PI * 0.45, PI * 1.55, 0.012, 0.83, { b: 0.7 }));
+      const nB = floor(n * 0.3);
+      drawParts(o, nB, r, parts, nW);
+      theatreFill(o, nW + nB, n - nW - nB, r, { t, A, noFloor: true });
+    },
+  },
+
+  fly: {
+    describe: 'A little figure with feathered wings for arms learning to fly: a wobbly hop off a ledge, a flutter, then rising higher in a gentle swoop past paper clouds hung on strings, on the candlelit stage. rise is the seconds the climb takes. "Learn to fly", "what if I fall", courage, rising, freedom.',
+    params: { rise: 6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, e = smooth(0.6, p.rise, lt);
+      const x = -0.75 + 1.25 * smooth(0.3, p.rise + 1, lt) + 0.04 * sin(lt * 0.9), y = -0.32 - 0.16 * sin(PI * smooth(0.3, 1.6, lt)) + 0.75 * e + 0.04 * sin(lt * 1.4);
+      const flap = sin(lt * (4.2 - 1.5 * e)) * (0.6 - 0.25 * e);
+      const parts = place(flyerParts(flap, lt), { x, y, s: 0.7 * S, rot: -0.12 + 0.18 * e + 0.05 * sin(lt * 1.1) });
+      parts.push(Rb(-1.15, -0.86, 0.55, 0.42, 0.45, { fill: 0.4, b: 0.6 }), Ln(-1.42, -0.44, -0.88, -0.44, 0.02, 0.66, { b: 0.8 }));
+      for (let k = 0; k < 3; k++) { // paper clouds on strings
+        const cx = ((0.7 - k * 0.7 - 0.05 * lt + 3) % 2.4) - 1.2, cy = 0.45 + 0.12 * (k % 2) + 0.015 * sin(lt * 0.8 + k);
+        parts.push(Ln(cx, 1.1, cx, cy + 0.08, 0.005, 0.83, { b: 0.4, wt: 0.05 }));
+        for (const [dx, dy, rr] of [[-0.1, 0, 0.08], [0, 0.04, 0.1], [0.1, 0, 0.075]]) parts.push(Ci(cx + dx, cy + dy, rr, rr * 0.85, 1, { fill: 0.5, b: 0.55, wt: 0.12 }));
+      }
+      const nS = floor(n * 0.3);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, n - nS, r, parts, nS);
+    },
+  },
+
+  teacup: {
+    describe: 'A china teacup on its saucer with a spoon and a gold rim, steam curling slowly up out of it in smooth S-shapes, on the candlelit stage. Tea, "same old", comfort, routine, predictability.',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size * 1.15, Y = -0.25;
+      const cup = [
+        Ci(0, -0.34, 0.55, 0.09, 1, { fill: 0.5, b: 0.6 }), Ac(0, -0.34, 0.55, 0.09, PI, TAU, 0.02, 0.83),
+        Ci(0, 0.02, 0.36, 0.36, 1, { half: true, rot: PI, fill: 0.45, b: 0.7 }), Ci(0, 0.02, 0.36, 0.07, 0.83, { fill: 0.02, b: 1.1 }),
+        Ci(0, 0.02, 0.32, 0.05, 0.45, { fill: 0.9, b: 0.75 }), Ac(0, -0.12, 0.33, 0.1, PI * 1.08, PI * 1.92, 0.02, 0.5, { b: 0.9 }),
+        Ac(0.38, -0.12, 0.11, 0.1, -PI / 2, PI / 2, 0.035, 1, { b: 0.85 }), Rb(0, -0.32, 0.22, 0.04, 1, { fill: 0.5, b: 0.6 }),
+        Ln(-0.12, 0.0, -0.36, 0.26, 0.025, 0.83, { b: 0.9 }), Ci(-0.38, 0.28, 0.035, 0.05, 0.83, { fill: 0.5, rot: -0.7 }),
+      ];
+      const nS = floor(n * 0.28), nC = floor(n * 0.5);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, nC, r, place(cup, { x: 0, y: Y, s: S, rot: 0.02 * sin(lt * 0.7) }), nS);
+      for (let i = nS + nC; i < n; i++) { // three curls of steam
+        const k = floor(r1[i] * 3), f = fract(r2[i] + lt * 0.12 + k * 0.33), yy = Y + 0.06 * S + f * 0.95;
+        o.x[i] = (k - 1) * 0.12 * S + 0.07 * sin(f * 9 - lt * 0.9 + k * 2) * (0.4 + f) + (r3[i] - 0.5) * 0.02;
+        o.y[i] = yy; o.c[i] = 1; o.b[i] = 0.35 * sin(PI * f) * (0.6 + 0.4 * r4[i]); o.s[i] = 0.6 + 0.8 * r0[i];
+      }
+    },
+  },
+
+  armchair: {
+    describe: 'A big cosy wingback armchair in red velvet with gold studs, on a round rug on the candlelit stage. wobble (0..1) makes it wobble ominously on a loose leg ("your chair might break one day"); cushion:true drops a plump tasselled cushion onto the seat dropAt seconds in; slide (-1..1) slides it across the stage to a new spot ("rearrange"); text shows a short shout above it, like "MY CHAIR?!". Chairs, comfort, home, "same old chair".',
+    params: { size: 1, wobble: 0, cushion: false, dropAt: 0.8, slide: 0, text: '' },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const hasText = !!p.text, S = p.size * (hasText ? 0.8 : 1);
+      const k = smooth(0, 3, lt), sx = 0.55 * p.slide * k;
+      const tilt = p.wobble * (0.05 * sin(lt * 3.1) + 0.02 * sin(lt * 7.3)) + 0.06 * p.slide * sin(PI * k);
+      const cy = hasText ? -0.36 : -0.12;
+      let parts = place(armchairParts(), { x: sx, y: cy, s: S, rot: tilt });
+      if (p.cushion) {
+        const d = smooth(p.dropAt, p.dropAt + 0.8, lt), bounce = 0.04 * sin(PI * smooth(p.dropAt + 0.8, p.dropAt + 1.4, lt));
+        const cyy = -0.06 + (1 - d) * 1.6 + bounce;
+        parts = parts.concat(place([
+          Ci(0, cyy, 0.24, 0.1, 0.83, { fill: 0.6, b: 0.85 }), Ac(0, cyy, 0.18, 0.06, PI * 1.1, PI * 1.9, 0.012, 1, { b: 0.8 }),
+          Ln(-0.24, cyy, -0.29, cyy - 0.05, 0.015, 1, { wt: 0.03 }), Ln(0.24, cyy, 0.29, cyy - 0.05, 0.015, 1, { wt: 0.03 }),
+        ], { x: sx, y: cy, s: S, rot: tilt * 0.5 + 0.2 * (1 - d) }));
+      }
+      parts.push(Ci(sx * 0.6, -0.84, 0.75 * min(A, 1.3), 0.07, 0.66, { fill: 0.75, b: 0.4 }));
+      const nS = floor(n * 0.26), nT = hasText ? floor(n * 0.24) : 0;
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, n - nS - nT, r, parts, nS);
+      if (nT) {
+        const T = sampleText(p.text), fit = min(0.5, (min(A, 1.5) * 0.9) / max(0.01, T.half)) * (0.85 + 0.15 * smooth(0, 0.5, lt));
+        for (let i = n - nT; i < n; i++) {
+          const j = floor(r1[i] * T.count);
+          o.x[i] = T.pts[j * 2] * fit + 0.01 * sin(lt * 5 + j); o.y[i] = 0.58 + T.pts[j * 2 + 1] * fit;
+          o.c[i] = 0.9 + 0.1 * r4[i]; o.b[i] = 1.05; o.s[i] = 0.55 + 0.7 * r3[i];
+        }
+      }
+    },
+  },
+
+  seasons: {
+    describe: 'A tree on a little hill on the candlelit stage turning through the seasons, one every period seconds: pale spring blossom, a full golden summer crown, red autumn leaves drifting down, then bare branches in falling snow, and round again. start (0..3) picks the first season (0 spring). "Seasons turn", time passing, change, growing.',
+    params: { period: 3, start: 0, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, u = (p.start + lt / p.period) % 4, G = -0.62;
+      const tree = [Ci(0, G - 0.25, 0.9 * min(A, 1.4), 0.3, 0.5, { half: true, fill: 0.5, b: 0.45 }), Ln(0, G, 0, G + 0.62, 0.09, 0.4)];
+      for (const [a, L, y0] of [[0.6, 0.38, 0.4], [-0.7, 0.36, 0.45], [0.2, 0.3, 0.6], [-0.25, 0.28, 0.58], [1.1, 0.22, 0.3], [-1.2, 0.22, 0.32]]) {
+        const bx = 0, by = G + y0;
+        tree.push(Ln(bx, by, bx + L * sin(a), by + L * cos(a), 0.035, 0.4));
+      }
+      const nS = floor(n * 0.22), nT = floor(n * 0.2);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, nT, r, place(tree, { s: S }), nS);
+      const leaf = u < 1 ? smooth(0, 0.6, u) : u < 2 ? 1 : u < 3 ? 1 : 0; // leaves on the tree (before falling)
+      const fallP = u >= 2 && u < 3 ? smooth(0, 1, u - 2) : u >= 3 ? 1 : 0;
+      const winter = u >= 3 ? sin(PI * (u - 3)) : 0;
+      const cr = u < 1 ? 1 - 0.08 * u : u < 2 ? 0.92 - 0.22 * smooth(1, 1.4, u) : u < 3 ? 0.7 - 0.28 * smooth(2, 2.3, u) : 0.42;
+      for (let i = nS + nT; i < n; i++) {
+        const cl = floor(r1[i] * 7), ca = cl * 0.9 + 0.3, cd = cl === 0 ? 0 : 0.3;
+        const a = fract(r1[i] * 7) * TAU, d = sqrt(r2[i]) * (0.2 + 0.04 * (cl % 3));
+        const hx = (cd * 1.2 * cos(ca) + d * cos(a)) * S, hy = G + (0.98 + cd * 0.75 * sin(ca) + d * 0.9 * sin(a)) * S;
+        if (r0[i] < 0.8) { // leaves / blossom
+          const fp = clamp01((fallP - r3[i] * 0.6) / 0.4), ff = fp * fp;
+          const gx = hx + 0.25 * sin(fp * 7 + r4[i] * 9) * fp, gy = hy + (G - 0.02 - hy) * ff;
+          o.x[i] = gx; o.y[i] = gy; o.c[i] = cr + 0.08 * (r4[i] - 0.5);
+          o.b[i] = (u < 1 ? leaf : u < 3 ? 0.75 : 0.75 * (1 - smooth(3, 3.7, u))) * (0.55 + 0.4 * r4[i]) * (fp > 0.98 ? 0.6 : 1);
+        } else { // snow in winter
+          const f = fract(r3[i] + lt * 0.12);
+          o.x[i] = (r2[i] * 2 - 1) * A * 0.85 + 0.03 * sin(lt + r4[i] * 20); o.y[i] = 1 - f * 1.75;
+          o.c[i] = 1; o.b[i] = 0.55 * winter;
+        }
+        o.s[i] = 0.6 + 0.7 * r4[i];
+      }
+    },
+  },
+
+  oldmap: {
+    describe: 'An old treasure map on parchment with an island coastline, a compass rose and a dotted route that draws itself across to a red X; every period seconds the route fades and a quill draws a new one a different way. "Redraw the map", plans, "every twist is a clue", new directions.',
+    params: { period: 4, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, cyc = floor(lt / p.period), ph = fract(lt / p.period);
+      const parts = [
+        Rb(0, -0.62, 1.7, 1.24, 0.83, { fill: 0.55, b: 0.35 }),
+        Ac(-0.85, -0.62, 0.05, 0.05, -PI / 2, PI / 2, 0.03, 0.66, { b: 0.7, rot: PI }), Ac(0.85, 0.62, 0.05, 0.05, -PI / 2, PI / 2, 0.03, 0.66, { b: 0.7 }),
+        Ci(-0.35, -0.05, 0.32, 0.22, 0.5, { fill: 0.08, b: 0.9, rot: 0.3 }), Ci(-0.12, 0.12, 0.2, 0.14, 0.5, { fill: 0.08, b: 0.9 }),
+        Ci(0.45, 0.25, 0.18, 0.12, 0.5, { fill: 0.08, b: 0.9, rot: -0.4 }), Ci(0.3, -0.35, 0.12, 0.09, 0.5, { fill: 0.08, b: 0.9 }),
+        Ln(-0.6, 0.28, -0.55, 0.36, 0.015, 0.45), Ln(-0.55, 0.36, -0.5, 0.28, 0.015, 0.45), Ln(-0.48, 0.3, -0.43, 0.38, 0.015, 0.45), Ln(-0.43, 0.38, -0.38, 0.3, 0.015, 0.45), // mountains
+        Ci(0.65, -0.38, 0.13, 0.13, 0.66, { fill: 0.05 }), Ln(0.65, -0.56, 0.65, -0.2, 0.012, 0.66), Ln(0.47, -0.38, 0.83, -0.38, 0.012, 0.66), Tr(0.62, -0.38, 0.65, -0.18, 0.68, -0.38, 0.83, { b: 1.1 }), // compass
+      ];
+      const sx = -0.65, sy = -0.4, ex = 0.42, ey = 0.32;
+      const bx = (hash(cyc + 1) - 0.5) * 1.4, by = (hash(cyc + 7) - 0.5) * 1.1;
+      const draw = smooth(0.05, 0.62, ph), fade = 1 - smooth(0.82, 0.98, ph), N = 26;
+      const pt = (u) => [(1 - u) * (1 - u) * sx + 2 * u * (1 - u) * bx + u * u * ex, (1 - u) * (1 - u) * sy + 2 * u * (1 - u) * by + u * u * ey];
+      for (let j = 0; j < N; j++) {
+        const u0 = j / N, u1 = u0 + 0.55 / N, [x1, y1] = pt(u0), [x2, y2] = pt(u1);
+        parts.push(Ln(x1, y1, x2, y2, 0.022, 0.45, { b: 1.3 * fade * smooth(u0, u0 + 0.04, draw), wt: 0.03 }));
+      }
+      parts.push(Ln(ex - 0.06, ey - 0.06, ex + 0.06, ey + 0.06, 0.03, 0.4, { b: 1.4 * fade * smooth(0.95, 1, draw), wt: 0.05 }), Ln(ex - 0.06, ey + 0.06, ex + 0.06, ey - 0.06, 0.03, 0.4, { b: 1.4 * fade * smooth(0.95, 1, draw), wt: 0.05 }));
+      const [qx, qy] = pt(min(draw, 1));
+      parts.push(...place([Ln(0, 0, 0.3, 0.42, 0.012, 1, { b: 0.9 }), Ci(0.2, 0.3, 0.06, 0.16, 1, { fill: 0.5, b: 0.6, rot: -0.62 })], { x: qx, y: qy + 0.01, s: 0.9, rot: 0.1 * sin(lt * 6) }));
+      const nS = floor(n * 0.24);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, n - nS, r, place(parts, { y: 0.02, s: 1.05 * S, rot: -0.03 }), nS);
+    },
+  },
+
+  crashdoor: {
+    describe: 'A heavy arched wooden door in a stone frame that bursts open crashAt seconds in, swinging wide on its hinges, with warm golden light pouring out across the floor and dust and splinters flying. "Crash the door", new beginnings, bursting in, big entrances.',
+    params: { crashAt: 0.8, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, g = lt - p.crashAt, op = smooth(0, 0.5, g);
+      const ang = 1.3 * op + 0.12 * sin(max(0, g) * 6) * Math.exp(-max(0, g) * 2.5) * (g > 0.5 ? 1 : 0);
+      const rattle = g < 0 ? 0.008 * smooth(-0.7, 0, g) * sin(lt * 14) : 0;
+      const W = 0.62, H = 1.1, Fl = -0.75, hx = -W / 2;
+      const frame = [Ln(-W / 2 - 0.06, Fl, -W / 2 - 0.06, Fl + H, 0.08, 0.5, { b: 0.8 }), Ln(W / 2 + 0.06, Fl, W / 2 + 0.06, Fl + H, 0.08, 0.5, { b: 0.8 }), Ac(0, Fl + H, W / 2 + 0.06, 0.3, 0, PI, 0.08, 0.5, { b: 0.8 })];
+      const panel = [];
+      for (let k = 0; k < 5; k++) { const x = -W / 2 + (k + 0.5) * W / 5, top = Fl + H + 0.24 * sqrt(max(0, 1 - pow(x / (W / 2), 2))); panel.push(Ln(x, Fl, x, top, W / 5 * 0.85, 0.42, { b: 0.55, wt: 0.25 })); }
+      panel.push(Ln(-W / 2, Fl + 0.25, W / 2, Fl + 0.25, 0.04, 0.17, { b: 1.4 }), Ln(-W / 2, Fl + 0.85, W / 2, Fl + 0.85, 0.04, 0.17, { b: 1.4 }), Ci(W / 2 - 0.1, Fl + 0.55, 0.045, 0.045, 0.83, { fill: 0.05, b: 1.2, wt: 0.05 }));
+      const cs = cos(ang), sk = sin(ang);
+      const swing = (x, y) => [hx + (x - hx) * cs + rattle, y + (y - (Fl + H / 2)) * 0.18 * sk * (x - hx) / W];
+      const pan = panel.map((q) => {
+        const c = { ...q };
+        if (q.k === 'line') { [c.x1, c.y1] = swing(q.x1, q.y1); [c.x2, c.y2] = swing(q.x2, q.y2); c.w = q.w * (0.3 + 0.7 * abs(cs)); }
+        else { [c.x, c.y] = swing(q.x, q.y); c.rx = q.rx * (0.3 + 0.7 * abs(cs)); }
+        return c;
+      });
+      const nS = floor(n * 0.24), nD = floor(n * 0.4), nL = floor(n * 0.28);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, nD, r, place(frame.concat(pan), { s: S }), nS);
+      for (let i = nS + nD; i < nS + nD + nL; i++) { // light in the doorway and spilling across the floor
+        let x, y, b;
+        if (r0[i] < 0.45) { x = (r1[i] - 0.5) * W; y = Fl + r2[i] * (H + 0.2 * sqrt(max(0, 1 - pow(x / (W / 2), 2)))); b = 0.5 * op * (0.6 + 0.4 * r3[i]); }
+        else if (r0[i] < 0.75) { const u = r2[i]; x = (r1[i] - 0.5) * (W + u * 1.6); y = Fl - u * 0.3; b = 0.4 * op * (1 - u); }
+        else { const a = r1[i] * TAU, d = 1 + 0.5 * pow(r2[i], 1.5); x = d * (W / 2 + 0.1) * cos(a); y = Fl + H * 0.55 + d * (H * 0.62) * sin(a); if (y < Fl) y = Fl + (Fl - y) * 0.1; b = 0.18 * op * (1.5 - d) * (0.8 + 0.2 * sin(t * 1.3 + r1[i] * 20)); }
+        o.x[i] = x * S; o.y[i] = y * S; o.c[i] = 0.85 + 0.15 * r4[i]; o.b[i] = b; o.s[i] = 0.6 + 0.8 * r3[i];
+      }
+      for (let i = nS + nD + nL; i < n; i++) { // dust and splinters
+        const a = r1[i] * TAU, sp = 0.2 + 1.1 * pow(r2[i], 2), gg = max(0, g);
+        const d = sp * (1 - Math.exp(-gg * 2));
+        o.x[i] = (W * 0.3 + cos(a) * d * 1.2) * S; o.y[i] = (Fl + H * (0.2 + 0.6 * r3[i]) + sin(a) * d * 0.5 - 0.15 * gg * gg) * S;
+        o.c[i] = r3[i] < 0.5 ? 0.66 : 0.9; o.b[i] = g > 0 ? 0.7 * Math.exp(-gg * 1.4) * (0.4 + 0.6 * r4[i]) : 0; o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+    },
+  },
+
+  cheers: {
+    describe: 'Raised tankards and glasses (count 2 to 5) swing up from below, meet in the middle and clink, with foam sloshing and a little burst of gold sparkles at each clink (every period seconds, smoothly), in front of warm tavern candle lights. "Raise a glass", toasts, cheers, ensemble choruses, celebrations.',
+    params: { count: 3, period: 3.2, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, N = max(2, min(5, floor(p.count)));
+      const cl = pow(0.5 - 0.5 * cos(TAU * lt / p.period), 1.5), CX = 0, CY = 0.3;
+      const parts = [];
+      for (let k = 0; k < N; k++) {
+        const u = N === 1 ? 0 : k / (N - 1) - 0.5, bx = u * 2.2 * min(A, 1.4), by = -1.15;
+        const tx = CX + u * (0.95 - 0.62 * cl) * min(A, 1.3), ty = CY - 0.25 * abs(u) * (1 - cl) + 0.06 * cl;
+        const ang = Math.atan2(tx - bx, ty - by);
+        parts.push(Ln(bx, by, tx - 0.1 * sin(ang), ty - 0.25, 0.13, 0.33 + 0.1 * (k % 2), { b: 0.5 }));
+        const glass = k % 2 === 0
+          ? [Rb(0, -0.2, 0.24, 0.32, 0.75, { fill: 0.55, b: 0.6 }), Ac(0.15, -0.04, 0.08, 0.09, -PI / 2, PI / 2, 0.03, 0.66, { b: 0.8 }), Ci(0, 0.13, 0.14, 0.05, 1, { fill: 0.7, b: 0.9 }), Ci(-0.08, 0.15, 0.05, 0.04, 1, { fill: 0.7, b: 0.8 }), Ci(0.07, 0.16 + 0.03 * cl, 0.045, 0.035, 1, { fill: 0.7, b: 0.8 }), Ln(-0.12, -0.12, 0.12, -0.12, 0.012, 0.83, { b: 0.8 })]
+          : [Ac(0, 0.08, 0.13, 0.2, PI, TAU, 0.02, 1, { b: 0.9 }), Ci(0, 0.02, 0.11, 0.1, 0.5, { half: true, rot: PI, fill: 0.8, b: 0.6 }), Ln(-0.13, 0.08, 0.13, 0.08, 0.012, 1, { b: 0.9 }), Ln(0, -0.12, 0, -0.3, 0.015, 1, { b: 0.85 }), Ci(0, -0.31, 0.08, 0.02, 1, { fill: 0.5, b: 0.8 })];
+        parts.push(...place(glass, { x: tx, y: ty, s: 0.85 * S, rot: -0.25 * u * (1 - cl) - u * 0.3 * cl }));
+      }
+      const nB = floor(n * 0.3), nG = floor(n * 0.52);
+      for (let i = 0; i < nB; i++) { // warm candle lights glowing out of focus behind
+        const k = floor(r1[i] * 14), lx = (hash(k + 1) * 2 - 1) * A * 0.95, ly = -0.2 + hash(k + 5) * 1.1, R = 0.05 + 0.09 * hash(k + 9);
+        const a = r2[i] * TAU, d = sqrt(r3[i]) * R;
+        o.x[i] = lx + d * cos(a) + 0.02 * sin(t * 0.2 + k); o.y[i] = ly + d * sin(a);
+        o.c[i] = 0.66 + 0.3 * hash(k + 3); o.b[i] = (0.08 + 0.1 * (d / R)) * (0.8 + 0.2 * sin(t * 0.9 + k * 2)); o.s[i] = 0.7 + 0.8 * r4[i];
+      }
+      drawParts(o, nG, r, parts, nB);
+      for (let i = nB + nG; i < n; i++) { // sparkle burst as the glasses meet
+        const a = r1[i] * TAU, d = (0.05 + 0.5 * r2[i]) * (0.4 + 0.6 * cl) * (0.9 + 0.2 * intensity);
+        o.x[i] = CX + d * cos(a) * 1.3; o.y[i] = CY + 0.18 + d * sin(a);
+        o.c[i] = 0.83 + 0.17 * r3[i]; o.b[i] = pow(cl, 6) * (0.4 + 0.9 * (1 - r2[i])) * (0.6 + 0.4 * sin(t * 3 + r4[i] * 30)); o.s[i] = 0.6 + 0.7 * r4[i];
+      }
+    },
+  },
+
+  trio: {
+    describe: 'The three storybook characters on the candlelit stage: the Planner (top hat, clipboard), the Free Spirit (flower crown, flowing scarf, arms up) and the Skeptic (bowler hat, teacup). focus: "all" (default), "planner", "spirit" or "skeptic" puts a spotlight on one and dims the others; dance:true makes them sway and step together (choruses); bow:true makes them all take a bow bowAt seconds in (curtain calls, endings).',
+    params: { focus: 'all', dance: false, bow: false, bowAt: 1, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, kinds = ['planner', 'spirit', 'skeptic'], F = -0.8;
+      const bow = p.bow ? smooth(p.bowAt, p.bowAt + 1, lt) * (1 - 0.7 * smooth(p.bowAt + 2.2, p.bowAt + 3.2, lt)) : 0;
+      let parts = [];
+      kinds.forEach((kind, k) => {
+        const on = p.focus === 'all' || p.focus === kind, x = (k - 1) * 0.62 * min(A, 1.3) + (p.dance ? 0.05 * sin(lt * 2.4 + k * 2) : 0);
+        const fp = figureParts(kind, { lt: lt + k * 0.7, dance: p.dance, bow });
+        parts = parts.concat(place(fp, { x, y: F, s: 0.95 * S * (on ? 1 : 0.92) }).map((q) => ({ ...q, b: (q.b ?? 1) * (on ? 1 : 0.35) })));
+      });
+      const nS = floor(n * 0.26), nL = p.focus === 'all' ? 0 : floor(n * 0.1);
+      theatreFill(o, 0, nS, r, { t, A });
+      drawParts(o, n - nS - nL, r, parts, nS);
+      if (nL) { // spotlight cone on the chosen one
+        const fx = (kinds.indexOf(p.focus) - 1) * 0.62 * min(A, 1.3);
+        for (let i = n - nL; i < n; i++) {
+          const u = sqrt(r1[i]), w = (r2[i] - 0.5) * (0.06 + 0.42 * u);
+          o.x[i] = fx * u + w + (1 - u) * fx * 0.3; o.y[i] = 1.05 - u * (1.05 - F);
+          o.c[i] = 1; o.b[i] = 0.1 * (0.5 + 0.5 * u); o.s[i] = 0.7 + 0.8 * r4[i];
+        }
+      }
+    },
+  },
+
   // ---------- change scenes (first used by "The Only Constant Is Change") ----------
   // Made for a palette ordered: deep forest, dark green, green, river blue, pale water,
   // fire orange, warm cream (K0 .. K6). Every one of them takes warm (0..1): that share of
@@ -3301,6 +5824,485 @@ export const SCENES = {
     },
   },
 };
+
+// ---------- helpers for the resilience scenes ----------
+
+// A simple glowing stick figure standing with its feet at 0,0, about 1 unit tall.
+// arms/legs: [[upper, lower], [upper, lower]] for the left and right side. Upper angle 0 hangs
+// straight down, PI/2 points out to the side, about 2.5 is raised in a V. Lower bends the elbow/knee.
+// lean tilts the body (positive = to the right).
+function riserParts({ arms, legs, lean = 0, c = 0.83, b = 1 }) {
+  const hip = [0, 0.42];
+  const neck = [hip[0] + 0.33 * sin(lean), hip[1] + 0.33 * cos(lean)];
+  const head = [neck[0] + 0.1 * sin(lean), neck[1] + 0.1 * cos(lean)];
+  const parts = [{ k: 'line', x1: hip[0], y1: hip[1], x2: neck[0], y2: neck[1], w: 0.07, c, b }];
+  [-1, 1].forEach((sd, j) => {
+    const sh = [neck[0] + sd * 0.04, neck[1] - 0.03];
+    const a1 = -PI / 2 + sd * arms[j][0] - lean, el = [sh[0] + 0.17 * cos(a1), sh[1] + 0.17 * sin(a1)];
+    const a2 = a1 + sd * arms[j][1], hd = [el[0] + 0.16 * cos(a2), el[1] + 0.16 * sin(a2)];
+    parts.push({ k: 'line', x1: sh[0], y1: sh[1], x2: el[0], y2: el[1], w: 0.045, c, b }, { k: 'line', x1: el[0], y1: el[1], x2: hd[0], y2: hd[1], w: 0.04, c, b });
+    const hs = [hip[0] + sd * 0.03, hip[1]];
+    const l1 = -PI / 2 + sd * legs[j][0], kn = [hs[0] + 0.21 * cos(l1), hs[1] + 0.21 * sin(l1)];
+    const l2 = l1 - sd * legs[j][1], ft = [kn[0] + 0.21 * cos(l2), kn[1] + 0.21 * sin(l2)];
+    parts.push({ k: 'line', x1: hs[0], y1: hs[1], x2: kn[0], y2: kn[1], w: 0.055, c, b }, { k: 'line', x1: kn[0], y1: kn[1], x2: ft[0], y2: ft[1], w: 0.05, c, b });
+  });
+  parts.push({ k: 'circ', x: head[0], y: head[1], rx: 0.075, c, b: b * 1.05, fill: 0.6 });
+  return parts;
+}
+
+// ---------- helpers for the stage show scenes ----------
+
+// Words drawn with pixels i0 .. i0+cnt-1, centred on x,y. size is about the letter height;
+// the words shrink to fit maxW wide. b scales the brightness (0 hides them).
+function textFill(o, i0, cnt, r, str, { x = 0, y = 0, size = 0.5, maxW = 1.6, c = K5, b = 1 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const T = sampleText(str || ' ');
+  const f = min(size / 0.7, (maxW / 2) / max(0.01, T.half));
+  for (let i = i0; i < i0 + cnt; i++) {
+    const j = floor(r1[i] * T.count);
+    o.x[i] = x + T.pts[j * 2] * f + (r2[i] - 0.5) * 0.004;
+    o.y[i] = y + T.pts[j * 2 + 1] * f + (r3[i] - 0.5) * 0.004;
+    o.c[i] = c; o.b[i] = (r0[i] < 0.85 ? 0.9 : 0.3) * b; o.s[i] = 0.55 + 0.6 * r4[i];
+  }
+}
+
+// The stage behind a scene: curtains at both sides with a scalloped top, a floor with boards
+// below y = floor, a soft spotlight cone falling on x = beam (spot scales it, 0 = off) and
+// dust glittering in the light. Fills pixels i0 .. i0+cnt-1.
+function stageFill(o, i0, cnt, r, { t, lt, A, floor: F = -0.58, beam = 0, spot = 1 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const W = A * 1.05;
+  for (let i = i0; i < i0 + cnt; i++) {
+    let x, y, c, b, s = 0.5 + 0.6 * r4[i];
+    const v = r0[i];
+    if (v < 0.3) { // curtains, gathered towards the top corners
+      const sd = r1[i] < 0.5 ? -1 : 1, u = (r1[i] < 0.5 ? r1[i] : r1[i] - 0.5) * 2;
+      y = r3[i] * 2.1 - 1.05;
+      const wdt = 0.2 + 0.2 * (1 - (y + 1.05) / 2.1) + 0.01 * sin(lt * 0.6);
+      x = sd * (W - u * wdt);
+      const fold = 0.5 + 0.5 * cos(u * TAU * 2.5 + 0.4 * sin(lt * 0.5 + y * 2));
+      c = K3; b = 0.2 + 0.6 * fold * fold; s *= 1.3;
+    } else if (v < 0.36) { // scalloped valance along the top
+      x = (r1[i] * 2 - 1) * W; const sc = abs(sin(x * 5));
+      y = 1.05 - r3[i] * (0.06 + 0.06 * sc);
+      c = K3; b = r3[i] > 0.85 ? 0.7 : 0.25;
+    } else if (v < 0.58) { // floor boards
+      const d = pow(r3[i], 1.2) * (F + 1.06);
+      x = (r1[i] * 2 - 1) * W; y = F - d;
+      const line = fract(d * 9) < 0.12;
+      c = K2; b = d < 0.012 ? 0.7 : line ? 0.28 : 0.08;
+      if (d < 0.012) c = K5;
+    } else if (v < 0.86) { // spotlight cone and its pool on the floor
+      if (r2[i] < 0.3) {
+        const th = r1[i] * TAU, rho = sqrt(r3[i]);
+        x = beam + 0.5 * rho * cos(th); y = F - 0.02 + 0.07 * rho * sin(th);
+        c = K6; b = (0.1 + 0.2 * (1 - rho)) * spot;
+      } else {
+        const u = r3[i], topx = beam * 0.3;
+        const half = 0.06 + 0.42 * u;
+        x = topx + (beam - topx) * u + (r1[i] * 2 - 1) * half; y = 1.05 + (F - 1.05) * u;
+        c = K5 + 0.17 * r4[i]; b = (0.05 + 0.07 * u) * spot;
+      }
+    } else { // dust and glitter twinkling in the air
+      const tw = 0.5 + 0.5 * sin(t * (0.6 + r2[i] * 1.6) + r1[i] * 50);
+      x = (r1[i] * 2 - 1) * W * 0.9 + 0.03 * sin(t * 0.2 + r3[i] * 20); y = F + r3[i] * (1 - F) + 0.04 * sin(t * 0.15 + r1[i] * 30);
+      c = r4[i] < 0.6 ? K6 : K5; b = 0.04 + 0.35 * tw * tw; s *= 0.8;
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Four-pointed sparkles popping out and fading around the middle of the screen (count of them).
+function starBursts(o, i0, cnt, r, { lt, A, count, c = K5 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const k = floor(r0[i] * count), f = fract(lt * 0.4 + hash(k + 2));
+    const cx = (hash(k + 5) * 2 - 1) * min(A, 1.6) * 0.85, cy = (hash(k + 9) * 2 - 1) * 0.8;
+    const R = (0.03 + 0.05 * hash(k + 4)) * sin(PI * f), arm = floor(r1[i] * 4), u = r2[i] * R;
+    const a = arm * PI / 2 + 0.3 * lt;
+    o.x[i] = cx + cos(a) * u; o.y[i] = cy + sin(a) * u;
+    o.c[i] = r4[i] < 0.3 ? K6 : c; o.b[i] = (1 - r2[i] * 0.7) * sin(PI * f) * 0.9; o.s[i] = 0.6 + 0.6 * r4[i];
+  }
+}
+
+// Narrows parts sideways around x = cx (k = 1 normal, 0 edge-on, -1 mirrored): a figure spinning.
+// Each part keeps its pixel share, so pixels do not jump between parts while it turns.
+function squashX(parts, k, cx = 0) {
+  const X = (x) => cx + (x - cx) * k, ak = max(0.06, abs(k));
+  return parts.map((q) => {
+    const p = { ...q, wt: partWeight(q) };
+    if (q.k === 'line') { p.x1 = X(q.x1); p.x2 = X(q.x2); }
+    else if (q.k === 'tri') { p.x1 = X(q.x1); p.x2 = X(q.x2); p.x3 = X(q.x3); }
+    else { p.x = X(q.x); if (q.rx !== undefined) p.rx = q.rx * ak; if (q.k === 'rect') p.w = q.w * ak; }
+    return p;
+  });
+}
+
+// The showman's head, centred on 0,0, about 0.13 across: quiff of gold hair, shades or eyes,
+// a grin or a surprised "o". nod 0..1 tips the face down.
+function performerHead({ nod = 0, mouth = 'grin', shades = true }, lt) {
+  const fy = -0.025 * nod;
+  const parts = [
+    Ci(0, 0, 0.12, 0.13, K4, { fill: 0.3 }),
+    Ac(0, 0.015, 0.125, 0.125, 0.08 * PI, 0.92 * PI, 0.045, K5, { b: 1.05 }),
+    Ci(-0.035, 0.125, 0.075, 0.035, K5, { fill: 0.7, rot: 0.35, b: 1.1 }),
+  ];
+  if (shades) {
+    parts.push(Ci(-0.052, 0.02 + fy, 0.045, 0.03, K2, { fill: 0.85, b: 1.7 }), Ci(0.052, 0.02 + fy, 0.045, 0.03, K2, { fill: 0.85, b: 1.7 }),
+      Ln(-0.01, 0.028 + fy, 0.01, 0.028 + fy, 0.01, K2, { b: 1.5, wt: 0.01 }),
+      Ln(-0.07, 0.03 + fy, -0.045, 0.04 + fy, 0.008, K6, { b: 1.4, wt: 0.015 }), Ln(0.035, 0.03 + fy, 0.06, 0.04 + fy, 0.008, K6, { b: 1.4, wt: 0.015 }));
+  } else {
+    parts.push(Ci(-0.045, 0.02 + fy, 0.016, 0.022, K6, { fill: 0.15, b: 1.8, wt: 0.04 }), Ci(0.045, 0.02 + fy, 0.016, 0.022, K6, { fill: 0.15, b: 1.8, wt: 0.04 }));
+  }
+  if (mouth === 'o') parts.push(Ci(0, -0.06 + fy, 0.022, 0.028, K3, { fill: 0.3, b: 1.3, wt: 0.04 }));
+  else parts.push(Ac(0, -0.03 + fy, 0.065, 0.045, PI * 1.12, PI * 1.88, 0.016, K3, { b: 1.4, wt: 0.06 }), Ln(-0.05, -0.058 + fy, 0.05, -0.058 + fy, 0.008, K6, { b: 0.9, wt: 0.02 }));
+  return parts;
+}
+
+// Standing pose of the showman. Angles in radians: -PI/2 hangs straight down, 0 points right.
+// arms/legs: [[upper, lower] of his left (our left, -x), [upper, lower] of the other].
+const POSE_STAND = {
+  x: 0, rot: 0, hip: [0, 0], lean: 0, nod: 0, sq: 1, mouth: 'grin',
+  arms: [[-PI / 2 - 0.18, -PI / 2 - 0.05], [-PI / 2 + 0.18, -PI / 2 + 0.05]],
+  legs: [[-PI / 2 - 0.1, -PI / 2 - 0.04], [-PI / 2 + 0.1, -PI / 2 + 0.04]],
+};
+// The disco pose: one hand on the hip, the other pointing up to the sky.
+const POSE_DISCO = {
+  ...POSE_STAND, hip: [0.03, 0], lean: -0.08,
+  arms: [[-PI + 0.55, -0.35], [PI / 2 - 0.6, PI / 2 - 0.35]],
+  legs: [[-PI / 2 - 0.28, -PI / 2 - 0.1], [-PI / 2 + 0.06, -PI / 2 + 0.02]],
+};
+
+function lerpPose(a, b, e) {
+  const L = (u, v) => u + (v - u) * e;
+  return {
+    x: L(a.x, b.x), rot: L(a.rot, b.rot), lean: L(a.lean, b.lean), nod: L(a.nod, b.nod), sq: L(a.sq, b.sq),
+    hip: [L(a.hip[0], b.hip[0]), L(a.hip[1], b.hip[1])], mouth: e < 0.5 ? a.mouth : b.mouth,
+    arms: a.arms.map((ar, k) => [L(ar[0], b.arms[k][0]), L(ar[1], b.arms[k][1])]),
+    legs: a.legs.map((lg, k) => [L(lg[0], b.legs[k][0]), L(lg[1], b.legs[k][1])]),
+  };
+}
+
+// The pose at lt seconds for a move ("strut", "nod", "pose", "spin", "trip"); p: moveAt, speed.
+function performerPose(move, lt, p) {
+  const at = p.moveAt ?? 1.5, sp = p.speed ?? 1;
+  const strut = (u) => {
+    const ph = u * TAU * 0.77 * sp, sw = sin(ph), lL = max(0, sw), lR = max(0, -sw);
+    return {
+      ...POSE_STAND, x: 0.12 * sin(u * 0.3), rot: 0.03 * sin(ph), hip: [0.025 * sw, -0.025 * (lL + lR)], lean: -0.07, nod: 0.5 + 0.5 * sin(ph * 2),
+      arms: [[-PI / 2 - 0.3 - 0.3 * sw, -PI / 2 + 0.25 - 0.3 * sw], [-PI / 2 + 0.3 - 0.3 * sw, -PI / 2 - 0.25 - 0.3 * sw]],
+      legs: [[-PI / 2 - 0.1 - 0.75 * lL, -PI / 2 - 0.04 + 0.3 * lL], [-PI / 2 + 0.1 + 0.75 * lR, -PI / 2 + 0.04 - 0.3 * lR]],
+    };
+  };
+  const sway = (u) => ({ ...POSE_DISCO, hip: [0.03 + 0.025 * sin(u * 1.6), 0], rot: 0.02 * sin(u * 1.6), arms: [POSE_DISCO.arms[0], [PI / 2 - 0.6 + 0.08 * sin(u * 1.6), PI / 2 - 0.35 + 0.1 * sin(u * 1.6)]] });
+  if (move === 'pose') return sway(lt);
+  if (move === 'nod') {
+    return { ...POSE_STAND, hip: [0.02 * sin(lt * 0.8), 0], rot: 0.015 * sin(lt * 0.8), nod: 0.5 + 0.5 * sin(lt * 1.8),
+      arms: [[-PI / 2 - 0.18, -PI / 2 - 0.05], [-PI / 2 + 0.35, PI / 2 + 0.3]] };
+  }
+  if (move === 'spin') {
+    const out = { ...POSE_STAND, arms: [[PI - 0.15, PI - 0.05], [0.15, 0.05]], legs: [[-PI / 2 - 0.05, -PI / 2], [-PI / 2 + 0.05, -PI / 2]] };
+    const e1 = smooth(at - 0.5, at, lt), e2 = smooth(at + 1.3, at + 1.9, lt);
+    const q = lerpPose(lerpPose(sway(lt), out, e1), sway(lt), e2);
+    q.sq = cos(TAU * smooth(at, at + 1.4, lt));
+    return q;
+  }
+  if (move === 'trip') {
+    if (lt < at) return strut(lt);
+    const w = sin(lt * 6);
+    const fall = { ...POSE_STAND, x: strut(at).x + 0.08, rot: -0.45, lean: 0.1, mouth: 'o', nod: 0,
+      arms: [[PI / 2 + 0.55 + 0.3 * w, PI / 2 + 0.9 + 0.3 * w], [PI / 2 - 0.55 - 0.3 * w, PI / 2 - 0.9 - 0.3 * w]],
+      legs: [[-PI / 2 - 0.05, -PI / 2], [-PI / 2 + 0.75, -PI / 2 + 0.2]] };
+    const e1 = smooth(at, at + 0.45, lt), e2 = smooth(at + 0.9, at + 1.8, lt);
+    const d = sway(lt); d.x = fall.x;
+    return lerpPose(lerpPose(strut(at), fall, e1), d, e2);
+  }
+  return strut(lt);
+}
+
+// The showman in a sharp suit standing on y = 0, about 1.05 tall (pose from performerPose).
+// prop: "clipboard" or "mic" held in his right hand (our right, +x).
+function performerParts(q, lt, prop = 'none') {
+  const lean = q.lean, hx = q.hip[0], hy = 0.47 + q.hip[1];
+  const tx = sin(lean), ty = cos(lean), nx = cos(lean), ny = -sin(lean);
+  const neck = [hx + 0.33 * tx, hy + 0.33 * ty];
+  const sh = (s) => [neck[0] + s * 0.12 * nx - 0.03 * tx, neck[1] + s * 0.12 * ny - 0.03 * ty];
+  const hp = (s) => [hx + s * 0.09 * nx, hy + s * 0.09 * ny];
+  const along = (d) => [neck[0] - d * tx, neck[1] - d * ty];
+  const parts = [];
+  [-1, 1].forEach((s, k) => {
+    const [a1, a2] = q.legs[k];
+    const h = hp(s * 0.55), kn = [h[0] + 0.23 * cos(a1), h[1] + 0.23 * sin(a1)], ft = [kn[0] + 0.23 * cos(a2), kn[1] + 0.23 * sin(a2)];
+    parts.push(Ln(h[0], h[1], kn[0], kn[1], 0.075, K2), Ln(kn[0], kn[1], ft[0], ft[1], 0.07, K2),
+      Ci(ft[0] + s * 0.035, ft[1] - 0.005, 0.065, 0.03, K3, { fill: 0.6, b: 1.1 }));
+  });
+  const [sl, sr, hl, hr] = [sh(-1), sh(1), hp(-1.15), hp(1.15)];
+  parts.push(Tr(sl[0], sl[1], sr[0], sr[1], hr[0], hr[1], K2, { fill: 0.6 }), Tr(sl[0], sl[1], hr[0], hr[1], hl[0], hl[1], K2, { fill: 0.6 }));
+  const vb = along(0.17), ne = (s, d = 0) => [neck[0] + s * 0.055 * nx - d * tx, neck[1] + s * 0.055 * ny - d * ty];
+  parts.push(Tr(...ne(-1), ...ne(1), ...vb, K6, { fill: 0.7, b: 0.65 }));
+  parts.push(Ln(...along(0.01), ...along(0.21), 0.035, K3, { b: 1.4 }));
+  parts.push(Ln(...ne(-1.2), ...along(0.2), 0.014, K5, { b: 1.1 }), Ln(...ne(1.2), ...along(0.2), 0.014, K5, { b: 1.1 }));
+  const bt = along(0.26);
+  parts.push(Ci(bt[0], bt[1], 0.016, 0.016, K5, { fill: 0.8, b: 1.4, wt: 0.03 }));
+  const pq = [neck[0] - 0.08 * nx - 0.1 * tx, neck[1] - 0.08 * ny - 0.1 * ty];
+  parts.push(Tr(pq[0] - 0.03, pq[1], pq[0] + 0.03, pq[1], pq[0], pq[1] + 0.035, K3, { fill: 0.8, b: 1.3, wt: 0.03 }));
+  let hand = [0, 0];
+  [-1, 1].forEach((s, k) => {
+    const [a1, a2] = q.arms[k];
+    const S2 = sh(s), el = [S2[0] + 0.2 * cos(a1), S2[1] + 0.2 * sin(a1)], hd = [el[0] + 0.19 * cos(a2), el[1] + 0.19 * sin(a2)];
+    parts.push(Ln(S2[0], S2[1], el[0], el[1], 0.065, K2), Ln(el[0], el[1], hd[0], hd[1], 0.06, K2), Ci(hd[0], hd[1], 0.042, 0.042, K4, { fill: 0.6 }));
+    if (s > 0) hand = hd;
+  });
+  if (prop === 'clipboard') {
+    parts.push(Rb(hand[0] + 0.03, hand[1] - 0.06, 0.16, 0.21, K6, { b: 0.7, fill: 0.3 }), Rb(hand[0] + 0.03, hand[1] + 0.15, 0.06, 0.025, K5, { b: 1.2, wt: 0.04 }));
+  } else if (prop === 'mic') {
+    parts.push(Ln(hand[0], hand[1] - 0.03, hand[0], hand[1] + 0.09, 0.025, K6, { b: 0.8 }), Ci(hand[0], hand[1] + 0.12, 0.035, 0.04, K5, { fill: 0.6, b: 1.3 }));
+  }
+  const hc = [neck[0] + 0.14 * tx, neck[1] + 0.14 * ty];
+  parts.push(...place(performerHead({ nod: q.nod, mouth: q.mouth, shades: true }, lt), { x: hc[0], y: hc[1], rot: -lean * 0.6 }));
+  return q.sq === 1 ? parts : squashX(parts, q.sq, hx);
+}
+
+// A thumbs up: a fist with the thumb pointing up, centred on 0,0.
+function thumbParts() {
+  return [Ci(0, 0, 0.09, 0.075, K4, { fill: 0.5 }), Ln(-0.03, 0.05, -0.03, 0.16, 0.05, K4), Ci(-0.03, 0.165, 0.025, 0.025, K4, { fill: 0.6, wt: 0.04 }),
+    Ac(0.03, 0, 0.05, 0.02, -PI / 2, PI / 2, 0.01, K3, { b: 0.9, wt: 0.03 }), Ac(0.03, -0.04, 0.05, 0.02, -PI / 2, PI / 2, 0.01, K3, { b: 0.9, wt: 0.03 })];
+}
+
+// A big open jazz hand, palm facing us, fingers fanned wide, wrist at the bottom, centred on 0,0.
+function jazzHandParts(lt) {
+  const parts = [Ci(0, 0, 0.12, 0.11, K4, { fill: 0.35 }), Ln(0, -0.1, 0, -0.32, 0.08, K2, { b: 0.9 }), Ln(-0.05, -0.27, 0.05, -0.27, 0.02, K6, { b: 0.9, wt: 0.05 })];
+  for (let k = 0; k < 4; k++) {
+    const a = PI / 2 - (k - 1.5) * 0.48 + 0.04 * sin(lt * 5 + k * 1.3);
+    const bx = (k - 1.5) * 0.06, by = 0.08;
+    const L = k === 3 ? 0.17 : 0.22;
+    parts.push(Ln(bx, by, bx + cos(a) * L, by + sin(a) * L, 0.038, K4, { b: 1.1 }), Ci(bx + cos(a) * L, by + sin(a) * L, 0.02, 0.02, K4, { fill: 0.5, b: 1.2, wt: 0.03 }));
+  }
+  parts.push(Ln(-0.1, -0.02, -0.26, 0.06 + 0.02 * sin(lt * 5 + 5), 0.042, K4, { b: 1.1 }));
+  return parts;
+}
+
+// ---------- party kit (first used by "Being Bonus Is Freaking Awesome") ----------
+
+// Confetti drifting down over the whole screen, pixels i0 .. i0+cnt-1. Loops smoothly.
+function confetti(o, i0, cnt, r, { lt, A, speed = 1, bright = 1 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const f = fract(r2[i] + lt * (0.05 + 0.06 * r3[i]) * speed);
+    o.x[i] = (r1[i] * 2 - 1) * A * 1.05 + 0.06 * sin(lt * (0.8 + r4[i]) + r0[i] * 30);
+    o.y[i] = 1.08 - f * 2.16;
+    const k = floor(r0[i] * 3);
+    o.c[i] = k === 0 ? K2 : k === 1 ? K3 : K4 + 0.1 * r4[i];
+    o.b[i] = bright * (0.25 + 0.45 * (0.5 + 0.5 * sin(lt * (2 + 2 * r3[i]) + r0[i] * 50))) * smooth(0, 0.08, f) * smooth(1, 0.9, f);
+    o.s[i] = 0.8 + 0.8 * r4[i];
+  }
+}
+
+// Four-pointed twinkle stars at fixed spots (count of them) around a shape, pixels i0 .. i0+cnt-1.
+function twinkles(o, i0, cnt, r, { lt, A, count = 14, avoid = 0.55, c = K6 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const k = floor(r0[i] * count);
+    let sx = (hash(k * 7.3 + 1) * 2 - 1) * A * 0.92, sy = (hash(k * 3.1 + 5) * 2 - 1) * 0.9;
+    if (abs(sx) < avoid && abs(sy) < avoid) sx = sx < 0 ? sx - avoid : sx + avoid;
+    const tw = 0.5 + 0.5 * sin(lt * (1.1 + hash(k + 9) * 1.2) + k * 2.1);
+    const L = (0.035 + 0.05 * tw) * (0.7 + 0.6 * hash(k * 1.7));
+    const arm = r1[i] < 0.5, u = (r2[i] * 2 - 1);
+    const d = u * L * (1 - 0.0 * abs(u));
+    o.x[i] = sx + (arm ? d : (r3[i] - 0.5) * 0.006);
+    o.y[i] = sy + (arm ? (r3[i] - 0.5) * 0.006 : d);
+    o.c[i] = c; o.b[i] = (0.25 + 0.9 * tw) * (1 - 0.8 * abs(u)); o.s[i] = 0.6 + 0.6 * r4[i];
+  }
+}
+
+// Pixels i0 .. i0+cnt-1 spell list[idx] (stepping through words every `every` seconds), centred on cy.
+function wordsFill(o, i0, cnt, r, { lt, A, list, every, size, cy = 0, pop = 0 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const idx = Math.max(0, Math.min(list.length - 1, floor(lt / every)));
+  const e = idx > 0 ? smooth(0, Math.min(0.45, every * 0.6), lt - idx * every) : 1;
+  const T1 = sampleText(list[idx]), T0 = idx > 0 ? sampleText(list[idx - 1]) : T1;
+  const fit = (T) => Math.min(0.8 * size, (A * 0.85) / Math.max(0.01, T.half));
+  const g = 1 + pop * (1 - smooth(0, 0.6, lt - idx * every)) * -0.12;
+  const fa = fit(T1) * g, fb = fit(T0) * g;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const ja = floor(r1[i] * T1.count), jb = floor(r1[i] * T0.count);
+    const ax = T1.pts[ja * 2] * fa, ay = T1.pts[ja * 2 + 1] * fa;
+    const bx = T0.pts[jb * 2] * fb, by = T0.pts[jb * 2 + 1] * fb;
+    o.x[i] = bx + (ax - bx) * e + (r2[i] - 0.5) * 0.006;
+    o.y[i] = cy + by + (ay - by) * e + (r3[i] - 0.5) * 0.006;
+    o.b[i] = r0[i] < 0.85 ? 0.95 : 0.35; o.c[i] = 0.72 + 0.28 * r4[i]; o.s[i] = 0.6 + 0.7 * r4[i];
+  }
+}
+
+// ---------- helpers for the storybook theatre scenes ----------
+
+// The theatre frame: velvet curtains at the sides (shut 0..1 draws them closed), a scalloped
+// valance with a gold fringe across the top, the stage floor edge and a row of candle footlights.
+// Fills pixels i0 .. i0+cnt-1. noFloor:true leaves out the floor (for scenes with their own).
+function theatreFill(o, i0, cnt, r, { t, A, shut = 0, glow = 1, noFloor = false }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const W = A * 1.05 * (0.2 + 0.82 * shut), NF = 11;
+  for (let i = i0; i < i0 + cnt; i++) {
+    let v = r0[i], x, y, c, b, s = 0.55 + 0.6 * r4[i];
+    if (noFloor && v >= 0.72 && v < 0.84) v = 0.3 + (v - 0.72) * 3;
+    if (v < 0.56) { // side curtains, gathered narrower near the bottom when open
+      const sd = r1[i] < 0.5 ? -1 : 1, NK = 4 + floor(5 * shut), crest = r3[i] < 0.55;
+      y = -0.95 + fract(r3[i] * 7.31) * 1.95;
+      const w = W * (1 - 0.35 * (1 - shut) * (1 - (y + 0.95) / 1.95));
+      const u = crest ? (floor(r2[i] * NK) + 0.5) / NK + (r4[i] - 0.5) * 0.025 : r2[i];
+      const fold = crest ? 1 : 0.5 + 0.5 * cos(u * NK * TAU);
+      x = sd * (A * 1.05 - u * w) + sd * 0.01 * sin(t * 0.5 + y * 3 + u * 4);
+      c = crest ? 0.4 + 0.1 * r4[i] : 0.27 + 0.1 * fold; b = (crest ? 0.55 : 0.08 + 0.12 * fold) * glow;
+    } else if (v < 0.72) { // valance swags with a gold fringe
+      x = (r1[i] * 2 - 1) * A * 1.05;
+      const ph = fract(((x / (A * 1.05)) + 1) * 2.5), bot = 0.86 - 0.07 * sin(ph * PI);
+      if (r2[i] < 0.68) { y = bot + r3[i] * (1.06 - bot); c = 0.3 + 0.12 * sin(ph * PI); b = (0.18 + 0.4 * sin(ph * PI)) * glow; }
+      else { y = bot - r3[i] * 0.03; c = 0.83; b = (0.35 + 0.3 * r4[i]) * glow; }
+    } else if (v < 0.84) { // stage floor with a gold edge
+      x = (r1[i] * 2 - 1) * A * 1.05;
+      if (r2[i] < 0.4) { y = -0.86 + (r3[i] - 0.5) * 0.008; c = 0.8; b = 0.45 * glow; }
+      else { y = -0.87 - r3[i] * 0.2; c = 0.45 + 0.08 * r4[i]; b = (0.05 + 0.06 * (0.5 + 0.5 * cos(x * 40))) * glow; }
+    } else { // candle footlights
+      const k = floor(r1[i] * NF), fx = ((k + 0.5) / NF * 2 - 1) * A * 0.92, fl = 1 + 0.12 * sin(t * 2.7 + k * 2.1) + 0.06 * sin(t * 4.1 + k);
+      if (r2[i] < 0.45) { const h = r3[i]; x = fx + (r4[i] - 0.5) * 0.022 * (1 - h); y = -0.91 + h * 0.055 * fl; c = 1 - 0.3 * h; b = 0.95 * glow; }
+      else { const a = r3[i] * TAU, d = pow(r4[i], 0.6) * 0.13; x = fx + d * cos(a) * 1.3; y = -0.89 + d * sin(a) * 0.8; c = 0.83; b = 0.13 * (1 - d / 0.13) * fl * glow; }
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Warm dust floating up slowly in the candlelight (pixels i0 .. i0+cnt-1).
+function motes(o, i0, cnt, r, { t, A, dim = 1 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const f = fract(r3[i] + t * (0.015 + 0.02 * r2[i]));
+    o.x[i] = (r1[i] * 2 - 1) * A * 0.8 + 0.05 * sin(t * 0.3 + r0[i] * 20); o.y[i] = -0.85 + f * 1.7;
+    o.c[i] = 0.83 + 0.17 * r4[i]; o.b[i] = dim * 0.3 * sin(PI * f) * pow(0.5 + 0.5 * sin(t * (0.6 + r2[i]) + r0[i] * 30), 2); o.s[i] = 0.5 + 0.6 * r4[i];
+  }
+}
+
+// Breadcrumbs: a few hop out when the pigeon pecks, then they rest on the floor at x, y.
+function crumbs(o, i0, cnt, r, { lt, g, x: X, y: Y }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const k = r1[i], f = fract(lt * 0.9 + r2[i]), hop = lt > 1.3 && g < 0 ? sin(PI * f) : 0;
+    o.x[i] = X + (k - 0.5) * 0.4 + (r3[i] - 0.5) * 0.02; o.y[i] = Y - 0.04 + 0.12 * hop * r4[i] + (r0[i] - 0.5) * 0.01;
+    o.c[i] = 0.75; o.b[i] = 0.35 * (0.5 + 0.5 * r4[i]); o.s[i] = 0.5 + 0.5 * r3[i];
+  }
+}
+
+// A cosy tavern set behind the stage: timber beams, a round window, a bar with bottles,
+// barrels and two lanterns swinging gently on chains.
+function tavernParts(lt) {
+  const parts = [
+    Ln(-1.3, 0.62, 1.3, 0.62, 0.05, 0.4), Ln(-0.98, -0.86, -0.98, 0.62, 0.05, 0.4), Ln(0.98, -0.86, 0.98, 0.62, 0.05, 0.4),
+    Ln(-0.98, 0.3, -0.7, 0.62, 0.03, 0.4, { b: 0.7 }), Ln(0.98, 0.3, 0.7, 0.62, 0.03, 0.4, { b: 0.7 }),
+    Ci(0, 0.32, 0.17, 0.17, 0.66, { fill: 0.15 }), Ln(-0.17, 0.32, 0.17, 0.32, 0.012, 0.66), Ln(0, 0.15, 0, 0.49, 0.012, 0.66),
+    Rb(-0.42, -0.86, 0.78, 0.34, 0.45, { fill: 0.35 }), Rb(-0.42, -0.53, 0.86, 0.04, 0.66, { fill: 0.5 }),
+    Ln(-0.82, -0.08, -0.06, -0.08, 0.025, 0.45),
+  ];
+  for (let k = 0; k < 6; k++) { const x = -0.75 + k * 0.12, h = 0.12 + 0.05 * hash(k + 1); parts.push(Rb(x, -0.07, 0.045, h, k % 2 ? 0.83 : 0.5, { fill: 0.4, b: 0.8, wt: 0.06 }), Ln(x, -0.07 + h, x, -0.04 + h, 0.015, 0.66, { wt: 0.02 })); }
+  for (const [x, y, R] of [[0.42, -0.68, 0.17], [0.72, -0.7, 0.15], [0.57, -0.42, 0.13]]) {
+    parts.push(Ci(x, y, R * 0.85, R, 0.5, { fill: 0.25, b: 0.8 }), Ac(x, y, R * 0.85, R * 0.5, PI * 0.1, PI * 0.9, 0.012, 0.83, { b: 0.7 }), Ac(x, y, R * 0.85, R * 0.5, PI * 1.1, PI * 1.9, 0.012, 0.83, { b: 0.7 }));
+  }
+  for (const [x0, ph] of [[-0.55, 0], [0.55, 1.7]]) {
+    const a = 0.07 * sin(lt * 1.1 + ph), L = 0.3, lx = x0 + L * sin(a), ly = 0.62 - L * cos(a);
+    parts.push(Ln(x0, 0.62, lx, ly, 0.008, 0.66, { b: 0.7 }), Rb(lx, ly - 0.16, 0.11, 0.16, 0.66, { fill: 0.1, rot: a }), Tr(lx - 0.07, ly, lx, ly + 0.05, lx + 0.07, ly, 0.66));
+    parts.push(Ci(lx, ly - 0.08, 0.035, 0.05, 1, { fill: 0.8, b: 1.4 }), Ci(lx, ly - 0.08, 0.13, 0.13, 0.83, { fill: 1, b: 0.25, wt: 0.12 }));
+  }
+  return parts;
+}
+
+// A plump pigeon facing right, about 0.6 wide, feet at y = -0.25. flap -1..1 lifts the wing,
+// peck 0..1 dips the head, bread:true holds a crust in its beak.
+function pigeonParts({ flap = 0, peck = 0, bread = false }, lt) {
+  const hx = 0.2 + 0.05 * peck, hy = 0.12 - 0.15 * peck;
+  const parts = [
+    Ci(0, 0, 0.24, 0.15, 0.45, { fill: 0.4, rot: -0.1 }), Tr(-0.2, 0.02, -0.4, 0.08, -0.38, -0.04, 0.4), // body and tail
+    Ln(0.12, 0.06, hx, hy, 0.12, 0.45), Ci(hx, hy, 0.085, 0.08, 0.5, { fill: 0.45 }), Ac(0.14, 0.06, 0.08, 0.06, -0.3, 1.6, 0.02, 0.83, { b: 0.9 }), // neck and head with a shiny collar
+    Ci(hx + 0.03, hy + 0.025, 0.018, 0.018, 1, { fill: 0.15, b: 1.8, wt: 0.05 }), Tr(hx + 0.07, hy + 0.01, hx + 0.15, hy - 0.015, hx + 0.07, hy - 0.03, 0.83, { b: 1.1 }), // eye, beak
+    Ln(0.02, -0.13, 0.0, -0.25, 0.015, 0.66), Ln(0.08, -0.13, 0.1, -0.25, 0.015, 0.66), Ln(-0.04, -0.25, 0.04, -0.25, 0.012, 0.66), Ln(0.06, -0.25, 0.14, -0.25, 0.012, 0.66),
+  ];
+  const wa = 0.15 + 1.1 * flap; // the wing turns around the shoulder
+  parts.push(Ci(-0.02 + 0.12 * cos(wa), 0.04 + 0.12 * sin(wa), 0.17, 0.07, 0.33, { fill: 0.4, b: 1, rot: wa }));
+  for (let k = 0; k < 3; k++) parts.push(Ln(-0.02 + 0.2 * cos(wa), 0.04 + 0.2 * sin(wa), -0.02 + (0.28 + 0.03 * k) * cos(wa - 0.15 + 0.1 * k), 0.04 + (0.28 + 0.03 * k) * sin(wa - 0.15 + 0.1 * k), 0.012, 0.66, { b: 0.8, wt: 0.03 }));
+  if (bread) parts.push(...place(breadParts(), { x: hx + 0.17, y: hy - 0.05, s: 0.55, rot: -0.3 }));
+  return parts;
+}
+
+// A slice of bread standing on y = 0, about 0.25 wide.
+function breadParts() {
+  return [Ci(-0.06, 0.15, 0.07, 0.065, 0.75, { fill: 0.3 }), Ci(0.06, 0.15, 0.07, 0.065, 0.75, { fill: 0.3 }), Rb(0, 0, 0.22, 0.15, 0.75, { fill: 0.3 }), Rb(0, 0.02, 0.17, 0.12, 1, { fill: 0.9, b: 0.6 })];
+}
+
+// A little figure seen from the front with feathered wing-arms; flap -1..1 raises and lowers them.
+function flyerParts(flap, lt) {
+  const parts = [
+    Ci(0, 0.42, 0.09, 0.1, 1, { fill: 0.5, b: 0.75 }), Ac(0, 0.4, 0.04, 0.025, PI * 1.15, PI * 1.85, 0.012, 0.4, { b: 1.6, wt: 0.02 }),
+    Ci(-0.03, 0.45, 0.012, 0.012, 0.17, { fill: 0.2, b: 2, wt: 0.02 }), Ci(0.03, 0.45, 0.012, 0.012, 0.17, { fill: 0.2, b: 2, wt: 0.02 }),
+    Tr(-0.1, 0.3, 0.1, 0.3, 0, 0.0, 0.66, { fill: 0.5 }), Ln(-0.04, 0.02, -0.08 - 0.03 * sin(lt * 3), -0.24, 0.035, 0.6), Ln(0.04, 0.02, 0.08 + 0.03 * sin(lt * 3 + 1), -0.24, 0.035, 0.6),
+    Ln(-0.07, 0.38, 0.07, 0.38, 0.03, 0.83, { b: 0.8 }), // scarf
+    Ln(0.06, 0.37, 0.25, 0.33 + 0.04 * sin(lt * 5), 0.03, 0.83, { b: 0.8 }),
+  ];
+  for (const sd of [-1, 1]) {
+    const a = 0.35 + 0.65 * flap, ex = sd * 0.42 * cos(a), ey = 0.28 + 0.42 * sin(a);
+    parts.push(Ln(sd * 0.08, 0.28, ex, ey, 0.03, 0.75));
+    for (let k = 0; k < 5; k++) { const u = 0.3 + k * 0.17, fx = sd * 0.08 + (ex - sd * 0.08) * u, fy = 0.28 + (ey - 0.28) * u; parts.push(Ln(fx, fy, fx + sd * 0.03, fy - 0.12 - 0.03 * k, 0.025, 1, { b: 0.75, wt: 0.05 })); }
+  }
+  return parts;
+}
+
+// A wingback armchair standing on y = -0.6, about 0.9 wide.
+function armchairParts() {
+  const parts = [
+    Rb(0, -0.12, 0.62, 0.66, 0.33, { fill: 0.45 }), Ac(0, 0.54, 0.31, 0.14, 0, PI, 0.05, 0.33), Ci(0, 0.54, 0.29, 0.12, 0.33, { half: true, fill: 0.7, b: 0.6 }), // back
+    Ac(-0.31, 0.3, 0.1, 0.2, PI * 0.5, PI * 1.3, 0.05, 0.4), Ac(0.31, 0.3, 0.1, 0.2, -PI * 0.3, PI * 0.5, 0.05, 0.4), // wings
+    Rb(0, -0.3, 0.7, 0.16, 0.4, { fill: 0.5 }), Rb(0, -0.46, 0.78, 0.18, 0.33, { fill: 0.45 }), // seat cushion and base
+    Rb(-0.41, -0.46, 0.14, 0.42, 0.4, { fill: 0.5 }), Rb(0.41, -0.46, 0.14, 0.42, 0.4, { fill: 0.5 }), Ci(-0.41, -0.03, 0.1, 0.06, 0.45, { fill: 0.6 }), Ci(0.41, -0.03, 0.1, 0.06, 0.45, { fill: 0.6 }), // arms
+    Ln(-0.36, -0.46, -0.38, -0.6, 0.04, 0.66), Ln(0.36, -0.46, 0.38, -0.6, 0.04, 0.66), Ln(-0.2, -0.46, -0.21, -0.57, 0.03, 0.6, { b: 0.7 }), Ln(0.2, -0.46, 0.21, -0.57, 0.03, 0.6, { b: 0.7 }), // legs
+  ];
+  for (let k = 0; k < 9; k++) { const x = -0.36 + k * 0.09; parts.push(Ci(x, -0.38, 0.012, 0.012, 0.83, { fill: 0.3, b: 1.4, wt: 0.02 })); }
+  for (let k = 0; k < 4; k++) parts.push(Ci((k - 1.5) * 0.14, 0.2, 0.014, 0.014, 0.83, { fill: 0.3, b: 1.3, wt: 0.02 }), Ci((k - 1.5) * 0.14 + 0.07, 0.0, 0.014, 0.014, 0.83, { fill: 0.3, b: 1.3, wt: 0.02 }));
+  return parts;
+}
+
+// One of the three storybook characters, feet on y = 0, about 1 tall. kind: "planner", "spirit"
+// or "skeptic". dance:true sways and steps; bow 0..1 bends the top half forward and down.
+function figureParts(kind, { lt, dance = false, bow = 0 }) {
+  const col = kind === 'planner' ? 0.5 : kind === 'spirit' ? 0.83 : 0.66;
+  const st = dance ? sin(lt * 2.4) : 0;
+  const legs = [Ln(-0.05, 0.42, -0.08 - 0.04 * st, 0, 0.04, 0.4), Ln(0.05, 0.42, 0.08 + 0.04 * max(0, -st) + 0.05 * max(0, st), 0.04 * max(0, st), 0.04, 0.4),
+    Ln(-0.12 - 0.04 * st, 0, -0.04 - 0.04 * st, 0, 0.03, 0.33), Ln(0.04, 0.04 * max(0, st), 0.12, 0.04 * max(0, st), 0.03, 0.33)];
+  const top = [Tr(-0.11, 0.74, 0.11, 0.74, 0.16, 0.36, col, { fill: 0.55 }), Tr(-0.11, 0.74, 0.16, 0.36, -0.16, 0.36, col, { fill: 0.55 }),
+    Ci(0, 0.86, 0.085, 0.1, 1, { fill: 0.5, b: 0.7 }), Ci(-0.03, 0.88, 0.012, 0.014, 0.17, { fill: 0.2, b: 2, wt: 0.02 }), Ci(0.03, 0.88, 0.012, 0.014, 0.17, { fill: 0.2, b: 2, wt: 0.02 }),
+    Ac(0, 0.84, 0.035, 0.022, PI * 1.15, PI * 1.85, 0.01, 0.4, { b: 1.6, wt: 0.02 })];
+  const sw = dance ? 0.3 * sin(lt * 2.4 + 1) : 0;
+  if (kind === 'planner') {
+    top.push(Rb(0, 0.95, 0.13, 0.15, 0.17, { fill: 0.6, b: 1.6 }), Ln(-0.12, 0.95, 0.12, 0.95, 0.02, 0.17, { b: 1.8 }), Ln(-0.07, 1.0, 0.07, 1.0, 0.015, 0.83, { b: 1 }));
+    top.push(Ln(-0.1, 0.7, -0.18, 0.46, 0.035, col), Ln(-0.18, 0.46, -0.04, 0.5, 0.03, col), Ln(0.1, 0.7, 0.14 + 0.05 * sw, 0.48, 0.035, col));
+    top.push(Rb(-0.02, 0.42, 0.14, 0.18, 0.45, { fill: 0.3, rot: 0.15 }), Rb(-0.02, 0.44, 0.11, 0.14, 1, { fill: 0.6, b: 0.6, rot: 0.15 }));
+  } else if (kind === 'spirit') {
+    for (let k = 0; k < 5; k++) { const a = PI * (0.15 + 0.175 * k); top.push(Ci(0.1 * cos(a), 0.86 + 0.11 * sin(a), 0.022, 0.022, k % 2 ? 1 : 0.5, { fill: 0.6, b: 1.2, wt: 0.04 })); }
+    const wv = sin(lt * 1.8);
+    top.push(Ln(-0.1, 0.7, -0.24 - 0.04 * wv, 0.95 + 0.04 * wv, 0.035, col), Ln(0.1, 0.7, 0.24 + 0.04 * wv, 0.95 - 0.04 * wv, 0.035, col));
+    top.push(Ac(0.12, 0.72, 0.16, 0.1, PI * 1.0, PI * 1.9 + 0.2 * sin(lt * 2), 0.03, 0.33, { b: 1 }), Ln(0.27, 0.69, 0.34, 0.55 + 0.05 * sin(lt * 2.5), 0.03, 0.33));
+  } else {
+    top.push(Ci(0, 0.93, 0.09, 0.07, 0.4, { half: true, fill: 0.6 }), Ln(-0.13, 0.93, 0.13, 0.93, 0.02, 0.4));
+    top.push(Ln(-0.1, 0.7, -0.08, 0.5, 0.035, col), Ln(-0.08, 0.5, 0.1, 0.55, 0.03, col), Ln(0.1, 0.7, 0.18 + 0.03 * sw, 0.52, 0.035, col));
+    top.push(Ci(0.2, 0.58, 0.05, 0.04, 1, { half: true, rot: PI, fill: 0.5 }), Ac(0.26, 0.565, 0.02, 0.025, -PI / 2, PI / 2, 0.01, 1), Ci(0.2, 0.52, 0.08, 0.015, 1, { fill: 0.5, b: 0.7 }));
+    for (let k = 0; k < 2; k++) top.push(Ln(0.18 + k * 0.04, 0.6, 0.19 + k * 0.04 + 0.015 * sin(lt * 2 + k), 0.72, 0.008, 1, { b: 0.4, wt: 0.02 }));
+  }
+  const hipY = 0.4, k = 1 - 0.4 * bow; // the bow squashes the top half down towards the hips
+  const sq = (y) => hipY + (y - hipY) * k;
+  const bent = top.map((q) => {
+    const c = { ...q };
+    if (q.k === 'line' || q.k === 'tri') { c.y1 = sq(q.y1); c.y2 = sq(q.y2); if (q.k === 'tri') c.y3 = sq(q.y3); }
+    else { c.y = sq(q.y); if (q.ry !== undefined) c.ry = q.ry * (1 - 0.15 * bow); if (q.h !== undefined) c.h = q.h * k; }
+    return c;
+  });
+  const dy = dance ? 0.02 * abs(sin(lt * 2.4)) : 0;
+  return place(legs.concat(bent), { y: dy });
+}
 
 // ---------- helpers for the cosmic spice scenes ----------
 
