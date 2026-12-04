@@ -51,6 +51,11 @@ They work exactly the same, and when two songs both add a block, a merge
 conflict is easy to fix: keep both blocks, one after the other. See the
 `office`, `bamboobar`, `mangotree` and `troubles` block for an example.
 
+After any merge, run `grep -rn '<<<<<<<' docs public` before you commit. A
+conflict in `docs/ADDING-A-SONG.md` (two songs adding a line to the same list
+or palette table) is easy to miss when you only fix `scenes.js`; keep both
+lines and delete the `<<<<<<<`, `=======` and `>>>>>>>` lines.
+
 For anything else:
 
 1. Copy an existing scene that is close to what you want (for example `heart`
