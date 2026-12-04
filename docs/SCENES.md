@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 147 scenes
+## The 162 scenes
 
 ### `dust`
 
@@ -1189,4 +1189,124 @@ A cartoon fellow with a moustache, a little feathered hat and lederhosen, sittin
 Options: `size` (default 1), `mouth` (default "flat"), `leap` (default false), `leapAt` (default 1), `biscuits` (default 4)
 
 Example: `{ "at": 12.0, "scene": "fellow", "size": 1 }`
+
+### `road`
+
+A road seen from the driver's seat, winding away between dark green fields to hills on the horizon, its centre dashes sliding towards you. wind 0 is a neat straight road, 1 a wildly winding one; sun:true raises a dawn sun where the road meets the sky. Roads, plans, "how the road was gonna go", journeys, better days ahead.
+
+Options: `wind` (default 0.6), `sun` (default false), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "road", "wind": 0.6 }`
+
+### `river`
+
+A river seen from its bank, winding away to hills on the horizon between grassy banks, its current streaming towards you with glinting ripples. wind sets how much it bends; sun:true raises a dawn sun at the far end. Rivers, flowing, "never the same", time passing, letting things go.
+
+Options: `wind` (default 0.8), `sun` (default false), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "river", "wind": 0.8 }`
+
+### `leaves`
+
+Leaves carried away on the wind: dozens of leaves tumbling and fluttering from left to right along flowing streams of wind. fall:true lets them drift slowly down instead. Wind, "carried me away", moments slipping away, falling, letting go.
+
+Options: `count` (default 28), `speed` (default 1), `fall` (default false), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "leaves", "count": 28 }`
+
+### `grip`
+
+Two cupped hands holding a glowing orb tight. At openAt seconds the hands slowly open and part; at breakAt the orb cracks and its pieces drift up and away as glowing motes. Holding on tight, control, letting go, breaking.
+
+Options: `openAt` (default 3), `breakAt` (default 5), `size` (default 1), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "grip", "openAt": 3 }`
+
+### `path`
+
+A trail of glowing footsteps seen from above, walking through a dark forest: it sways off course and loops round (lost), then finds its way and heads straight for a bright clearing (found). walk is the seconds the whole trail takes. Lost and found, "off track, then back on ground", every step, journeys.
+
+Options: `walk` (default 8), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "path", "walk": 8 }`
+
+### `climber`
+
+A little figure climbing a zigzag trail up a big mountain under the stars, step by step, towards a star on the summit that lights up when they arrive (and they raise their arms). climb is the seconds the climb takes. Climbing, effort, every step, reaching the top, "you'll be fine".
+
+Options: `climb` (default 8), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "climber", "climb": 8 }`
+
+### `yearturn`
+
+A tree turning through the seasons again and again: spring blossom, summer green, autumn leaves turning orange and falling, bare winter branches in the snow, then blossom again, while a sun and moon circle slowly behind it. every is the seconds each season lasts. Seasons, time turning fast, "nothing feels like it will last", change.
+
+Options: `every` (default 3), `start` (default 0.4), `size` (default 1), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "yearturn", "every": 3 }`
+
+### `fire`
+
+A campfire of crossed logs with tall flickering flames and sparks drifting up into the night. path:true moves the fire to the left and lets a glowing trail of embers grow out of it, winding away to the horizon over grow seconds (a new way). Fire, flames, "sparks a flame", "lighting up a brand new way", endings and beginnings.
+
+Options: `path` (default false), `grow` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "fire", "path": false }`
+
+### `reshape`
+
+One glowing shape that keeps dissolving into drifting dust and re-forming as something new: shapes picks the list, from seed, circle, leaf, butterfly, heart, flame, star and spiral. every is the seconds per shape. Change, transformation, "rearranges", "changing shape", becoming someone new.
+
+Options: `shapes` (default ["seed","leaf","butterfly","heart","flame","star"]), `every` (default 3.5), `size` (default 1), `warm` (default 0)
+
+Example: `{ "at": 12.0, "scene": "reshape", "shapes": ["seed","leaf","butterfly","heart","flame","star"] }`
+
+### `cocktail`
+
+A margarita glass with a salted rim, a lime wedge, a straw and a little paper umbrella, glowing in a soft neon haze. sun:true sets a sun slowly sinking into the glass and melting into a golden drink over sinkTime seconds. Cocktails, "melting in a glass", salt and lime, umbrella drinks, sipping slow.
+
+Options: `sun` (default false), `sinkTime` (default 8), `umbrella` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "cocktail", "sun": false }`
+
+### `flipflops`
+
+A pair of flip-flops seen from above on golden sand, tapping gently one after the other to a mellow groove, with foamy waves washing in at the top. Flip-flops, sandals, sandy feet, beach, "tapping to a groove".
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "flipflops", "speed": 1 }`
+
+### `clock`
+
+A round wall clock whose hands slow down and stop, then the whole clock dissolves into drifting glitter and fades away (from fadeAt seconds after the scene starts). "No clocks on the wall", no hurry, time stands still, letting time go.
+
+Options: `fadeAt` (default 2.5), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clock", "fadeAt": 2.5 }`
+
+### `clink`
+
+Two glasses with ice and a lime slice gliding together and clinking, a soft sparkle ring spreading from where they touch, then drifting apart and back again every period seconds. Clinking glasses, cheers, "raise your glass", toasts, friends.
+
+Options: `period` (default 4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clink", "period": 4 }`
+
+### `band`
+
+A little barefoot band on the sand under a string of party lights: a guitar player, a drummer on two hand drums and a maraca player, all swaying gently. Bands, live music, "barefoot band", beach party, playing music.
+
+Options: `size` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "band", "size": 1 }`
+
+### `neonsign`
+
+A glowing neon sign with a little neon palm tree: the words of lines (for example ["COCONUT", "LOUNGE"]) in neon tubes inside a rounded frame, humming softly in a pink and mint haze. Signs, names of places, "welcome to ...", neon, nightlife. Keep each line under about 10 letters.
+
+Options: `lines` (default ["COCONUT","LOUNGE"]), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "neonsign", "lines": ["COCONUT","LOUNGE"] }`
 
