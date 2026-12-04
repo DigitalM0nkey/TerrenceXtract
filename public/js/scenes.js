@@ -3188,6 +3188,228 @@ export const SCENES = {
       }
     },
   },
+
+  // ---------- beer hall scenes (Risk It for the Biscuit) ----------
+  // They expect a palette with blues at 0.17-0.33, wood brown at 0.5, amber at 0.67,
+  // gold at 0.83 and cream white at 1, and all stand in a cosy beer hall (hallFill).
+
+  biscuit: {
+    describe: 'A giant golden biscuit with a scalloped edge and little baked dots, slowly turning and hovering in a cosy beer hall under blue and white bunting, with soft light rays turning behind it. count 2 to 7 shows that many smaller biscuits floating up into the air instead. Biscuits, cookies, the prize, "golden biscuit", "risk it for the biscuit", "rise high in the air".',
+    params: { size: 1, count: 1, rays: 12 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const nH = floor(n * 0.22);
+      hallFill(o, n - nH, nH, r, t, A);
+      const N = max(1, min(7, floor(p.count)));
+      if (N === 1) {
+        const nR = floor(n * 0.14), nM = n - nH - nR;
+        const R = 0.48 * p.size * (1 + 0.04 * (audio.energy - 0.5)), bob = 0.03 * sin(lt * 1.1);
+        drawParts(o, nM, r, place(biscuitParts(R, true), { y: bob, rot: 0.1 * lt }), 0);
+        const NR = max(4, floor(p.rays));
+        for (let i = nM; i < nM + nR; i++) {
+          const k = floor(r1[i] * NR), a = (k + 0.5) / NR * TAU - lt * 0.12 + (r3[i] - 0.5) * 0.07;
+          const f = pow(r2[i], 0.8), d = R * 1.1 + f * 0.5;
+          o.x[i] = d * cos(a); o.y[i] = d * sin(a) + bob;
+          o.c[i] = 0.83 + 0.17 * r0[i]; o.b[i] = 0.45 * (1 - f) * (0.85 + 0.15 * sin(lt * 0.9 + k));
+          o.s[i] = 0.5 + 0.6 * r4[i];
+        }
+      } else {
+        let parts = [];
+        for (let k = 0; k < N; k++) {
+          const R = (0.12 + 0.05 * hash(k + 4)) * p.size;
+          const x0 = ((k + 0.5) / N - 0.5) * 1.9 * min(A, 1.4) + 0.08 * (hash(k + 1) - 0.5);
+          const y0 = -0.55 + 0.75 * hash(k * 3 + 2);
+          const y = y0 + 0.55 * (1 - Math.exp(-lt * 0.09)) + 0.04 * sin(lt * 0.9 + k * 1.7);
+          parts = parts.concat(place(biscuitParts(R, false), { x: x0 + 0.05 * sin(lt * 0.5 + k), y, rot: 0.25 * sin(lt * 0.4 + k) + k }));
+        }
+        drawParts(o, n - nH, r, parts, 0);
+      }
+    },
+  },
+
+  stein: {
+    describe: 'Big glass beer mugs with white foam raised high by arms from below, swaying in and gently clinking together (a little sparkle when they meet) under blue and white bunting in a beer hall. count 2 or 3 mugs. Raise your mugs, cheers, a toast, "toasted the day", beer hall, singing along.',
+    params: { size: 1, count: 2, every: 3.2 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nH = floor(n * 0.2);
+      hallFill(o, n - nH, nH, r, t, A);
+      const S = 1.05 * p.size, rise = smooth(0, 1.8, lt);
+      const cl = 0.5 - 0.5 * cos(lt * TAU / max(1, p.every)); // 1 when the mugs meet
+      const d = 0.2 + 0.16 * (1 - cl), y = -0.62 + 0.62 * rise + 0.02 * sin(lt * 1.3);
+      let parts = [];
+      if (p.count >= 3) parts = parts.concat(place(mugParts(lt + 1.3), { x: 0, y: y + 0.22, s: S * 0.8, rot: 0.06 * sin(lt * 1.1) }));
+      parts = parts.concat(place(mugParts(lt), { x: -d * S, y, s: S, fx: -1, rot: -0.12 - 0.12 * cl }));
+      parts = parts.concat(place(mugParts(lt + 0.7), { x: d * S, y, s: S, rot: 0.12 + 0.12 * cl }));
+      const sp = smooth(0.75, 1, cl) * rise, sy = y + 0.3 * S;
+      for (let k = 0; k < 4; k++) {
+        const a = k * PI / 4 + 0.2;
+        parts.push({ k: 'line', x1: -0.1 * cos(a), y1: sy - 0.1 * sin(a), x2: 0.1 * cos(a), y2: sy + 0.1 * sin(a), w: 0.012, c: 1, b: 1.3 * sp, wt: 0.05 });
+      }
+      drawParts(o, n - nH, r, parts, 0);
+    },
+  },
+
+  tuba: {
+    describe: 'A big golden tuba standing upright, bell to the sky, swaying slowly while music notes drift up out of the bell, in a beer hall. Tuba, oompah, "oom-pa-pa", brass band, bass, the band playing.',
+    params: { size: 1, notes: 6 },
+    fill(o, n, { t, lt, A, r, p, audio }) {
+      const nH = floor(n * 0.22);
+      hallFill(o, n - nH, nH, r, t, A);
+      let parts = [
+        { k: 'circ', x: 0.12, y: 0.58, rx: 0.3, ry: 0.075, c: 1, fill: 0.25, b: 0.9 },
+        { k: 'tri', x1: -0.18, y1: 0.58, x2: 0.42, y2: 0.58, x3: 0.12, y3: 0.2, c: 0.78, b: 0.5, fill: 1 },
+        { k: 'line', x1: -0.18, y1: 0.58, x2: -0.02, y2: 0.2, w: 0.03, c: 0.86 },
+        { k: 'line', x1: 0.42, y1: 0.58, x2: 0.15, y2: 0.2, w: 0.03, c: 0.86 },
+        { k: 'line', x1: 0.06, y1: 0.24, x2: 0.06, y2: 0.06, w: 0.13, c: 0.8 },
+        { k: 'arc', x: 0.02, y: -0.22, rx: 0.3, ry: 0.3, a0: 0, a1: TAU, w: 0.09, c: 0.8 },
+        { k: 'arc', x: 0.02, y: -0.22, rx: 0.16, ry: 0.17, a0: 0, a1: TAU, w: 0.05, c: 0.7 },
+        { k: 'arc', x: 0.02, y: -0.22, rx: 0.3, ry: 0.3, a0: PI * 1.1, a1: PI * 1.4, w: 0.02, c: 1, b: 1.1, wt: 0.15 },
+        { k: 'line', x1: -0.24, y1: 0.0, x2: -0.46, y2: 0.22, w: 0.03, c: 0.86 },
+        { k: 'circ', x: -0.48, y: 0.24, rx: 0.035, c: 1, fill: 0.6, wt: 0.05 },
+      ];
+      for (let k = 0; k < 3; k++) {
+        parts.push({ k: 'rect', x: 0.36 + k * 0.075, y: -0.1, w: 0.05, h: 0.2, c: 0.68, fill: 0.5 });
+        parts.push({ k: 'circ', x: 0.36 + k * 0.075, y: 0.02, rx: 0.035, ry: 0.02, c: 1, fill: 0.7, wt: 0.04 });
+      }
+      const NN = max(0, floor(p.notes));
+      for (let k = 0; k < NN; k++) {
+        const f = fract(lt * 0.22 + k / NN);
+        const x = 0.12 + (k % 2 ? 1 : -1) * (0.08 + f * 0.45) + 0.05 * sin(f * TAU + k), y = 0.62 + f * 0.55;
+        const b = sin(PI * f) * 1.1, c = [1, 0.33, 0.83][k % 3];
+        parts = parts.concat(place(noteParts(c, b), { x, y, s: 1.2, rot: 0.25 * sin(f * TAU + k) }));
+      }
+      drawParts(o, n - nH, r, place(parts, { x: -0.05, y: -0.12, s: 1.05 * p.size * (1 + 0.03 * (audio.energy - 0.5)), rot: 0.05 * sin(lt * 1.2) }), 0);
+    },
+  },
+
+  accordion: {
+    describe: 'An accordion with blue and white bellows slowly squeezing in and out between two wooden ends with gold trim, buttons and a little keyboard, music notes drifting up, in a beer hall. Accordion, squeezebox, polka, "accordion solo", folk dance.',
+    params: { size: 1, notes: 5, speed: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nH = floor(n * 0.22);
+      hallFill(o, n - nH, nH, r, t, A);
+      const W = 0.32 + 0.11 * sin(lt * 1.25 * p.speed), H = 0.3;
+      let parts = [];
+      // two wooden ends
+      for (const sd of [-1, 1]) {
+        const cx = sd * (W + 0.11);
+        parts.push({ k: 'rect', x: cx, y: 0, w: 0.22, h: 0.66, c: 0.5, fill: 0.6, b: 1.1, wt: 0.9 });
+        parts.push({ k: 'line', x1: cx - 0.11, y1: 0.33, x2: cx + 0.11, y2: 0.33, w: 0.025, c: 0.83, wt: 0.12 });
+        parts.push({ k: 'line', x1: cx - 0.11, y1: -0.33, x2: cx + 0.11, y2: -0.33, w: 0.025, c: 0.83, wt: 0.12 });
+      }
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) parts.push({ k: 'circ', x: -(W + 0.17) + a * 0.06, y: -0.18 + b * 0.12, rx: 0.02, c: 1, fill: 0.5, b: 1.1, wt: 0.035 });
+      for (let k = 0; k < 9; k++) parts.push({ k: 'rect', x: W + 0.25, y: -0.27 + k * 0.067, w: 0.07, h: 0.05, c: 1, fill: 0.6, b: 0.75, wt: 0.06 });
+      // bellows: alternating blue and white folds, fixed weights so pixels stay on their fold
+      const NF = 10;
+      for (let j = 0; j < NF; j++) {
+        const xa = -W + 2 * W * j / NF, xb = -W + 2 * W * (j + 1) / NF, ya = j % 2 ? H - 0.03 : H, yb = j % 2 ? H : H - 0.03;
+        parts.push({ k: 'rect', x: (xa + xb) / 2, y: 0, w: xb - xa, h: 2 * H - 0.04, c: j % 2 ? 1 : 0.33, b: j % 2 ? 0.45 : 0.9, fill: 0.85, wt: 0.3 });
+        parts.push({ k: 'line', x1: xa, y1: ya, x2: xb, y2: yb, w: 0.018, c: 0.83, wt: 0.05 });
+        parts.push({ k: 'line', x1: xa, y1: -ya, x2: xb, y2: -yb, w: 0.018, c: 0.83, wt: 0.05 });
+      }
+      const NN = max(0, floor(p.notes));
+      for (let k = 0; k < NN; k++) {
+        const f = fract(lt * 0.25 + k / NN);
+        const x = (k / max(1, NN - 1) - 0.5) * 1.1 + 0.06 * sin(f * TAU + k), y = 0.38 + f * 0.55;
+        parts = parts.concat(place(noteParts([1, 0.83, 0.33][k % 3], sin(PI * f) * 1.1), { x, y, s: 1.2, rot: 0.25 * sin(f * TAU + k) }));
+      }
+      drawParts(o, n - nH, r, place(parts, { y: -0.08, s: 1.3 * p.size, rot: 0.04 * sin(lt * 1.25 * p.speed + 1) }), 0);
+    },
+  },
+
+  jar: {
+    describe: 'A glass biscuit jar full of golden cookies on a wooden shelf in a beer hall. twist:true spins its blue lid (starting twistAt seconds in) and open:true then lifts it off; shake 0..1 wobbles the jar; spill:3 makes that many cookies pop out of the open jar and tumble onto the shelf (starting spillAt; use it with open:true). Biscuit jar, "twist it", "the jar shook", "cookies fell free", "if the jar should fall".',
+    params: { size: 1, twist: true, twistAt: 0.4, open: false, shake: 0, spill: 0, spillAt: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nH = floor(n * 0.2);
+      hallFill(o, n - nH, nH, r, t, A);
+      const S = 1.1 * p.size, SH = -0.42; // shelf top
+      const tw = p.twist ? smooth(p.twistAt, p.twistAt + 2.2, lt) : 0;
+      const lift = p.open ? smooth(p.twistAt + 2.2, p.twistAt + 3, lt) : 0;
+      const wob = p.shake * 0.07 * sin(lt * 5.5) * smooth(0, 0.6, lt);
+      let parts = [
+        { k: 'rect', x: 0, y: SH - 0.03, w: 1.9, h: 0.06, c: 0.5, fill: 0.6, b: 1.1 },
+        { k: 'line', x1: -0.7, y1: SH - 0.06, x2: -0.6, y2: SH - 0.25, w: 0.03, c: 0.5 },
+        { k: 'line', x1: 0.7, y1: SH - 0.06, x2: 0.6, y2: SH - 0.25, w: 0.03, c: 0.5 },
+      ];
+      const jar = jarParts(tw * 2.5, lift);
+      const inside = [[-0.1, 0.09], [0.1, 0.09], [0, 0.2], [-0.11, 0.32], [0.1, 0.31], [0, 0.43]];
+      const NS = min(6, max(0, floor(p.spill)));
+      const J = { y: SH, s: S, rot: wob }; // the jar's own move, for the cookies still inside
+      const cookies = [];
+      for (let k = 0; k < 6; k++) {
+        const ck = biscuitParts(0.085, false);
+        const kk = 5 - k; // the top cookies leave first
+        const tau = lt - p.spillAt - kk * 0.5;
+        if (k < 6 - NS || tau < 0) { cookies.push(...place(place(ck, { x: inside[k][0], y: inside[k][1], rot: k * 1.3 }), J)); continue; }
+        // pop up out of the mouth, then fly in an arc and land on the shelf
+        const up = smooth(0, 0.4, tau), sd = kk % 2 ? 1 : -1;
+        const x0 = inside[k][0] * (1 - up), y0 = inside[k][1] + (0.72 - inside[k][1]) * up;
+        if (tau <= 0.4) { cookies.push(...place(place(ck, { x: x0, y: y0, rot: k * 1.3 }), J)); continue; }
+        const vx = sd * (0.32 + 0.09 * kk) / S, vy = 0.8, g = 2.3, dy = 0.085 - 0.72;
+        const tc = min(tau - 0.4, (vy + sqrt(vy * vy - 2 * g * dy)) / g);
+        const x = x0 + vx * tc, y = y0 + vy * tc - 0.5 * g * tc * tc;
+        cookies.push(...place(ck, { x: x * S, y: SH + y * S, s: S, rot: k * 1.3 + 2.5 * tc * sd }));
+      }
+      parts = parts.concat(place(jar, J), cookies);
+      drawParts(o, n - nH, r, parts, 0);
+    },
+  },
+
+  ladder: {
+    describe: 'Gretel, a girl in a blue dirndl with white apron and two braids, with a spark in her eye, walks to a wooden ladder leaning on a high shelf with a biscuit jar and climbs it (starting climbAt seconds in, taking climbTime seconds). Climbing, ladder, "give it a try", courage, "started to climb", "climb the shelf".',
+    params: { size: 1, climbAt: 1.5, climbTime: 6, sparkle: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nH = floor(n * 0.2);
+      hallFill(o, n - nH, nH, r, t, A);
+      const F = -0.82, foot = [-0.22, F], top = [0.26, 0.46];
+      let parts = [
+        { k: 'rect', x: 0.6, y: 0.47, w: 0.75, h: 0.045, c: 0.5, fill: 0.6, b: 1.1 },
+        { k: 'line', x1: 0.35, y1: 0.45, x2: 0.45, y2: 0.3, w: 0.025, c: 0.5, wt: 0.06 },
+        { k: 'line', x1: 0.85, y1: 0.45, x2: 0.75, y2: 0.3, w: 0.025, c: 0.5, wt: 0.06 },
+        { k: 'line', x1: -1.2, y1: F, x2: 1.2, y2: F, w: 0.012, c: 0.5, b: 0.6, wt: 0.3 },
+      ];
+      parts = parts.concat(place(jarParts(0, 0), { x: 0.68, y: 0.495, s: 0.42 }));
+      for (const off of [-0.09, 0.09]) parts.push({ k: 'line', x1: foot[0] + off, y1: F, x2: top[0] + off, y2: top[1], w: 0.03, c: 0.55, b: 1 });
+      for (let k = 1; k <= 9; k++) {
+        const u = k / 10, x = foot[0] + (top[0] - foot[0]) * u, y = F + (top[1] - F) * u;
+        parts.push({ k: 'line', x1: x - 0.09, y1: y, x2: x + 0.09, y2: y, w: 0.02, c: 0.6, wt: 0.06 });
+      }
+      // Gretel: stands, walks to the ladder, climbs
+      const walk = smooth(p.climbAt, p.climbAt + 1, lt), climb = smooth(p.climbAt + 1, p.climbAt + 1 + max(1, p.climbTime), lt);
+      const moving = (lt > p.climbAt && lt < p.climbAt + 1 + p.climbTime) ? 1 : 0;
+      const u = climb * 0.62;
+      const gx = -0.75 + (foot[0] + 0.75) * walk + (top[0] - foot[0]) * u, gy = F + (top[1] - F) * u;
+      const ph = lt * 3.2;
+      parts = parts.concat(place(gretelParts(moving * (walk < 1 ? 0.5 : 1), ph, smooth(p.climbAt + 1, p.climbAt + 1.5, lt), p.sparkle ? 1.4 * (0.6 + 0.4 * sin(lt * 2.2)) : 0), { x: gx + 0.06 * climb, y: gy, s: 1.4 }));
+      drawParts(o, n - nH, r, place(parts, { s: p.size }), 0);
+    },
+  },
+
+  fellow: {
+    describe: 'A cartoon fellow with a moustache, a little feathered hat and lederhosen, sitting in a blue armchair in a beer hall, gazing up at golden biscuits floating in the air. mouth "flat", "o" or "smile"; leap:true makes him jump up out of the chair with his arms up (leapAt seconds in). Sitting in a chair, watching, wishing, "leap from your seat", the man who never tries.',
+    params: { size: 1, mouth: 'flat', leap: false, leapAt: 1, biscuits: 4 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const nH = floor(n * 0.2);
+      hallFill(o, n - nH, nH, r, t, A);
+      const L = p.leap ? smooth(p.leapAt, p.leapAt + 0.9, lt) : 0;
+      let parts = place([
+        { k: 'rect', x: -0.24, y: 0.12, w: 0.1, h: 0.44, c: 0.33, fill: 0.5, b: 1 },
+        { k: 'rect', x: 0.03, y: -0.08, w: 0.46, h: 0.09, c: 0.33, fill: 0.5, b: 1 },
+        { k: 'rect', x: 0.05, y: 0.07, w: 0.38, h: 0.05, c: 0.5, fill: 0.5 },
+        { k: 'line', x1: -0.17, y1: -0.13, x2: -0.18, y2: -0.38, w: 0.035, c: 0.5 },
+        { k: 'line', x1: 0.23, y1: -0.13, x2: 0.24, y2: -0.38, w: 0.035, c: 0.5 },
+      ], { x: -0.6, y: -0.42, s: 1.45 });
+      const hop = 0.42 * L - 0.12 * L * (1 - L) * 4 + 0.03 * L * sin(lt * 2.5);
+      parts = parts.concat(place(manParts(L, p.mouth, lt), { x: -0.6 + 0.4 * L, y: -0.42 + hop * 1.2, s: 1.45 }));
+      const NB = max(0, min(6, floor(p.biscuits)));
+      for (let k = 0; k < NB; k++) {
+        const x = 0.15 + 1.05 * ((k + 0.5) / NB) * min(A, 1.6) / 1.6, y = -0.05 + 0.55 * fract(k * 0.618 + 0.3) + 0.1 * (1 - Math.exp(-lt * 0.15)) + 0.04 * sin(lt * 0.8 + k * 2);
+        parts = parts.concat(place(biscuitParts(0.09 + 0.03 * hash(k + 2), false), { x, y, rot: 0.3 * sin(lt * 0.5 + k) + k }));
+      }
+      drawParts(o, n - nH, r, place(parts, { s: p.size }), 0);
+    },
+  },
 };
 
 // ---------- helpers for the cosmic spice scenes ----------
@@ -3255,5 +3477,174 @@ function friesParts(lt) {
     const x0 = u * 0.48, y0 = 0.02 + (j % 2) * 0.04;
     parts.push({ k: 'line', x1: x0, y1: y0, x2: x0 + hgt * sin(ang), y2: y0 + hgt * cos(ang), w: 0.045, c: 0.8 + 0.06 * (j % 2), b: 0.85, wt: 0.12 });
   }
+  return parts;
+}
+
+// ---------- helpers for the beer hall scenes ----------
+
+// A cosy beer hall behind a scene: blue and white pennant bunting across the top,
+// warm lamp glows at the sides, wooden floor planks and warm dust drifting up.
+// Fills pixels i0 .. i0+n-1.
+function hallFill(o, i0, n, r, t, A, glow = 1) {
+  const [r0, r1, r2, r3, r4] = r;
+  const W = min(A, 1.9) * 1.02, nb = floor(n * 0.42);
+  const parts = [], N = 14, sag = (x) => 0.92 - 0.1 * (1 - (x / W) * (x / W));
+  for (let k = 0; k < N; k++) {
+    const xa = -W + 2 * W * k / N, xb = xa + 2 * W / N, ya = sag(xa), yb = sag(xb);
+    const sw = 0.012 * sin(t * 0.9 + k * 0.7);
+    parts.push({ k: 'tri', x1: xa + 0.01, y1: ya, x2: xb - 0.01, y2: yb, x3: (xa + xb) / 2 + sw, y3: (ya + yb) / 2 - 0.11, c: k % 2 ? 1 : 0.33, b: (k % 2 ? 0.55 : 1.15) * glow, fill: 0.7 });
+    parts.push({ k: 'line', x1: xa, y1: ya, x2: xb, y2: yb, w: 0.006, c: 0.83, b: 0.3 * glow, wt: 0.03 });
+  }
+  drawParts(o, nb, r, parts, i0);
+  for (let i = i0 + nb; i < i0 + n; i++) {
+    const v = r0[i];
+    let x, y, c, b;
+    if (v < 0.35) { // warm lamp glows at the two sides
+      const L = r1[i] < 0.5 ? -1 : 1, a = r2[i] * TAU, f = pow(r3[i], 1.6), d = f * 0.32;
+      x = L * W * 0.8 + d * cos(a); y = 0.45 + d * sin(a) * 0.9;
+      c = 0.75 + 0.2 * (1 - f); b = (0.06 + 0.32 * (1 - f) * (1 - f)) * glow * (0.9 + 0.1 * sin(t * 0.8 + L));
+    } else if (v < 0.7) { // wooden floor planks
+      const row = floor(r1[i] * 4);
+      x = (r2[i] * 2 - 1) * W; y = -0.8 - row * 0.055 + (r3[i] - 0.5) * 0.008;
+      c = 0.5 + 0.08 * r3[i]; b = 0.12 * glow * (1 - row * 0.15);
+    } else { // warm dust drifting up through the lamplight
+      const f = fract(r1[i] + t * (0.015 + 0.02 * r3[i]));
+      x = (r2[i] * 2 - 1) * W + 0.04 * sin(t * 0.3 + r3[i] * 20); y = -0.75 + f * 1.55;
+      c = 0.83 + 0.17 * r3[i]; b = (0.05 + 0.18 * pow(0.5 + 0.5 * sin(t * (0.6 + r3[i]) + r4[i] * 30), 3)) * sin(PI * f) * glow;
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = 0.5 + 0.6 * r4[i];
+  }
+}
+
+// A round golden biscuit of radius R centred on 0,0. detail adds the scalloped rim,
+// a stamped ring and a shine (for big biscuits); small ones are a disc with a few dots.
+function biscuitParts(R, detail = true) {
+  const parts = [{ k: 'circ', x: 0, y: 0, rx: R, c: 0.7, b: 0.75, fill: 0.8 }];
+  if (detail) {
+    const NS = 16;
+    for (let k = 0; k < NS; k++) { const a = (k + 0.5) / NS * TAU; parts.push({ k: 'arc', x: R * cos(a), y: R * sin(a), rx: R * 0.13, a0: a - PI * 0.55, a1: a + PI * 0.55, w: R * 0.05, c: 0.76, b: 1 }); }
+    parts.push({ k: 'circ', x: 0, y: 0, rx: R * 0.78, c: 0.83, b: 0.5, fill: 0, wt: R * 2 });
+    parts.push({ k: 'arc', x: 0, y: 0, rx: R * 0.88, a0: PI * 0.58, a1: PI * 0.9, w: R * 0.05, c: 1, b: 0.9 });
+  }
+  const holes = detail ? [[0, 0], [0.42, 0], [-0.42, 0], [0, 0.42], [0, -0.42], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]] : [[0, 0], [0.45, 0.15], [-0.4, 0.2], [0.05, -0.45]];
+  for (const [hx, hy] of holes) parts.push({ k: 'circ', x: hx * R, y: hy * R, rx: R * 0.075, c: 0.5, b: 1.5, fill: 0.7, wt: R * 0.45 });
+  return parts;
+}
+
+// A glass beer mug (Mass) with foam, dimples, rising bubbles and the arm holding it.
+// Handle on the right; mirror it with fx: -1.
+function mugParts(lt) {
+  const parts = [
+    { k: 'rect', x: 0, y: 0, w: 0.3, h: 0.44, c: 0.72, b: 0.6, fill: 0.92 },
+    { k: 'line', x1: -0.165, y1: 0.25, x2: -0.165, y2: -0.23, w: 0.02, c: 0.95, b: 0.8 },
+    { k: 'line', x1: 0.165, y1: 0.25, x2: 0.165, y2: -0.23, w: 0.02, c: 0.95, b: 0.8 },
+    { k: 'line', x1: -0.165, y1: -0.24, x2: 0.165, y2: -0.24, w: 0.04, c: 0.95, b: 0.8 },
+    { k: 'arc', x: 0.17, y: 0, rx: 0.11, ry: 0.13, a0: -PI / 2, a1: PI / 2, w: 0.045, c: 0.95, b: 0.8 },
+    { k: 'line', x1: 0.28, y1: -0.04, x2: 0.55, y2: -1.05, w: 0.08, c: 0.83, b: 0.45 },
+    { k: 'circ', x: 0.28, y: 0, rx: 0.06, ry: 0.07, c: 0.83, fill: 0.5, b: 0.8 },
+  ];
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) parts.push({ k: 'circ', x: -0.08 + 0.08 * a, y: -0.14 + 0.12 * b, rx: 0.028, c: 1, b: 0.35, fill: 0, wt: 0.03 });
+  for (let k = 0; k < 5; k++) parts.push({ k: 'circ', x: -0.13 + 0.065 * k, y: 0.245 + 0.02 * (k % 2), rx: 0.065, ry: 0.05, c: 1, b: 0.75, fill: 0.75 });
+  parts.push({ k: 'circ', x: 0.12, y: 0.17, rx: 0.02, ry: 0.04, c: 1, b: 0.8, fill: 0.6, wt: 0.03 });
+  for (let k = 0; k < 5; k++) {
+    const f = fract(lt * 0.35 + k / 5);
+    parts.push({ k: 'circ', x: -0.1 + 0.05 * k, y: -0.2 + f * 0.4, rx: 0.012, c: 1, b: 0.8 * sin(PI * f), fill: 0.3, wt: 0.02 });
+  }
+  return parts;
+}
+
+// One music note (a quaver) at 0,0 in colour c and brightness b.
+function noteParts(c, b) {
+  return [
+    { k: 'circ', x: 0, y: 0, rx: 0.035, ry: 0.026, c, b, fill: 0.85, rot: 0.4, wt: 0.05 },
+    { k: 'line', x1: 0.03, y1: 0.005, x2: 0.03, y2: 0.13, w: 0.012, c, b, wt: 0.04 },
+    { k: 'line', x1: 0.03, y1: 0.13, x2: 0.08, y2: 0.09, w: 0.012, c, b, wt: 0.025 },
+  ];
+}
+
+// A glass biscuit jar standing on 0,0 (0.44 wide, 0.68 tall) with a blue lid.
+// tw turns the lid's stripes (a twist), lift 0..1 lifts the lid off and tips it.
+function jarParts(tw, lift) {
+  const parts = [
+    { k: 'rect', x: 0, y: 0.3, w: 0.44, h: 0.6, c: 0.95, b: 0.55, fill: 0.06 },
+    { k: 'rect', x: 0, y: 0.64, w: 0.32, h: 0.08, c: 0.95, b: 0.55, fill: 0.1 },
+    { k: 'line', x1: -0.16, y1: 0.08, x2: -0.16, y2: 0.5, w: 0.015, c: 1, b: 0.7, wt: 0.08 },
+  ];
+  const lid = [
+    { k: 'rect', x: 0, y: 0, w: 0.38, h: 0.08, c: 0.33, fill: 0.8, b: 1.2 },
+    { k: 'circ', x: 0, y: 0.07, rx: 0.045, ry: 0.03, c: 0.83, fill: 0.6, wt: 0.05 },
+  ];
+  for (let k = 0; k < 5; k++) {
+    const f = fract(tw + k / 5);
+    lid.push({ k: 'line', x1: -0.17 + 0.34 * f, y1: -0.035, x2: -0.17 + 0.34 * f, y2: 0.035, w: 0.012, c: 1, b: 0.9 * sin(PI * f), wt: 0.03 });
+  }
+  return parts.concat(place(lid, { x: 0.14 * lift, y: 0.72 + 0.2 * lift, rot: -0.4 * lift }));
+}
+
+// Gretel standing on 0,0: blue dirndl, white apron, braids with blue bows.
+// m 0..1 how much her arms and legs move (walking or climbing), ph the step phase,
+// up 0..1 blends her arms from hanging down to reaching up a ladder, spark the
+// brightness of the spark in her eye (0 for none).
+function gretelParts(m, ph, up, spark) {
+  const s1 = sin(ph) * m, s2 = sin(ph + PI) * m;
+  const parts = [
+    { k: 'line', x1: -0.035, y1: 0.2, x2: -0.05 + 0.04 * s1, y2: 0.02 + 0.05 * max(0, s1) * up, w: 0.03, c: 1, b: 0.7 },
+    { k: 'line', x1: 0.035, y1: 0.2, x2: 0.05 + 0.04 * s2, y2: 0.02 + 0.05 * max(0, s2) * up, w: 0.03, c: 1, b: 0.7 },
+    { k: 'circ', x: -0.05 + 0.04 * s1, y: 0.015 + 0.05 * max(0, s1) * up, rx: 0.035, ry: 0.02, c: 0.17, b: 1.8, fill: 0.6, wt: 0.03 },
+    { k: 'circ', x: 0.05 + 0.04 * s2, y: 0.015 + 0.05 * max(0, s2) * up, rx: 0.035, ry: 0.02, c: 0.17, b: 1.8, fill: 0.6, wt: 0.03 },
+    { k: 'tri', x1: -0.14, y1: 0.12, x2: 0.14, y2: 0.12, x3: 0, y3: 0.36, c: 0.33, b: 1, fill: 0.85 },
+    { k: 'line', x1: -0.14, y1: 0.12, x2: 0.14, y2: 0.12, w: 0.015, c: 1, b: 0.8, wt: 0.05 },
+    { k: 'rect', x: 0, y: 0.21, w: 0.09, h: 0.15, c: 1, b: 0.5, fill: 0.7 },
+    { k: 'rect', x: 0, y: 0.35, w: 0.11, h: 0.1, c: 0.17, b: 1.8, fill: 0.6 },
+    { k: 'circ', x: 0, y: 0.47, rx: 0.065, ry: 0.07, c: 1, b: 0.7, fill: 0.35 },
+    { k: 'arc', x: 0, y: 0.48, rx: 0.075, ry: 0.07, a0: 0.1, a1: PI - 0.1, w: 0.03, c: 0.72, b: 1.1 },
+    { k: 'line', x1: -0.065, y1: 0.47, x2: -0.1, y2: 0.33, w: 0.025, c: 0.72, b: 1.1 },
+    { k: 'line', x1: 0.065, y1: 0.47, x2: 0.1, y2: 0.33, w: 0.025, c: 0.72, b: 1.1 },
+    { k: 'circ', x: -0.1, y: 0.33, rx: 0.028, ry: 0.018, c: 0.33, b: 1.5, fill: 0.6, wt: 0.03 },
+    { k: 'circ', x: 0.1, y: 0.33, rx: 0.028, ry: 0.018, c: 0.33, b: 1.5, fill: 0.6, wt: 0.03 },
+    { k: 'circ', x: -0.025, y: 0.48, rx: 0.011, c: 0.17, b: 2.2, fill: 0.15, wt: 0.02 },
+    { k: 'circ', x: 0.025, y: 0.48, rx: 0.011, c: 0.17, b: 2.2, fill: 0.15, wt: 0.02 },
+    { k: 'arc', x: 0, y: 0.455, rx: 0.025, ry: 0.015, a0: PI * 1.15, a1: PI * 1.85, w: 0.008, c: 0.5, b: 1.6, wt: 0.015 },
+  ];
+  const hands = [[-0.11 + 0.04 * up, 0.24 + 0.03 * s1 + (0.36 + 0.05 * s1) * up], [0.11 - 0.03 * up, 0.24 + 0.03 * s2 + (0.36 + 0.05 * s2) * up]];
+  for (const [j, sd] of [[0, -1], [1, 1]]) parts.push({ k: 'line', x1: sd * 0.06, y1: 0.38, x2: hands[j][0], y2: hands[j][1], w: 0.025, c: 1, b: 0.7, wt: 0.06 });
+  for (let k = 0; k < 4; k++) {
+    const a = k * PI / 4;
+    parts.push({ k: 'line', x1: 0.09 - 0.045 * cos(a), y1: 0.53 - 0.045 * sin(a), x2: 0.09 + 0.045 * cos(a), y2: 0.53 + 0.045 * sin(a), w: 0.01, c: 1, b: spark * (k % 2 ? 0.6 : 1), wt: 0.03 });
+  }
+  return parts;
+}
+
+// A fellow with a moustache, a feathered hat and lederhosen. L 0..1 blends him from
+// sitting (hips at 0,0, facing right) to standing with his arms up. mouth "flat", "o" or "smile".
+function manParts(L, mouth, lt) {
+  const lp = (a, b) => a + (b - a) * L, x = lp(-0.04, 0), hy = 0.42 + 0.01 * sin(lt * 1.2);
+  const parts = [
+    { k: 'rect', x, y: 0.16, w: 0.2, h: 0.28, c: 1, b: 0.6, fill: 0.5, wt: 0.35 },
+    { k: 'line', x1: x - 0.05, y1: 0.29, x2: x - 0.05, y2: 0.03, w: 0.022, c: 0.5, b: 1.2, wt: 0.06 },
+    { k: 'line', x1: x + 0.05, y1: 0.29, x2: x + 0.05, y2: 0.03, w: 0.022, c: 0.5, b: 1.2, wt: 0.06 },
+    { k: 'rect', x: lp(0.08, 0), y: lp(-0.01, -0.06), w: lp(0.26, 0.2), h: lp(0.09, 0.12), c: 0.5, b: 1.1, fill: 0.6, wt: 0.25 },
+  ];
+  for (const sd of [-1, 1]) {
+    const kx = lp(0.2 + 0.03 * sd, 0.05 * sd), ky = lp(-0.03, -0.12), ax = lp(0.21 + 0.03 * sd, 0.06 * sd), ay = lp(-0.3, -0.42);
+    parts.push({ k: 'line', x1: kx, y1: ky, x2: ax, y2: ay, w: 0.045, c: 1, b: 0.6, wt: 0.1 });
+    parts.push({ k: 'circ', x: ax + 0.03, y: ay - 0.02, rx: 0.055, ry: 0.03, c: 0.5, b: 1.2, fill: 0.6, wt: 0.05 });
+    const hx = lp(sd < 0 ? x - 0.12 : x + 0.16, x + 0.2 * sd), hyy = lp(sd < 0 ? 0.08 : 0.1, 0.62 + 0.03 * sin(lt * 3 + sd));
+    parts.push({ k: 'line', x1: x + 0.1 * sd, y1: 0.27, x2: hx, y2: hyy, w: 0.045, c: 1, b: 0.5, wt: 0.1 });
+    parts.push({ k: 'circ', x: hx, y: hyy, rx: 0.03, c: 0.83, b: 0.9, fill: 0.5, wt: 0.03 });
+  }
+  parts.push(
+    { k: 'circ', x, y: hy, rx: 0.1, c: 0.83, b: 0.7, fill: 0.4 },
+    { k: 'tri', x1: x - 0.12, y1: hy + 0.08, x2: x + 0.12, y2: hy + 0.08, x3: x, y3: hy + 0.21, c: 0.17, b: 1.7, fill: 0.7 },
+    { k: 'line', x1: x - 0.16, y1: hy + 0.08, x2: x + 0.16, y2: hy + 0.08, w: 0.02, c: 0.17, b: 1.7, wt: 0.05 },
+    { k: 'line', x1: x + 0.05, y1: hy + 0.14, x2: x + 0.15, y2: hy + 0.28, w: 0.012, c: 1, b: 0.9, wt: 0.04 },
+    { k: 'line', x1: x, y1: hy - 0.03, x2: x - 0.075, y2: hy - 0.055, w: 0.022, c: 0.5, b: 1.7, wt: 0.04 },
+    { k: 'line', x1: x, y1: hy - 0.03, x2: x + 0.075, y2: hy - 0.055, w: 0.022, c: 0.5, b: 1.7, wt: 0.04 },
+    { k: 'circ', x: x - 0.025, y: hy + 0.035, rx: 0.012, c: 0.17, b: 2.2, fill: 0.15, wt: 0.02 },
+    { k: 'circ', x: x + 0.045, y: hy + 0.035, rx: 0.012, c: 0.17, b: 2.2, fill: 0.15, wt: 0.02 },
+  );
+  if (mouth === 'o') parts.push({ k: 'circ', x, y: hy - 0.075, rx: 0.02, ry: 0.025, c: 0.5, b: 1.7, fill: 0.2, wt: 0.025 });
+  else if (mouth === 'smile') parts.push({ k: 'arc', x, y: hy - 0.06, rx: 0.04, ry: 0.025, a0: PI * 1.15, a1: PI * 1.85, w: 0.01, c: 0.5, b: 1.7, wt: 0.025 });
+  else parts.push({ k: 'line', x1: x - 0.03, y1: hy - 0.075, x2: x + 0.03, y2: hy - 0.075, w: 0.01, c: 0.5, b: 1.7, wt: 0.025 });
   return parts;
 }
