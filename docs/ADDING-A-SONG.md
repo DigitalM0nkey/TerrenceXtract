@@ -940,3 +940,7 @@ folder `videos/`), named `<slug>-1080p-youtube.mp4`.
   other (the later one wins, so another song changes picture). When a merge
   brings in a scene with your scene's name, rename yours (for example `phone`
   became `silentphone`) and update your `song.json`.
+- After merging `main` into your branch, git may also stop on
+  `docs/ADDING-A-SONG.md` and `public/songs/index.json`. Keep **both** sides
+  (everyone's songs and notes), then make sure no conflict lines are left:
+  `grep -rn '^<<<<<<<\|^>>>>>>>' docs public` must print nothing.
