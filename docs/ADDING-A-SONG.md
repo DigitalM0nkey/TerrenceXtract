@@ -65,12 +65,6 @@ The worked examples are the songs already on the site. Open their
   voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
   chest, a compass and a lantern, with a palette that runs from deep blue to
   gold and a `warm` option that climbs from verse to final chorus.
-<<<<<<< HEAD
-- `public/songs/meet-me-at-the-coconut-lounge/`: lively calypso with call and
-  response, a story from a morning office rush (`office` with a boss, a paper
-  pile and a ringing phone) to a moonlit night at the lounge (`bamboobar`,
-  `mangotree`, `troubles`). Each chorus starts and ends at the `lounge`.
-=======
 - `public/songs/fake-it-till-you-make-it/`: comedic duet, office comedy meets
   stage show (navy, hot pink and spotlight gold). A cartoon showman in a suit
   struts, spins, trips and poses on a stage (`strut`), with a blank clipboard,
@@ -81,7 +75,10 @@ The worked examples are the songs already on the site. Open their
   sprouting, a parade, a hill climb, a hat tip, a handshake, a door swinging
   open, clouds painted bright, a toast, a sunset turning to dawn), the `horn`
   on every "Oom pa pa!", and a `bandstand` tuba and clarinet for the dance break.
->>>>>>> origin/main
+- `public/songs/meet-me-at-the-coconut-lounge/`: lively calypso with call and
+  response, a story from a morning office rush (`office` with a boss, a paper
+  pile and a ringing phone) to a moonlit night at the lounge (`bamboobar`,
+  `mangotree`, `troubles`). Each chorus starts and ends at the `lounge`.
 
 ---
 
@@ -418,11 +415,8 @@ Fill it in like this:
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
    | Reflective, nature, change, warming to fire (The Only Constant Is Change) | `#06120c #16452e #2f8a55 #2a8fb8 #8fd6cf #f2852e #fff1d8` |
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
-<<<<<<< HEAD
-   | Sunny calypso, morning to moonlight (Meet Me at the Coconut Lounge) | `#0b0a24 #22306e #0f8a8a #e2553b #ff9a3c #ffd25e #fff6e0` |
-=======
    | Oompah beer hall, Bavarian blue and white, golden biscuits (Risk It for the Biscuit) | `#0a0f1e #143f7a #2e7cd6 #8a4a18 #d98d2b #f5c158 #fff8ea` |
->>>>>>> origin/main
+   | Sunny calypso, morning to moonlight (Meet Me at the Coconut Lounge) | `#0b0a24 #22306e #0f8a8a #e2553b #ff9a3c #ffd25e #fff6e0` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
