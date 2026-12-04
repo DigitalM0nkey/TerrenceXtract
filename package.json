@@ -1,0 +1,13 @@
+{
+  "name": "terrencextract",
+  "private": true,
+  "description": "TerrenceXtract: generative pixel music videos in the browser",
+  "scripts": {
+    "dev": "node tools/serve.js",
+    "check": "node tools/check-song.js",
+    "render": "node tools/render.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}

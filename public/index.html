@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TerrenceXtract</title>
+  <meta name="description" content="TerrenceXtract: songs turned into living music videos made of light, drawn live in your browser.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="TerrenceXtract">
+  <meta property="og:description" content="Songs turned into living music videos made of light.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Syne:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="glow" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <main id="home">
+    <header class="brand">
+      <p class="eyebrow">music videos made of light</p>
+      <h1 class="wordmark"><span class="w1">Terrence</span><span class="w2">X</span><span class="w3">tract</span></h1>
+      <p class="sub">Pick a song. Turn the sound up. Watch it draw itself.</p>
+    </header>
+    <section aria-label="Songs">
+      <ul id="songs" class="songs"></ul>
+    </section>
+    <footer class="foot">© <span id="year"></span> TerrenceXtract</footer>
+  </main>
+
+  <section id="player" hidden aria-label="Music video player">
+    <div id="titlecard" class="titlecard" aria-live="polite">
+      <h2 id="tc-title" class="tc-title"></h2>
+      <p class="tc-artist">TerrenceXtract</p>
+    </div>
+    <div id="lyrics" class="lyrics" aria-live="off"><p id="lyric-line"></p></div>
+    <button id="bigplay" class="bigplay" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      <span>Tap to start</span>
+    </button>
+    <div id="controls" class="controls">
+      <button id="back" class="icon" title="Back to songs (Esc)" aria-label="Back to songs">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg>
+      </button>
+      <button id="playpause" class="icon" title="Play / pause (Space)" aria-label="Play">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      </button>
+      <span id="cur" class="time">0:00</span>
+      <input id="scrub" class="scrub" type="range" min="0" max="100" step="0.01" value="0" aria-label="Seek">
+      <span id="dur" class="time">0:00</span>
+      <button id="lyricsbtn" class="pill" aria-pressed="false" title="Show lyrics (L)">Lyrics</button>
+      <button id="fsbtn" class="icon" title="Fullscreen (F)" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <div id="curtain" class="curtain" aria-hidden="true"></div>
+  <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+demucs
+faster-whisper
+soundfile
+numpy
