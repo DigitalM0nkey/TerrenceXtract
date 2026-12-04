@@ -24,6 +24,10 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/being-bonus-is-freaking-awesome/`: high-energy pop-rap party
+  anthem in gold, magenta and electric blue: fireworks, a cherry on top, a
+  trophy, a crown, a "BONUS ROUND" game screen, a replay loop, a quiet whispered
+  bridge that builds, and a huge shouted drop spelled out with `burst`.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 
@@ -55,6 +59,10 @@ installed browser, and every picture or video then fails with
 The first lyrics run downloads two models (from huggingface.co and
 dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
 connection error: ask the person to allow them.
+If it fails with `429 Too Many Requests` from huggingface.co, the site is
+rate-limiting (common when several songs are added at once). Wait a minute or
+two and run the same command again; repeat a few times. It is not a network
+block, so do not ask the person to change anything.
 
 `ffmpeg` must be installed for transcription and video rendering.
 
@@ -245,6 +253,7 @@ Fill it in like this:
    | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
    | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
+   | Party anthem, gold, magenta and electric blue (Being Bonus) | `#0b0420 #2c0d66 #1f5bff #ff2fa8 #ffb21c #ffe27a #fff8e8` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
@@ -325,6 +334,20 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Party and winning words: "fireworks"/"celebrate"/"crowd gone wild"/"grand
+   finale" → `fireworks` (`bursts` 6 to 7 for the loudest parts), "cherry on
+   top"/"sweet"/"treat" → `cherry` (set `dropAt` to the seconds from the scene
+   start to the word "cherry"), "cake"/"icing" → `cake`, "prize"/"victory"/
+   "won"/"champions" → `trophy`, "crown"/"king"/"queen"/"gold" → `crown`
+   (`"lift": true` for "lift it up", "walk in"), "bonus round"/"level up"/
+   "game" → `bonusround` (`text` changes its words), "replay"/"play again"/
+   "encore"/"repeat" → `replay`, "victory lap"/"running"/"winning" →
+   `victorylap`, "climb"/"peaked"/"valley" → `mountains`, "after-party"/"lights
+   go down" → `dancers`. The biggest shouted line of a song (a drop like
+   "YOU'RE THE BONUS—YES!") → `burst` with `words` and a short `every` (0.5 to
+   0.6), so the words land on the shout with sparks flying behind them.
+   A whispered or quiet bridge that builds: `dust` with `"brightness": 0.7`
+   and `"morph": 3`, then `text` with the build words, then `burst` on the drop.
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
