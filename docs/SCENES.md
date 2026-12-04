@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 53 scenes
+## The 61 scenes
 
 ### `dust`
 
@@ -437,4 +437,68 @@ A cosy pile of toys: a teddy bear sitting up, a stack of picture books, a stripe
 Options: `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "toys", "size": 1 }`
+
+### `cosmos`
+
+Deep space: a dense field of twinkling stars, a big slowly turning spiral galaxy, a smaller one far away, soft nebula clouds and now and then a shooting star. Space, stars, cosmic, intros, outros, "magic", "higher".
+
+Options: `size` (default 1), `spin` (default 0.08)
+
+Example: `{ "at": 12.0, "scene": "cosmos", "size": 1 }`
+
+### `shaker`
+
+A glass spice shaker tipped upside down, shaking smoothly from side to side, sprinkling glittering red, orange and gold grains that drift down and slowly turn into twinkling stars, in deep space. Sprinkle, shake, dash, spice, salt, "magic dust". shake is how fast it shakes (0 holds it still); x/y move it.
+
+Options: `size` (default 1), `shake` (default 1), `x` (default -0.3), `y` (default 0.42)
+
+Example: `{ "at": 12.0, "scene": "shaker", "size": 1 }`
+
+### `fries`
+
+A carton of hot fries with spice sprinkles glittering down onto them and steam curling up, in deep space. flames:true lights warm flames around the carton. Fries, food, "hot fries", a dish, bakin', the meal.
+
+Options: `size` (default 1), `flames` (default false), `sprinkle` (default true)
+
+Example: `{ "at": 12.0, "scene": "fries", "size": 1 }`
+
+### `chili`
+
+A big curved red chili pepper with a little gold stem, gently rocking, with warm flames rising around it (flames 0 to 1.5, 0 for none) and sparks drifting up, in deep space. Heat, spice, hot, bold, fire, "turn up the heat".
+
+Options: `size` (default 1), `flames` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chili", "size": 1 }`
+
+### `chefhat`
+
+A puffy white chef's hat tipping and bobbing proudly, with gold sparkles twinkling around it, in deep space. Chefs, cooking, "yes, chef!", game-changer, pride.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "chefhat", "size": 1 }`
+
+### `zing`
+
+A comic-book burst: a spiky gold star slowly turning, sparks flying out of its points and a shouted word in the middle (text, default "ZING!"; keep it short, like "GO!" or "YUM!"). Shouts, flavour hits, "Zing!", "Go!", big moments.
+
+Options: `text` (default "ZING!"), `size` (default 1), `spikes` (default 14)
+
+Example: `{ "at": 12.0, "scene": "zing", "text": "ZING!" }`
+
+### `tongue`
+
+Big smiling cartoon lips with a tongue licking slowly across the top lip, and little gold sparkles of flavour popping around it, in deep space. lick is how many licks per second (0 keeps the tongue still, poking out). Tongue, taste, lick, yum, "taste buds tingle", crave.
+
+Options: `size` (default 1), `lick` (default 0.6)
+
+Example: `{ "at": 12.0, "scene": "tongue", "size": 1 }`
+
+### `launch`
+
+The meal takes off: a carton of fries rises up with a warm rocket flame under it while stars streak past faster and faster and glittering spice trails behind. "Take it higher", "to the stars", endings, lift-off. rise is the seconds it takes to climb.
+
+Options: `size` (default 1), `rise` (default 6)
+
+Example: `{ "at": 12.0, "scene": "launch", "size": 1 }`
 

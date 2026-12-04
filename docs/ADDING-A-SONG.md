@@ -21,6 +21,10 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/coconova/`: bright, jingle-like song about a drink (coconut,
   glass with a sip, splash, floating ring), a shouted hook spelled out with
   `text`, and a dreamy bridge by the water.
+- `public/songs/cosmic-salt-spice-it-up/`: playful jingle for a seasoning, in
+  deep space (spice shaker whose grains turn into stars, fries, chili with
+  flames, chef's hat, a "ZING!" burst, licking tongue, the meal launching to
+  the stars), with shouted words in a `zing` burst.
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
@@ -55,6 +59,23 @@ installed browser, and every picture or video then fails with
 The first lyrics run downloads two models (from huggingface.co and
 dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
 connection error: ask the person to allow them.
+
+If Step 3 fails with `429 Too Many Requests` from huggingface.co, the site is
+limiting downloads for a moment (often because another session on the same
+network is downloading too). Wait about 2 minutes and run the same command
+again; do not change anything else. If it still fails after three tries,
+download the model files directly (these links use a different limit) and point
+`align.py` at the folder:
+
+```bash
+mkdir -p models/fw-medium
+for f in config.json model.bin tokenizer.json vocabulary.txt; do
+  curl -L -o models/fw-medium/$f https://huggingface.co/Systran/faster-whisper-medium/resolve/main/$f
+done
+python tools/align.py public/songs/<slug>/audio.mp3 public/songs/<slug>/lyrics.txt --model models/fw-medium
+```
+
+Never commit the `models/` folder (it is 1.5 GB; git ignores it).
 
 `ffmpeg` must be installed for transcription and video rendering.
 
@@ -245,6 +266,7 @@ Fill it in like this:
    | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
    | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
+   | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
@@ -316,6 +338,15 @@ Go through `lyrics.lrc` line by line and make a scene list:
    "generic"`, or add it (see `docs/NEW-SCENE.md`).
    A song that keeps returning home (like Back to the Coconut Lounge) should
    come back to the same home scene at the end of every chorus.
+   Food, spice and space words: "space"/"stars"/"cosmic"/"magic" → `cosmos`,
+   "sprinkle"/"shake"/"dash"/"spice"/"salt"/"dust" or a shaking sound like
+   `(shhh!)` → `shaker`, "fries"/"dish"/"bakin'"/"food" → `fries`
+   (`"flames": true` for "hot"), "heat"/"hot"/"spicy"/"bold" → `chili`,
+   "chef"/"cooking"/"game-changer" → `chefhat`, "tongue"/"taste"/"lick"/"yum"/
+   "taste buds"/"crave" → `tongue` (`lick` 0 holds the tongue still), a shouted
+   word like "Zing!", "Go!" or "Yum!" → `zing` with `"text"` set to it,
+   "to the stars"/"higher"/"lift off" → `launch`. These scenes all have a
+   starry space background, so they suit any song set in space.
    Gentle kids words: a koala or a teddy-like animal character → `koala`
    (`"wake": true` for "woke up", `"mouth": "o"` for a worried "what if"),
    "princess"/"baby"/"little girl" → `princess`, two friends together,
