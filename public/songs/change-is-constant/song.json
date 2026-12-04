@@ -5,6 +5,7 @@
   "audio": "audio.mp3",
   "duration": 184.88,
   "tagline": "Every turn is something great",
+  "mood": "Feel-good",
   "palette": ["#120406", "#4a0d14", "#8e1b22", "#c8402a", "#e0912f", "#f4c85a", "#fff1d0"],
   "background": "#0a0203",
   "particles": 18000,
