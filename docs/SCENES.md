@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 36 scenes
+## The 40 scenes
 
 ### `dust`
 
@@ -301,4 +301,36 @@ A steel drum (a round metal drum seen at an angle from above), two mallets glidi
 Options: `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "steeldrum", "size": 1 }`
+
+### `coconut`
+
+A coconut. open:true (default) shows it cracked into two halves: one facing you with its white flesh ring, one as a bowl with a straw and droplets hopping out. open:false shows a whole coconut with a straw and a little drink umbrella. Coconut, pure, natural, the drink itself.
+
+Options: `open` (default true), `size` (default 1), `straw` (default true)
+
+Example: `{ "at": 12.0, "scene": "coconut", "open": true }`
+
+### `glass`
+
+A tall glass of crystal white drink with ice, a straw and slow bubbles. sip:true makes the level drop and the drink rise up the straw, starting sipAt seconds after the scene begins. Glass, drink, chill, clean, sip, taste, refresh.
+
+Options: `sip` (default false), `sipAt` (default 0.8), `size` (default 1), `ice` (default true)
+
+Example: `{ "at": 12.0, "scene": "glass", "sip": false }`
+
+### `splash`
+
+A slow-motion splash: a drop falls into a milky pool, a crown of liquid rises with droplets flying off it, ripples spread out. Repeats every period seconds. Drops, splash, refresh, taste.
+
+Options: `period` (default 3.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "splash", "period": 3.6 }`
+
+### `float`
+
+A striped swim ring floating on calm, glittering water, gently bobbing, with slow ripples spreading around it and a coconut drink resting on it (drink:false to remove). Floating, drifting, relaxing, warm and calm, "by the water".
+
+Options: `size` (default 1), `drink` (default true)
+
+Example: `{ "at": 12.0, "scene": "float", "size": 1 }`
 

@@ -29,8 +29,12 @@ import numpy as np
 import soundfile as sf
 
 
-def find_phrases(y, sr, thresh_db=-45.0, min_gap=0.35, min_len=0.4, pad=0.15):
-    """Return (start, end) seconds of sung phrases, split at silences."""
+def find_phrases(y, sr, thresh_db=-45.0, min_gap=0.35, min_len=0.4, pad=0.15, max_len=20.0):
+    """Return (start, end) seconds of sung phrases, split at silences.
+
+    A phrase longer than max_len seconds (a song whose backing vocals never stop)
+    is cut again at its quietest moments, because Whisper skips words at the end
+    of long clips."""
     hop = int(sr * 0.02)
     frames = len(y) // hop
     rms = np.array([np.sqrt(np.mean(y[i * hop:(i + 1) * hop] ** 2) + 1e-12) for i in range(frames)])
@@ -53,7 +57,15 @@ def find_phrases(y, sr, thresh_db=-45.0, min_gap=0.35, min_len=0.4, pad=0.15):
     if start is not None:
         phrases.append((start * 0.02, frames * 0.02))
     dur = len(y) / sr
-    return [(max(0, a - pad), min(dur, b + pad)) for a, b in phrases]
+    out = []
+    for a, b in phrases:
+        while b - a > max_len:
+            lo, hi = int((a + max_len * 0.5) / 0.02), int((a + max_len) / 0.02)
+            cut = (lo + int(np.argmin(db[lo:hi]))) * 0.02
+            out.append((a, cut))
+            a = cut
+        out.append((a, b))
+    return [(max(0, a - pad), min(dur, b + pad)) for a, b in out]
 
 
 def main():

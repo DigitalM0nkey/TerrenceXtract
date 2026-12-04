@@ -1364,4 +1364,249 @@ export const SCENES = {
       drawParts(o, n, r, place(parts, { s: 1.15 * p.size, y: 0.15 }));
     },
   },
+
+  coconut: {
+    describe: 'A coconut. open:true (default) shows it cracked into two halves: one facing you with its white flesh ring, one as a bowl with a straw and droplets hopping out. open:false shows a whole coconut with a straw and a little drink umbrella. Coconut, pure, natural, the drink itself.',
+    params: { open: true, size: 1, straw: true },
+    fill(o, n, { lt, r, p }) {
+      let parts;
+      if (p.open) {
+        const a = [
+          { k: 'circ', x: 0, y: 0, rx: 0.33, ry: 0.35, c: 0.62, b: 0.55, fill: 0.15 },
+          { k: 'arc', x: 0, y: 0, rx: 0.285, ry: 0.305, a0: 0, a1: TAU, w: 0.07, c: 1, b: 1.1 },
+          { k: 'circ', x: 0, y: 0, rx: 0.21, ry: 0.23, c: 0.9, b: 0.4, fill: 1 },
+        ];
+        for (let j = 0; j < 5; j++) { // hairy fibres on the shell rim
+          const ang = 0.6 + j * 1.25;
+          a.push({ k: 'line', x1: 0.33 * cos(ang), y1: 0.35 * sin(ang), x2: 0.38 * cos(ang + 0.08), y2: 0.4 * sin(ang + 0.08), w: 0.015, c: 0.6, b: 0.4, wt: 0.05 });
+        }
+        const bowl = [
+          { k: 'arc', x: 0, y: 0, rx: 0.3, ry: 0.27, a0: PI, a1: TAU, w: 0.08, c: 0.62, b: 0.6 },
+          { k: 'arc', x: 0, y: -0.02, rx: 0.17, ry: 0.15, a0: PI, a1: TAU, w: 0.16, c: 0.58, b: 0.28 },
+          { k: 'circ', x: 0, y: 0, rx: 0.3, ry: 0.075, c: 1, b: 1.1, fill: 0.2 },
+          { k: 'circ', x: 0, y: 0.002, rx: 0.25, ry: 0.055, c: 0.9, b: 0.6, fill: 0.95 },
+        ];
+        if (p.straw) {
+          bowl.push({ k: 'line', x1: 0.06, y1: 0, x2: 0.2, y2: 0.52, w: 0.035, c: 0.5, b: 1 });
+          bowl.push({ k: 'line', x1: 0.2, y1: 0.52, x2: 0.1, y2: 0.62, w: 0.035, c: 0.5, b: 1, wt: 0.1 });
+        }
+        for (let j = 0; j < 6; j++) { // droplets hopping out of the bowl
+          const f = fract(lt * 0.42 + j / 6), side = (j % 2 ? 1 : -1) * (0.4 + 0.15 * (j % 3));
+          bowl.push({ k: 'circ', x: -0.05 + side * 0.35 * f, y: 0.03 + 0.55 * f - 0.6 * f * f, rx: 0.022, c: 1, fill: 0.7, b: 1.1 * sin(PI * f), wt: 0.05 });
+        }
+        parts = place(a, { x: -0.33, y: 0.12 + 0.02 * sin(lt * 0.9), rot: -0.15 + 0.03 * sin(lt * 0.7) })
+          .concat(place(bowl, { x: 0.33, y: -0.2 + 0.02 * sin(lt * 0.9 + 1.5), rot: 0.04 * sin(lt * 0.8 + 1) }));
+      } else {
+        parts = [
+          { k: 'circ', x: 0, y: -0.05, rx: 0.4, ry: 0.42, c: 0.62, b: 0.6, fill: 0.45 },
+          { k: 'circ', x: -0.08, y: 0.24, rx: 0.03, c: 0.2, fill: 0.8, wt: 0.05 },
+          { k: 'circ', x: 0.04, y: 0.27, rx: 0.03, c: 0.2, fill: 0.8, wt: 0.05 },
+          { k: 'circ', x: -0.03, y: 0.17, rx: 0.03, c: 0.2, fill: 0.8, wt: 0.05 },
+          { k: 'circ', x: 0.15, y: 0.3, rx: 0.07, ry: 0.03, c: 1, b: 1.1, fill: 0.5, wt: 0.12 },
+        ];
+        for (let j = 0; j < 4; j++) parts.push({ k: 'arc', x: 0, y: -0.05, rx: 0.12 + j * 0.07, ry: 0.42, a0: PI * 0.6, a1: PI * 1.4, w: 0.012, c: 0.55, b: 0.4, wt: 0.12 });
+        if (p.straw) {
+          parts.push({ k: 'line', x1: 0.15, y1: 0.3, x2: 0.33, y2: 0.82, w: 0.04, c: 0.5, b: 1 });
+          parts.push({ k: 'line', x1: -0.12, y1: 0.33, x2: -0.33, y2: 0.62, w: 0.02, c: 0.75, b: 0.8, wt: 0.1 });
+          parts.push({ k: 'arc', x: -0.33, y: 0.6, rx: 0.2, ry: 0.13, a0: 0, a1: PI, w: 0.04, c: 0.83, b: 1, rot: 0.25 });
+          for (let j = 1; j < 4; j++) {
+            const ang = j * PI / 4 + 0.25;
+            parts.push({ k: 'line', x1: -0.33, y1: 0.6, x2: -0.33 + 0.2 * cos(ang), y2: 0.6 + 0.13 * sin(ang), w: 0.012, c: 0.83, b: 0.6, wt: 0.06 });
+          }
+        }
+        parts = place(parts, { x: 0, y: 0.02 * sin(lt * 1.0), rot: 0.05 * sin(lt * 0.8) });
+      }
+      drawParts(o, n, r, place(parts, { s: 1.1 * p.size }));
+    },
+  },
+
+  glass: {
+    describe: 'A tall glass of crystal white drink with ice, a straw and slow bubbles. sip:true makes the level drop and the drink rise up the straw, starting sipAt seconds after the scene begins. Glass, drink, chill, clean, sip, taste, refresh.',
+    params: { sip: false, sipAt: 0.8, size: 1, ice: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, yb = -0.62 * S, yt = 0.5 * S, wb = 0.19 * S, wt = 0.27 * S;
+      const hw = (y) => wb + (wt - wb) * (y - yb) / (yt - yb);
+      const sipE = p.sip ? smooth(p.sipAt, p.sipAt + 2.6, lt) : 0;
+      const level = (0.32 - 0.3 * sipE) * S;
+      const sucking = p.sip ? smooth(p.sipAt - 0.3, p.sipAt + 0.4, lt) * (1 - smooth(p.sipAt + 2.4, p.sipAt + 3.2, lt)) : 0;
+      const surf = (x) => level + 0.008 * S * sin(lt * 1.3 + x * 9);
+      const sx0 = 0.07 * S, sx1 = 0.3 * S, sy1 = 0.85 * S;
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.22) { // the glass itself
+          const q = r1[i];
+          if (q < 0.55) { // sides
+            const side = q < 0.275 ? -1 : 1;
+            y = yb + r2[i] * (yt - yb); x = side * hw(y) + (r3[i] - 0.5) * 0.012;
+            b = 0.45 + 0.4 * r4[i]; c = 0.85;
+            if (side < 0 && r3[i] > 0.6) { x += 0.04 * S; b = 0.25 + 0.6 * smooth(0.3, 0.9, r2[i]); c = 1; } // highlight streak
+          } else if (q < 0.8) { // thick base
+            const th = r2[i] * TAU, rho = 0.9 + 0.1 * r3[i];
+            x = wb * rho * cos(th); y = yb + 0.05 * S * rho * sin(th) - 0.03 * S * r4[i];
+            b = 0.5 + 0.3 * r4[i]; c = 0.8;
+          } else { // rim
+            const th = r2[i] * TAU;
+            x = wt * cos(th); y = yt + 0.06 * S * sin(th) + (r3[i] - 0.5) * 0.008;
+            b = sin(th) > 0 ? 0.5 : 0.95; c = 0.9;
+          }
+        } else if (v < 0.62) { // the drink
+          const top = level;
+          if (r1[i] < 0.18) { // its surface, an ellipse
+            const th = r2[i] * TAU, rho = sqrt(r3[i]);
+            x = hw(top) * 0.97 * rho * cos(th); y = surf(x) + hw(top) * 0.17 * rho * sin(th);
+            c = 1; b = 0.55 + 0.45 * (0.5 + 0.5 * sin(x * 18 + t * 1.5));
+          } else {
+            y = yb + 0.03 * S + r2[i] * (top - yb - 0.03 * S);
+            x = (r3[i] * 2 - 1) * hw(y) * 0.94;
+            c = 0.92 + 0.08 * r4[i]; b = 0.3 + 0.2 * (0.5 + 0.5 * sin(x * 7 + y * 5 + t * 0.6)) + 0.15 * smooth(top - 0.15 * S, top, y);
+          }
+        } else if (v < 0.74) { // ice cubes floating at the surface
+          if (!p.ice) { x = (r1[i] * 2 - 1) * hw(level) * 0.8; y = level - r2[i] * 0.3 * S; c = 1; b = 0.3; }
+          else {
+            const k = floor(r1[i] * 3), sz = (0.1 - k * 0.012) * S;
+            const cx = (k - 1) * 0.12 * S, cy = level - 0.02 * S - k * 0.05 * S + 0.01 * S * sin(lt * 1.1 + k * 2);
+            const rot = 0.4 + k * 0.7 + 0.08 * sin(lt * 0.7 + k);
+            let lx, ly;
+            if (r2[i] < 0.7) { const d = r3[i] * 4, e = floor(d), f = d - e; const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]; lx = (cs[e][0] + (cs[e + 1][0] - cs[e][0]) * f) * sz / 2; ly = (cs[e][1] + (cs[e + 1][1] - cs[e][1]) * f) * sz / 2; b = 0.9; }
+            else { lx = (r3[i] - 0.5) * sz; ly = (r4[i] - 0.5) * sz; b = 0.35; }
+            x = cx + lx * cos(rot) - ly * sin(rot); y = cy + lx * sin(rot) + ly * cos(rot);
+            c = 0.55 + 0.2 * r4[i];
+          }
+        } else if (v < 0.83) { // straw, with the drink climbing it while sipping
+          const u = r1[i], sb = level - 0.25 * S;
+          x = sx0 + (sx1 - sx0) * u + (r2[i] - 0.5) * 0.03 * S; y = sb + (sy1 - sb) * u;
+          const inLiquid = y < level;
+          const climb = sucking > 0 && !inLiquid && fract(u * 3 - lt * 1.4) < 0.5 * sucking + 0.2 * sucking;
+          c = climb ? 1 : 0.5; b = inLiquid ? 0.35 : climb ? 1.1 : 0.9;
+        } else if (v < 0.93) { // slow bubbles
+          const f = fract(r1[i] + lt * (0.08 + 0.1 * r2[i]));
+          y = yb + 0.05 * S + f * (level - yb - 0.06 * S);
+          x = (r3[i] * 2 - 1) * hw(y) * 0.8 + 0.01 * sin(lt * 2 + r4[i] * 20);
+          c = 1; b = 0.5 + 0.6 * sin(PI * f); s *= 0.8;
+        } else { // cool sparkles and condensation around the glass
+          const th = r1[i] * TAU, d = 0.32 * S + r2[i] * 0.6;
+          x = d * 1.4 * cos(th); y = 0.0 + d * sin(th) * 0.95;
+          c = 0.5 + 0.5 * r3[i]; b = 0.08 + 0.35 * pow(0.5 + 0.5 * sin(t * (0.6 + r4[i]) + r3[i] * 40), 4);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  splash: {
+    describe: 'A slow-motion splash: a drop falls into a milky pool, a crown of liquid rises with droplets flying off it, ripples spread out. Repeats every period seconds. Drops, splash, refresh, taste.',
+    params: { period: 3.6, size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, ys = -0.3, NJ = 14;
+      const f = fract(lt / p.period);
+      const g = clamp01((f - 0.22) / 0.78); // time since impact, 0..1
+      const hit = f >= 0.22;
+      const h = hit ? 0.42 * S * (0.85 + 0.15 * intensity) * sin(PI * min(1, g * 1.35)) : 0;
+      const rr0 = 0.26 * S + 0.12 * S * g;
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.38) { // the pool in perspective, with ripples
+          const d = pow(r2[i], 1.4);
+          y = ys + 0.02 - d * (ys + 1.05);
+          x = (r1[i] * 2 - 1) * A * 1.05;
+          const ex = x / (1 + d * 2.5), ey = (y - ys) / 0.3;
+          const dist = sqrt(ex * ex + ey * ey);
+          let rip = 0;
+          for (let k = 0; k < 3; k++) {
+            const R = (g - k * 0.12) * 1.1;
+            if (hit && R > 0) rip += (1 - g) * Math.exp(-pow((dist - R - 0.25) / 0.035, 2));
+          }
+          c = 0.75 + 0.25 * r3[i]; b = 0.18 + 0.2 * (0.5 + 0.5 * sin(x * 6 + d * 30 - t * 0.8)) + 0.9 * rip;
+        } else if (v < 0.68) { // the crown: a wall with jets
+          const k = floor(r1[i] * NJ);
+          const jet = r2[i] < 0.55;
+          const th = jet ? (k + 0.5) / NJ * TAU : r1[i] * TAU;
+          const q = r3[i];
+          const hh = jet ? h : h * 0.55;
+          const rr = rr0 + 0.12 * S * q * (hh / (0.42 * S + 1e-6));
+          x = rr * cos(th) + (jet ? (r4[i] - 0.5) * 0.02 : 0); y = ys + rr * 0.28 * sin(th) + q * hh;
+          const back = sin(th) > 0;
+          c = 0.85 + 0.15 * q; b = (0.45 + 0.7 * q) * (back ? 0.55 : 1) * (hit ? 1 : 0.3);
+        } else if (v < 0.8) { // droplets thrown from the jet tips
+          const k = floor(r1[i] * NJ), th = (k + 0.5) / NJ * TAU;
+          const tt = clamp01((g - 0.3) / 0.6);
+          const out = rr0 + 0.12 * S + 0.45 * S * tt * (0.7 + 0.3 * hash(k));
+          const lift = 0.42 * S * sin(PI * min(1, 0.3 * 1.35)) + 0.5 * S * tt - 0.95 * S * tt * tt;
+          const th2 = r2[i] * TAU, rho = sqrt(r3[i]) * 0.022 * S;
+          x = out * cos(th) + rho * cos(th2); y = ys + out * 0.28 * sin(th) + lift + rho * sin(th2);
+          c = 1; b = tt > 0 && tt < 1 ? 1.1 * sin(PI * tt) + 0.1 : 0;
+        } else if (v < 0.92) { // the falling drop, then the little rebound column
+          const th2 = r1[i] * TAU, rho = sqrt(r2[i]);
+          if (!hit) {
+            const fy = f / 0.22;
+            const cy = 0.95 - (0.95 - ys) * fy * fy;
+            x = 0.05 * S * rho * cos(th2); y = cy + 0.07 * S * rho * sin(th2) * (sin(th2) > 0 ? 1.4 : 1);
+            c = 1; b = 1.1 * smooth(0, 0.25, fy);
+          } else {
+            const hj = 0.38 * S * sin(PI * clamp01((g - 0.2) / 0.55));
+            const top = r3[i] < 0.35;
+            x = (top ? 0.035 * S * rho * cos(th2) : (r3[i] - 0.5) * 0.04 * S);
+            y = ys + (top ? hj + 0.06 * S + 0.035 * S * rho * sin(th2) : r4[i] * hj);
+            c = 1; b = hj > 0.01 ? (top ? 1.1 : 0.7) : 0;
+          }
+        } else { // mist and sparkles
+          const th = r1[i] * TAU, d = 0.35 + 0.7 * r2[i];
+          x = d * 1.5 * cos(th); y = 0.15 + d * 0.7 * sin(th);
+          c = 0.6 + 0.4 * r3[i]; b = 0.06 + 0.3 * pow(0.5 + 0.5 * sin(t * (0.5 + r4[i]) + r3[i] * 50), 4);
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  float: {
+    describe: 'A striped swim ring floating on calm, glittering water, gently bobbing, with slow ripples spreading around it and a coconut drink resting on it (drink:false to remove). Floating, drifting, relaxing, warm and calm, "by the water".',
+    params: { size: 1, drink: true },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, H = 0.35; // horizon
+      const cx = 0.03 * sin(lt * 0.3), cy = -0.28 + 0.022 * sin(lt * 0.95);
+      const tilt = 0.04 * sin(lt * 0.7 + 1);
+      const R0 = 0.33 * S, RT = 0.115 * S, SQ = 0.36;
+      const dShare = p.drink ? 0.06 : 0;
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.42) { // calm water to the horizon
+          const j = floor(r2[i] * 60), z = 1 + pow(j / 60, 1.5) * 14;
+          const gx = (r1[i] * 2 - 1) * A * z * 1.15;
+          const hgt = 0.07 * sin(gx * 0.6 + z * 0.8 - t * 0.5) + 0.04 * sin(gx * 1.4 - z * 0.4 + t * 0.35);
+          x = gx / z; y = H - (1.4 - hgt) / z;
+          const glint = pow(0.5 + 0.5 * sin(gx * 3.1 + z * 2.3 - t * 0.9 + r3[i] * 2), 8);
+          c = 0.22 + 0.3 * r3[i] + 0.5 * glint; b = pow(1 / z, 0.4) * (0.22 + 0.25 * r4[i] + 0.9 * glint);
+        } else if (v < 0.5) { // sky haze above the horizon
+          x = (r1[i] * 2 - 1) * A; y = H + 0.02 + pow(r2[i], 1.6) * 0.7;
+          c = 0.75 + 0.25 * r3[i]; b = 0.08 + 0.22 * (1 - r2[i]) * (0.6 + 0.4 * sin(t * 0.4 + r4[i] * 30));
+        } else if (v < 0.6) { // ripples spreading slowly from the ring
+          const k = floor(r1[i] * 3), f = fract(lt * 0.12 + k / 3);
+          const rr = R0 + RT + 0.05 + f * 0.95, th = r2[i] * TAU;
+          x = cx + rr * cos(th); y = cy - 0.02 + rr * SQ * sin(th);
+          c = 0.8 + 0.2 * r3[i]; b = 0.75 * sin(PI * f) * (0.5 + 0.5 * r4[i]);
+        } else if (v < 1 - dShare) { // the swim ring: a striped torus
+          const th = r1[i] * TAU, ph = r2[i] * PI * 1.25 - PI * 0.12;
+          const rr = R0 + RT * cos(ph);
+          let lx = rr * cos(th), ly = rr * SQ * sin(th) + RT * 0.95 * sin(ph);
+          x = cx + lx * cos(tilt) - ly * sin(tilt); y = cy + lx * sin(tilt) + ly * cos(tilt);
+          const stripe = floor(((th / TAU) * 8 + 0.25) % 8) % 2;
+          c = stripe ? 0.98 : 0.67; b = (0.35 + 0.75 * max(0, sin(ph + 0.5))) * (sin(th) > 0 && cos(ph) < 0 ? 0.6 : 1);
+        } else { // a little coconut drink resting on the ring
+          const dx = cx + R0 * 0.75, dy = cy + 0.1;
+          const q = r1[i];
+          if (q < 0.65) { const th = r2[i] * TAU, rho = sqrt(r3[i]); x = dx + 0.09 * S * rho * cos(th); y = dy + 0.085 * S * rho * sin(th); c = 0.62; b = 0.4 + 0.3 * rho; }
+          else if (q < 0.8) { const th = r2[i] * TAU; x = dx + 0.06 * S * cos(th); y = dy + 0.07 * S + 0.018 * S * sin(th); c = 1; b = 1; }
+          else { const u = r2[i]; x = dx + 0.02 * S + u * 0.07 * S; y = dy + 0.07 * S + u * 0.2 * S; c = 0.5; b = 0.9; }
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
 };

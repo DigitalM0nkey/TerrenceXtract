@@ -32,10 +32,13 @@ For anything else:
    others for the position within that part.
 6. Use `ctx.lt` (seconds since the scene started) for growth and motion, and
    `ctx.audio.energy` / `ctx.audio.bass` (smooth loudness curves) to react to the music. Avoid `ctx.audio.beat`: it spikes on every beat and looks jittery.
-7. **Never** use `Math.random()`, `Date.now()` or `performance.now()`, and never
+7. Only `sin cos sqrt abs floor pow min max PI` (and `TAU`, `fract`, `clamp01`,
+   `smooth`, `hash`) can be written without `Math.`; write `Math.exp`,
+   `Math.atan2` and so on for anything else, or the scene crashes.
+8. **Never** use `Math.random()`, `Date.now()` or `performance.now()`, and never
    keep variables that change between frames. The same time must always give the
    same picture.
-8. Run `node tools/list-scenes.js` to update `docs/SCENES.md`, then
+9. Run `node tools/list-scenes.js` to update `docs/SCENES.md`, then
    `node tools/check-song.js`, then look at it with `node tools/snapshot.js <slug> <time>`
    and preview with `node tools/serve.js`.
 
