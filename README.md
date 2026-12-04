@@ -31,12 +31,12 @@ Scenes are listed in [docs/SCENES.md](docs/SCENES.md); new ones are described in
 | Path | What it is |
 |---|---|
 | `public/` | The whole website (plain HTML, CSS and JavaScript, no build step). Vercel serves this folder. |
-| `public/js/engine.js` | The WebGL pixel engine: morphs, swirls, beat pulses, colour. |
+| `public/js/engine.js` | The WebGL pixel engine: morphs, swirls, smooth loudness response, colour. |
 | `public/js/scenes.js` | The shared library of pictures the pixels can form. |
 | `public/js/app.js` | Song picker, title card, player controls, render mode. |
 | `public/css/style.css` | Layout, title card and transitions (CSS animations). |
-| `public/songs/<slug>/` | One folder per song: `song.json` (the scene timeline), `audio.mp3`, `analysis.json` (beats and loudness), `lyrics.lrc`. |
-| `tools/` | Analysis, transcription, checking, preview server and video renderer. |
+| `public/songs/<slug>/` | One folder per song: `song.json` (the scene timeline), `audio.mp3`, `analysis.json` (beats and loudness), `lyrics.lrc`, and optionally `lyrics.txt` (the real lyrics that `lyrics.lrc` was timed from). |
+| `tools/` | Analysis, lyric timing (`align.py` for known lyrics, `transcribe.py` without), checking, still pictures (`snapshot.js`), preview server and video renderer. |
 | `renders/` | Rendered videos. Ignored by git, never published. |
 
 The site is deployed by Vercel from the `main` branch.

@@ -59,6 +59,183 @@ function sampleText(str) {
   return res;
 }
 
+// ---------- cartoon kit (used by gas, face, point, dog, chair, couch, shoe) ----------
+// A cartoon is a list of simple parts. Each part is one of:
+//   { k: 'circ', x, y, rx, ry, c }               ellipse centred on x,y (ry defaults to rx)
+//   { k: 'rect', x, y, w, h, c }                 box centred on x,y
+//   { k: 'line', x1, y1, x2, y2, w, c }          thick line from (x1,y1) to (x2,y2)
+//   { k: 'arc',  x, y, rx, ry, a0, a1, w, c }    piece of an ellipse outline, angles in radians
+// Optional on every part: b (brightness, default 1), fill (0..1 share of its pixels spread
+// inside instead of on the outline, default 0.45), rot (turn, radians), wt (how many pixels it
+// gets compared with the others; default from its size).
+// place(parts, {x, y, s, rot, fx}) moves/scales/turns/mirrors (fx: -1) a whole group.
+// drawParts(o, n, r, parts) puts every pixel on one part. Parts should keep the same sizes over
+// time (move or turn them freely) so pixels do not jump between parts.
+function place(parts, g) {
+  const s = g.s ?? 1, R = g.rot ?? 0, fx = g.fx ?? 1, gx = g.x ?? 0, gy = g.y ?? 0;
+  const cr = cos(R), sr = sin(R);
+  const pt = (x, y) => { x *= fx * s; y *= s; return [gx + x * cr - y * sr, gy + x * sr + y * cr]; };
+  return parts.map((q) => {
+    const p = { ...q };
+    if (q.k === 'line') {
+      [p.x1, p.y1] = pt(q.x1, q.y1); [p.x2, p.y2] = pt(q.x2, q.y2); p.w = q.w * s;
+    } else {
+      [p.x, p.y] = pt(q.x, q.y);
+      p.rot = R + fx * (q.rot || 0); p.fx = fx * (q.fx || 1);
+      for (const key of ['rx', 'ry', 'w', 'h']) if (q[key] !== undefined) p[key] = q[key] * s;
+    }
+    if (q.wt !== undefined) p.wt = q.wt * s;
+    return p;
+  });
+}
+
+function partWeight(q) {
+  if (q.wt !== undefined) return q.wt;
+  if (q.k === 'circ') { const ry = q.ry ?? q.rx; return PI * (q.rx + ry) + 2.5 * PI * q.rx * ry; }
+  if (q.k === 'rect') return 2 * (q.w + q.h) + 2.5 * q.w * q.h;
+  if (q.k === 'line') return Math.hypot(q.x2 - q.x1, q.y2 - q.y1) * (1 + q.w * 6);
+  const ry = q.ry ?? q.rx;
+  return abs(q.a1 - q.a0) * (q.rx + ry) * 0.5 * (1 + q.w * 6);
+}
+
+function drawParts(o, n, r, parts) {
+  const [r0, r1, r2, r3, r4] = r;
+  const m = parts.length;
+  const cum = new Float32Array(m);
+  let tot = 0;
+  for (let j = 0; j < m; j++) { tot += partWeight(parts[j]); cum[j] = tot; }
+  for (let i = 0; i < n; i++) {
+    const v = r0[i] * tot;
+    let j = 0;
+    while (j < m - 1 && cum[j] < v) j++;
+    const q = parts[j];
+    const fill = q.fill ?? 0.45;
+    const edge = r2[i] >= fill;
+    const B = q.b ?? 1;
+    let lx, ly, b, x, y;
+    if (q.k === 'line') {
+      const u = r1[i], w = (r3[i] - 0.5) * q.w;
+      const dx = q.x2 - q.x1, dy = q.y2 - q.y1, L = Math.hypot(dx, dy) || 1;
+      x = q.x1 + dx * u - (dy / L) * w; y = q.y1 + dy * u + (dx / L) * w;
+      b = B * (0.75 + 0.25 * r4[i]);
+    } else {
+      if (q.k === 'circ') {
+        const ry = q.ry ?? q.rx, th = r1[i] * TAU;
+        const rho = edge ? 1 + (r3[i] - 0.5) * 0.04 : sqrt(r3[i]);
+        lx = q.rx * rho * cos(th); ly = ry * rho * sin(th);
+        b = edge ? B : B * (0.18 + 0.3 * rho);
+      } else if (q.k === 'rect') {
+        if (edge) {
+          const per = 2 * (q.w + q.h);
+          let d = r1[i] * per;
+          if (d < q.w) { lx = d - q.w / 2; ly = q.h / 2; }
+          else if ((d -= q.w) < q.h) { lx = q.w / 2; ly = q.h / 2 - d; }
+          else if ((d -= q.h) < q.w) { lx = q.w / 2 - d; ly = -q.h / 2; }
+          else { d -= q.w; lx = -q.w / 2; ly = -q.h / 2 + d; }
+          lx += (r3[i] - 0.5) * 0.008; ly += (r4[i] - 0.5) * 0.008;
+          b = B;
+        } else {
+          lx = (r1[i] - 0.5) * q.w; ly = (r3[i] - 0.5) * q.h;
+          b = B * 0.3;
+        }
+      } else { // arc
+        const ry = q.ry ?? q.rx, a = q.a0 + (q.a1 - q.a0) * r1[i];
+        const w = (r3[i] - 0.5) * q.w;
+        lx = (q.rx + w) * cos(a); ly = (ry + w) * sin(a);
+        b = B * (0.75 + 0.25 * r4[i]);
+      }
+      lx *= q.fx || 1;
+      const R = q.rot || 0, cr = cos(R), sr = sin(R);
+      x = q.x + lx * cr - ly * sr; y = q.y + lx * sr + ly * cr;
+    }
+    o.x[i] = x; o.y[i] = y; o.b[i] = b; o.c[i] = q.c; o.s[i] = 0.6 + 0.7 * r4[i];
+  }
+}
+
+// A little green gas cloud made of parts, for blaming things ("gas": true on dog/chair/couch/shoe).
+function gasPuff(x, y, s, lt, c = 0.83) {
+  const parts = [];
+  for (let j = 0; j < 5; j++) {
+    const a = j * 1.3 + 0.4;
+    const wob = 0.15 * sin(lt * 2.2 + j * 1.7);
+    parts.push({ k: 'circ', x: x + cos(a) * 0.07 * s, y: y + sin(a) * 0.05 * s, rx: (0.07 + 0.015 * (j % 2)) * s * (1 + wob), c, b: 0.9, fill: 0.6, wt: 0.5 * s });
+  }
+  for (let j = 0; j < 3; j++) {
+    const xx = x + (j - 1) * 0.07 * s;
+    const ph = lt * 4 + j * 2;
+    parts.push({ k: 'arc', x: xx + 0.015 * s * sin(ph), y: y + 0.2 * s, rx: 0.02 * s, ry: 0.06 * s, a0: -PI / 2, a1: PI / 2, w: 0.012 * s, c: c - 0.05, b: 0.8, rot: 0.3 * sin(ph), wt: 0.12 * s });
+  }
+  return parts;
+}
+
+// The parts of a cartoon face (used by the face and point scenes). p: eyes, mouth, nose, halo, sweat.
+function faceParts(p, lt) {
+  const parts = [{ k: 'circ', x: 0, y: 0, rx: 0.45, ry: 0.47, c: 0.66, fill: 0.35 }];
+  const wide = p.eyes === 'wide';
+  const dart = 0.6 * sin(lt * 1.5);
+  for (const sx of [-1, 1]) {
+    const ex = sx * 0.16, ey = 0.1;
+    if (p.eyes === 'closed') {
+      parts.push({ k: 'arc', x: ex, y: ey + 0.03, rx: 0.07, ry: 0.045, a0: PI * 1.1, a1: PI * 1.9, w: 0.025, c: 0.2, wt: 0.15 });
+    } else {
+      const er = wide ? 0.11 : 0.075;
+      parts.push({ k: 'circ', x: ex, y: ey, rx: er * 0.85, ry: er, c: 1, fill: 0.5 });
+      parts.push({ k: 'circ', x: ex + dart * er * 0.4, y: ey - er * 0.1, rx: er * (wide ? 0.3 : 0.45), c: 0.22, fill: 0.85, b: 1.4, wt: 0.08 });
+    }
+    const browY = ey + (wide ? 0.17 : 0.12);
+    parts.push({ k: 'arc', x: ex, y: browY - 0.03, rx: 0.08, ry: 0.035, a0: PI * 0.2, a1: PI * 0.8, w: 0.02, c: 0.33, rot: sx * (wide ? -0.15 : 0.1), wt: 0.1 });
+  }
+  parts.push({ k: 'circ', x: 0, y: -0.05, rx: 0.055, ry: 0.045, c: 0.5, fill: 0.5 });
+  if (p.nose === 'wrinkle') {
+    for (let k = 0; k < 3; k++) {
+      const w = 0.01 * sin(lt * 8 + k);
+      parts.push({ k: 'arc', x: 0, y: 0.03 + k * 0.035 + w, rx: 0.045 - k * 0.006, ry: 0.015, a0: PI * 0.1, a1: PI * 0.9, w: 0.012, c: 0.33, wt: 0.06 });
+    }
+  }
+  const my = -0.24;
+  if (p.mouth === 'o') parts.push({ k: 'circ', x: 0, y: my, rx: 0.06, ry: 0.08, c: 0.33, fill: 0.3 });
+  else if (p.mouth === 'flat') parts.push({ k: 'line', x1: -0.12, y1: my, x2: 0.12, y2: my + 0.01 * sin(lt * 3), w: 0.025, c: 0.33 });
+  else if (p.mouth === 'whistle') {
+    parts.push({ k: 'circ', x: 0.08, y: my, rx: 0.035, c: 0.33, fill: 0.3 });
+    parts.push({ k: 'circ', x: 0.5 + 0.03 * sin(lt * 2), y: 0.12 + fract(lt * 0.5) * 0.25, rx: 0.025, c: 0.8, fill: 0.8, wt: 0.06 });
+    parts.push({ k: 'line', x1: 0.525, y1: 0.12 + fract(lt * 0.5) * 0.25, x2: 0.525, y2: 0.24 + fract(lt * 0.5) * 0.25, w: 0.012, c: 0.8, wt: 0.05 });
+  } else if (p.mouth === 'laugh') {
+    parts.push({ k: 'arc', x: 0, y: my + 0.05, rx: 0.2, ry: 0.15, a0: PI, a1: TAU, w: 0.025, c: 0.33 });
+    parts.push({ k: 'line', x1: -0.2, y1: my + 0.05, x2: 0.2, y2: my + 0.05, w: 0.02, c: 0.33 });
+    parts.push({ k: 'circ', x: 0, y: my - 0.05, rx: 0.08, ry: 0.04, c: 0.38, fill: 0.7 });
+  } else parts.push({ k: 'arc', x: 0, y: my + 0.06, rx: 0.19, ry: 0.11, a0: PI * 1.15, a1: PI * 1.85, w: 0.025, c: 0.33 });
+  if (p.halo) parts.push({ k: 'arc', x: 0, y: 0.64 + 0.02 * sin(lt * 2), rx: 0.26, ry: 0.06, a0: 0, a1: TAU, w: 0.025, c: 0.68, b: 1.2 });
+  if (p.sweat) {
+    const d = fract(lt * 0.45);
+    parts.push({ k: 'circ', x: 0.36, y: 0.32 - d * 0.25, rx: 0.03, ry: 0.045, c: 0.95, fill: 0.6, b: 1 - d * 0.5, wt: 0.08 });
+  }
+  return parts;
+}
+
+// An open hand, palm facing us, fingers up (used by face hands:true).
+function handParts(lt) {
+  const parts = [{ k: 'circ', x: 0, y: 0, rx: 0.13, ry: 0.15, c: 0.62, fill: 0.4 }];
+  for (let k = 0; k < 4; k++) {
+    const a = PI / 2 + (k - 1.5) * 0.25 + 0.05 * sin(lt * 5 + k);
+    parts.push({ k: 'line', x1: (k - 1.5) * 0.06, y1: 0.12, x2: (k - 1.5) * 0.06 + cos(a) * 0.16, y2: 0.12 + sin(a) * 0.16, w: 0.045, c: 0.62 });
+  }
+  parts.push({ k: 'line', x1: 0.11, y1: -0.02, x2: 0.24, y2: 0.08, w: 0.05, c: 0.62 });
+  return parts;
+}
+
+// A fist with the index finger pointing right (+x), wrist at the left (used by the point scene).
+function pointParts() {
+  const parts = [
+    { k: 'rect', x: -0.42, y: 0, w: 0.2, h: 0.28, c: 0.33, fill: 0.35 },
+    { k: 'circ', x: -0.15, y: -0.02, rx: 0.19, ry: 0.15, c: 0.62, fill: 0.4 },
+    { k: 'line', x1: -0.02, y1: 0.08, x2: 0.42, y2: 0.08, w: 0.075, c: 0.64 },
+    { k: 'circ', x: 0.42, y: 0.08, rx: 0.038, c: 0.64, fill: 0.5, wt: 0.12 },
+    { k: 'line', x1: -0.14, y1: 0.1, x2: 0.06, y2: 0.16, w: 0.06, c: 0.6 },
+  ];
+  for (let k = 0; k < 3; k++) parts.push({ k: 'arc', x: 0.0, y: -0.04 - k * 0.055, rx: 0.06, ry: 0.025, a0: -PI / 2, a1: PI / 2, w: 0.015, c: 0.5, wt: 0.08 });
+  return parts;
+}
+
 export const SCENES = {
   dust: {
     describe: 'Faint pixels scattered across the whole screen, twinkling and drifting. Good for intros, outros and quiet gaps.',
@@ -442,6 +619,172 @@ export const SCENES = {
         }
         o.x[i] = x; o.y[i] = y; o.b[i] = b; o.c[i] = c; o.s[i] = 0.55 + 0.8 * r4[i];
       }
+    },
+  },
+
+  // ---------- cartoon scenes (first used by "I Didn't Fart") ----------
+
+  gas: {
+    describe: 'A wobbly gas cloud puffs out and floats up, with wavy stink lines above it. Farts, smells, "the air goes bad". x/y move where it puffs from, drift makes it roll sideways (bouncing off the edges), color picks the palette colour (0..1).',
+    params: { x: 0, y: -0.45, size: 1, puff: 1.2, drift: 0, lines: 3, color: 0.83 },
+    fill(o, n, { lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size;
+      const g = 1 - pow(1 - clamp01(lt / p.puff), 3);
+      let cx = p.x + p.drift * lt;
+      const lim = max(0.05, A - 0.4 * S);
+      { const span = 2 * lim, u = ((cx + lim) % (2 * span) + 2 * span) % (2 * span); cx = (u < span ? u : 2 * span - u) - lim; }
+      const cy = p.y + 0.22 * S * g + 0.03 * sin(lt * 1.4);
+      const K = 7, lines = max(1, p.lines);
+      for (let i = 0; i < n; i++) {
+        let x, y, b, c;
+        if (r0[i] < 0.8) {
+          const j = floor((r0[i] / 0.8) * K);
+          const a = j * TAU / (K - 1) + 0.5 + 0.15 * sin(lt * 0.9 + j);
+          const dist = j === 0 ? 0 : 0.2 * S * g;
+          const rad = (j === 0 ? 0.21 : 0.12 + 0.025 * (j % 3)) * S * g * (1 + 0.1 * sin(lt * 2.3 + j * 1.9));
+          const px = cx + cos(a) * dist * 1.25, py = cy + sin(a) * dist * 0.75;
+          const th = r1[i] * TAU, edge = r2[i] < 0.5;
+          const rho = edge ? 1 + (r3[i] - 0.5) * 0.05 : sqrt(r3[i]);
+          const wob = 1 + 0.07 * sin(th * 5 + lt * 3 + j);
+          x = px + rad * rho * wob * cos(th); y = py + rad * rho * wob * sin(th) * 0.85;
+          b = edge ? 0.95 : 0.2 + 0.35 * rho; c = p.color + 0.08 * (r4[i] - 0.5);
+        } else {
+          const j = floor(((r0[i] - 0.8) / 0.2) * lines);
+          const u = r1[i], L = 0.42 * S * smooth(0.2, 1.4, lt / p.puff);
+          x = cx + (j - (lines - 1) / 2) * 0.16 * S + 0.035 * S * sin(u * 11 - lt * 5 + j * 2);
+          y = cy + 0.3 * S * g + u * L + (r2[i] - 0.5) * 0.01;
+          b = (1 - u) * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(u * 18 - lt * 7 + j), 2)); c = p.color - 0.05;
+        }
+        o.x[i] = x; o.y[i] = y; o.b[i] = b; o.c[i] = c; o.s[i] = 0.6 + 0.8 * r4[i];
+      }
+    },
+  },
+
+  face: {
+    describe: 'A cartoon face. eyes: "normal", "wide" or "closed"; mouth: "smile", "o", "flat", "laugh" or "whistle"; shake 0..1 shakes the head "no"; nose:"wrinkle" scrunches the nose; halo:true for innocence; sweat:true adds a nervous drop; hands:true holds two open hands out ("hands held apart"). Faces, noses, eyes, shock, laughing, denying.',
+    params: { size: 1, eyes: 'normal', mouth: 'smile', shake: 0, nose: 'normal', halo: false, sweat: false, hands: false },
+    fill(o, n, { lt, r, p }) {
+      const S = p.size * (p.hands ? 0.85 : 1);
+      const shake = p.shake * sin(lt * 7);
+      const bounce = p.mouth === 'laugh' ? 0.035 * abs(sin(lt * 6)) : 0.012 * sin(lt * 1.2);
+      let parts = place(faceParts(p, lt), { x: 0.09 * shake * S, y: bounce + (p.hands ? 0.08 : 0), s: S, rot: -0.16 * shake });
+      if (p.hands) {
+        for (const fx of [-1, 1]) parts = parts.concat(place(handParts(lt), { x: fx * 0.78, y: -0.25, s: 0.75, fx, rot: fx * 0.12 * sin(lt * 2) }));
+      }
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  point: {
+    describe: 'A cartoon hand pointing its finger. dir: "right", "left", "swap" (points left, then turns right, left, ... every `every` seconds), "both" (two hands pointing outwards), or "in" (`count` hands around the edge all pointing at a little face in the middle: blaming, pointing fingers).',
+    params: { dir: 'swap', every: 1.6, count: 6, size: 1 },
+    fill(o, n, { lt, A, r, p }) {
+      const jab = 0.05 * pow(sin(lt * 4), 2);
+      let parts = [];
+      if (p.dir === 'in') {
+        const N = max(2, p.count);
+        for (let j = 0; j < N; j++) {
+          const a = j * TAU / N + PI / 2 + 0.1 * sin(lt * 0.6);
+          const R = 0.82 - 0.06 * pow(sin(lt * 4 + j), 2);
+          parts = parts.concat(place(pointParts(), { x: cos(a) * R * min(A, 1.25), y: sin(a) * R * 0.95, rot: a + PI, s: 0.48 * p.size }));
+        }
+        parts = parts.concat(place(faceParts({ eyes: 'wide', mouth: 'o', sweat: true }, lt), { s: 0.38 * p.size, x: 0.02 * sin(lt * 7), y: 0 }));
+      } else if (p.dir === 'both') {
+        for (const fx of [-1, 1]) parts = parts.concat(place(pointParts(), { x: fx * (0.12 + jab), y: 0, fx, s: 0.85 * p.size }));
+      } else {
+        let f = p.dir === 'left' ? -1 : 1;
+        if (p.dir === 'swap') {
+          const k = floor(lt / p.every), u = lt - k * p.every, sg = k % 2 ? 1 : -1;
+          f = k === 0 ? -1 : -sg + 2 * sg * smooth(0, 0.35, u);
+        }
+        parts = place(pointParts(), { x: f * (jab - 0.05), y: 0.02 * sin(lt * 1.5), fx: f, s: 1.15 * p.size });
+      }
+      drawParts(o, n, r, parts);
+    },
+  },
+
+  dog: {
+    describe: 'A cartoon dog trotting on the spot and wagging its tail, with a little gas cloud behind it (gas:false to remove it). Dogs, pets, "must have been the dog".',
+    params: { size: 1, gas: true },
+    fill(o, n, { lt, r, p }) {
+      const wag = 2.1 + 0.55 * sin(lt * 9);
+      const leg = (ph) => 0.05 * sin(lt * 6 + ph);
+      const tx = -0.3 + 0.2 * cos(wag), ty = 0.06 + 0.2 * sin(wag);
+      let parts = [
+        { k: 'circ', x: 0, y: 0, rx: 0.32, ry: 0.18, c: 0.5, fill: 0.4 },
+        { k: 'circ', x: -0.06, y: 0.05, rx: 0.08, ry: 0.06, c: 0.42, fill: 0.85 },
+        { k: 'circ', x: 0.38, y: 0.22, rx: 0.15, ry: 0.14, c: 0.5, fill: 0.4 },
+        { k: 'circ', x: 0.53, y: 0.16, rx: 0.09, ry: 0.06, c: 0.55, fill: 0.4 },
+        { k: 'circ', x: 0.61, y: 0.19, rx: 0.028, c: 0.12, fill: 0.9, b: 1.2, wt: 0.12 },
+        { k: 'circ', x: 0.43, y: 0.27, rx: 0.024, c: 1, fill: 0.9, b: 1.1, wt: 0.1 },
+        { k: 'circ', x: 0.3, y: 0.2, rx: 0.05, ry: 0.12, c: 0.33, fill: 0.6, rot: 0.35 + 0.15 * sin(lt * 3) },
+        { k: 'rect', x: 0.27, y: 0.12, w: 0.04, h: 0.15, c: 0.33, fill: 0.3, rot: -0.5 },
+        { k: 'arc', x: 0.54, y: 0.13, rx: 0.05, ry: 0.03, a0: PI * 1.1, a1: PI * 1.9, w: 0.012, c: 0.33, wt: 0.06 },
+        { k: 'line', x1: -0.3, y1: 0.06, x2: tx, y2: ty, w: 0.045, c: 0.5 },
+      ];
+      for (const [lx, ph] of [[0.22, 0], [0.15, PI], [-0.17, PI], [-0.24, 0]]) {
+        parts.push({ k: 'line', x1: lx, y1: -0.1, x2: lx + leg(ph), y2: -0.38, w: 0.05, c: 0.48 });
+      }
+      if (p.gas) parts = parts.concat(gasPuff(-0.55, -0.02, 1.1, lt));
+      drawParts(o, n, r, place(parts, { x: 0.1, y: 0.05 + 0.012 * abs(sin(lt * 6)), s: 1.15 * p.size }));
+    },
+  },
+
+  chair: {
+    describe: 'A cartoon chair rocking and creaking, with a little gas cloud puffing out of the seat (gas:false to remove it). Chairs, furniture, sitting, "must have been the chair".',
+    params: { size: 1, gas: true },
+    fill(o, n, { lt, r, p }) {
+      let parts = [
+        { k: 'rect', x: 0, y: 0.26, w: 0.5, h: 0.44, c: 0.33, fill: 0.3 },
+        { k: 'line', x1: -0.1, y1: 0.06, x2: -0.1, y2: 0.46, w: 0.03, c: 0.4 },
+        { k: 'line', x1: 0.1, y1: 0.06, x2: 0.1, y2: 0.46, w: 0.03, c: 0.4 },
+        { k: 'rect', x: 0, y: -0.04, w: 0.62, h: 0.1, c: 0.5, fill: 0.5 },
+        { k: 'line', x1: -0.27, y1: -0.09, x2: -0.3, y2: -0.52, w: 0.04, c: 0.33 },
+        { k: 'line', x1: 0.27, y1: -0.09, x2: 0.3, y2: -0.52, w: 0.04, c: 0.33 },
+        { k: 'line', x1: -0.19, y1: -0.09, x2: -0.2, y2: -0.42, w: 0.03, c: 0.25 },
+        { k: 'line', x1: 0.19, y1: -0.09, x2: 0.2, y2: -0.42, w: 0.03, c: 0.25 },
+      ];
+      if (p.gas) parts = parts.concat(gasPuff(0.48, 0.05, 1, lt));
+      drawParts(o, n, r, place(parts, { x: -0.05, y: 0.02, s: 1.15 * p.size, rot: 0.07 * sin(lt * 4.5) }));
+    },
+  },
+
+  couch: {
+    describe: 'A cartoon couch bouncing on its little legs, with a gas cloud rising from the cushions (gas:false to remove it). Couch, sofa, living room, "blame the couch".',
+    params: { size: 1, gas: true },
+    fill(o, n, { lt, r, p }) {
+      let parts = [
+        { k: 'rect', x: 0, y: 0.14, w: 0.96, h: 0.32, c: 0.33, fill: 0.35 },
+        { k: 'rect', x: 0, y: -0.13, w: 1.12, h: 0.22, c: 0.3, fill: 0.35 },
+        { k: 'rect', x: -0.24, y: 0.01, w: 0.46, h: 0.08, c: 0.5, fill: 0.45 },
+        { k: 'rect', x: 0.24, y: 0.01, w: 0.46, h: 0.08, c: 0.5, fill: 0.45 },
+        { k: 'circ', x: -0.56, y: -0.03, rx: 0.09, ry: 0.2, c: 0.42, fill: 0.4 },
+        { k: 'circ', x: 0.56, y: -0.03, rx: 0.09, ry: 0.2, c: 0.42, fill: 0.4 },
+        { k: 'line', x1: -0.45, y1: -0.24, x2: -0.47, y2: -0.33, w: 0.035, c: 0.25 },
+        { k: 'line', x1: 0.45, y1: -0.24, x2: 0.47, y2: -0.33, w: 0.035, c: 0.25 },
+      ];
+      if (p.gas) parts = parts.concat(gasPuff(0.05, 0.42, 1, lt));
+      drawParts(o, n, r, place(parts, { y: -0.08 + 0.03 * abs(sin(lt * 4)), s: 1.05 * p.size, rot: 0.02 * sin(lt * 4) }));
+    },
+  },
+
+  shoe: {
+    describe: 'A cartoon sneaker tapping its toe, with stinky gas rising out of it (gas:false to remove it). Shoes, feet, socks, "blame the shoe".',
+    params: { size: 1, gas: true },
+    fill(o, n, { lt, r, p }) {
+      let parts = [
+        { k: 'rect', x: 0, y: -0.2, w: 0.84, h: 0.07, c: 1, b: 0.9, fill: 0.3 },
+        { k: 'arc', x: -0.02, y: -0.17, rx: 0.4, ry: 0.27, a0: 0, a1: PI, w: 0.025, c: 0.33 },
+        { k: 'rect', x: -0.02, y: -0.06, w: 0.66, h: 0.18, c: 0.33, fill: 1, b: 0.8 },
+        { k: 'arc', x: 0.3, y: -0.17, rx: 0.1, ry: 0.11, a0: 0, a1: PI / 2, w: 0.02, c: 0.5, wt: 0.15 },
+        { k: 'circ', x: -0.24, y: 0.07, rx: 0.1, ry: 0.035, c: 0.2, fill: 0.5, rot: -0.15 },
+        { k: 'line', x1: -0.1, y1: 0.04, x2: -0.03, y2: 0.2, w: 0.06, c: 0.5 },
+      ];
+      for (let k = 0; k < 3; k++) parts.push({ k: 'line', x1: -0.02 + k * 0.08, y1: 0.0 - k * 0.03, x2: 0.05 + k * 0.08, y2: 0.08 - k * 0.03, w: 0.02, c: 1 });
+      if (p.gas) parts = parts.concat(gasPuff(-0.2, 0.25, 1.1, lt));
+      const tap = 0.12 * pow(max(0, sin(lt * 5)), 2);
+      drawParts(o, n, r, place(parts, { y: -0.05, s: 1.2 * p.size, rot: tap }));
     },
   },
 };

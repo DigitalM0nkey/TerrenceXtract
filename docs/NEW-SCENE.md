@@ -3,6 +3,16 @@
 Only do this when no scene in `docs/SCENES.md` fits a lyric. Scenes live in
 `public/js/scenes.js`, inside the `SCENES` object.
 
+**Easiest way for a cartoon object** (a hat, a cat, a car...): copy the `chair`
+scene. Cartoon scenes are just a list of simple parts (circles, boxes, thick
+lines and arcs) handed to `drawParts`; the comment above `place()` in
+`scenes.js` lists every part type. Sketch the object on squared paper first,
+with the middle of the screen at 0,0 and the object about 1 unit wide, then
+type the parts in. Add `gasPuff(x, y, size, lt)` parts for a little smelly cloud.
+Check it with `node tools/snapshot.js <slug> <time>`.
+
+For anything else:
+
 1. Copy an existing scene that is close to what you want (for example `heart`
    for a single shape, `clouds` for several moving objects, `waves` for a
    landscape). Give the copy a new lowercase name, such as `sun`.
@@ -26,7 +36,8 @@ Only do this when no scene in `docs/SCENES.md` fits a lyric. Scenes live in
    keep variables that change between frames. The same time must always give the
    same picture.
 8. Run `node tools/list-scenes.js` to update `docs/SCENES.md`, then
-   `node tools/check-song.js`, then preview with `node tools/serve.js`.
+   `node tools/check-song.js`, then look at it with `node tools/snapshot.js <slug> <time>`
+   and preview with `node tools/serve.js`.
 
 Quick visual test without music: in a song.json temporarily put your scene at
 `"at": 0` and open the song in the preview.

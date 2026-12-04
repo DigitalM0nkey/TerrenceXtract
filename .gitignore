@@ -4,3 +4,4 @@ renders/
 __pycache__/
 .DS_Store
 .vercel
+.words.json
