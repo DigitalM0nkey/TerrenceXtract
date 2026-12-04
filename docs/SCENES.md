@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 97 scenes
+## The 107 scenes
 
 ### `dust`
 
@@ -789,4 +789,84 @@ An empire rising: a city of towers grows up out of the ground one building after
 Options: `rise` (default 5), `size` (default 1), `crown` (default true)
 
 Example: `{ "at": 12.0, "scene": "empire", "rise": 5 }`
+
+### `strut`
+
+A cartoon showman in a sharp suit and shades on a stage under a spotlight. move: "strut" (a swaggering walk), "nod" (stands and nods slowly, like he understands), "pose" (disco pose, one finger up), "spin" (a confident spin moveAt seconds in, ending in the pose) or "trip" (stumbles moveAt seconds in and turns it into the pose). prop: "clipboard" or "mic" in his hand. Confidence, strutting, walking in, the man, nodding, spinning, tripping, choreography.
+
+Options: `move` (default "strut"), `moveAt` (default 1.5), `speed` (default 1), `prop` (default "none"), `size` (default 1), `x` (default 0)
+
+Example: `{ "at": 12.0, "scene": "strut", "move": "strut" }`
+
+### `clipboard`
+
+A big office clipboard with a page headed "PLAN:" that is completely blank, a pencil tapping on it and a small question mark floating up beside it. title sets the heading. A blank plan, paperwork, meetings, "I have no idea".
+
+Options: `title` (default "PLAN:"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "clipboard", "title": "PLAN:" }`
+
+### `bubble`
+
+A big comic speech bubble with words in it (text, default "GREAT QUESTION!"; keep it under about 16 letters) coming from the grinning showman in shades, who nods along. thumb:true adds a thumbs up. Talking, answering, bluffing, "Great question!", "Sounds good", jargon.
+
+Options: `text` (default "GREAT QUESTION!"), `thumb` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bubble", "text": "GREAT QUESTION!" }`
+
+### `brain`
+
+A cartoon brain wobbling and blinking with a spinner turning above it and a loading bar under it that fills over boot seconds, with the word "REBOOTING..." (text) below. Thinking, confusion, "my brain went beep... reboot", loading, figuring it out.
+
+Options: `text` (default "REBOOTING..."), `boot` (default 6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "brain", "text": "REBOOTING..." }`
+
+### `suit`
+
+A sharp tailored suit jacket on a gold hanger, gently swinging, with a hot pink tie, gold buttons and pocket square, and sparkles twinkling round it. text puts a little label above it (like "I GOT THIS"). Suits, dressing up, looking the part, confidence, business.
+
+Options: `text` (default ""), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "suit", "text": "" }`
+
+### `stage`
+
+An empty stage under a big spotlight: red-pink curtains at the sides, a shining floor with a gold star on it, a microphone on a stand in the middle and two coloured beams sweeping slowly across. mic:false hides the microphone. Owning the stage, the show, performing, improv, intros, endings.
+
+Options: `mic` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stage", "mic": true }`
+
+### `crowd`
+
+A cheering crowd seen from the stage: rows of heads and raised fists pumping slowly in the stage lights, with a shouted word above them (text, default "WE ARE!"; keep it short). Crowd, audience, call and response, "We are!", everybody together.
+
+Options: `text` (default "WE ARE!"), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "crowd", "text": "WE ARE!" }`
+
+### `steps`
+
+Three glowing stage steps numbered 1, 2 and 3, and the showman hopping up one step every `every` seconds, the first hop start seconds in (each step lights up as he lands). Step one, two, three, a plan, climbing, levelling up.
+
+Options: `every` (default 2.5), `start` (default 0.4), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "steps", "every": 2.5 }`
+
+### `jazzhands`
+
+Jazz hands! The grinning showman in shades with two big open hands spread wide beside his face, fingers shimmering, and sparkles bursting out around them. Jazz hands, showbiz, ta-da, "if all else fails".
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "jazzhands", "size": 1 }`
+
+### `trophy`
+
+A shining gold trophy cup with a star on it rising up into a spotlight, a glint sweeping across it and pink and gold confetti falling all around. text puts a word on its base (like "WINNER"). Winning, success, champions, "actually winning", "how the greats were made".
+
+Options: `text` (default ""), `rise` (default 1.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "trophy", "text": "" }`
 

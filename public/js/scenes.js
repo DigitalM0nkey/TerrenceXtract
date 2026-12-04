@@ -4549,6 +4549,285 @@ export const SCENES = {
       }
     },
   },
+  // ---------- stage show scenes (first used by "Fake It Till You Make It") ----------
+  // A cartoon showman in a sharp suit, a stage with curtains and a spotlight, an office
+  // clipboard, a speech bubble, a rebooting brain, a crowd, steps, jazz hands and a trophy.
+  // Shared drawings (performerParts, performerPose, stageFill, textFill...) are at the end of this file.
+  // Colour spots for a 7-colour palette ordered: near black, navy, blue, hot pink, light pink, gold, cream.
+
+  strut: {
+    describe: 'A cartoon showman in a sharp suit and shades on a stage under a spotlight. move: "strut" (a swaggering walk), "nod" (stands and nods slowly, like he understands), "pose" (disco pose, one finger up), "spin" (a confident spin moveAt seconds in, ending in the pose) or "trip" (stumbles moveAt seconds in and turns it into the pose). prop: "clipboard" or "mic" in his hand. Confidence, strutting, walking in, the man, nodding, spinning, tripping, choreography.',
+    params: { move: 'strut', moveAt: 1.5, speed: 1, prop: 'none', size: 1, x: 0 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const q = performerPose(p.move, lt, p);
+      const fx = p.x + q.x;
+      const nF = floor(n * 0.58);
+      drawParts(o, nF, r, place(performerParts(q, lt, p.prop), { x: fx, y: -0.58, s: 1.15 * p.size, rot: q.rot }));
+      stageFill(o, nF, n - nF, r, { t, lt, A, floor: -0.58, beam: fx });
+    },
+  },
+
+  clipboard: {
+    describe: 'A big office clipboard with a page headed "PLAN:" that is completely blank, a pencil tapping on it and a small question mark floating up beside it. title sets the heading. A blank plan, paperwork, meetings, "I have no idea".',
+    params: { title: 'PLAN:', size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, sway = 0.035 * sin(lt * 0.9);
+      const tap = 0.03 * max(0, sin(lt * 4.2));
+      const parts = [
+        Rb(0, -0.55, 0.82, 1.08, K2, { fill: 0.55, b: 0.9 }),
+        Rb(0, -0.48, 0.68, 0.9, K6, { fill: 0.25, b: 0.55 }),
+        Rb(0, 0.46, 0.3, 0.1, K5, { fill: 0.6, b: 1.1 }),
+        Ac(0, 0.53, 0.07, 0.05, 0, PI, 0.025, K5, { b: 1.1 }),
+      ];
+      for (let k = 0; k < 6; k++) parts.push(Ln(-0.27, 0.1 - k * 0.11, 0.27, 0.1 - k * 0.11, 0.006, K2, { b: 0.35, wt: 0.12 }));
+      // pencil leaning on the page, tapping
+      const px = 0.46, py = -0.25 + tap;
+      parts.push(Ln(px, py, px + 0.26, py + 0.42, 0.06, K5, { b: 1 }), Tr(px - 0.026, py + 0.016, px + 0.026, py - 0.016, px - 0.02, py - 0.07, K6, { b: 0.9 }),
+        Ln(px + 0.26, py + 0.42, px + 0.3, py + 0.48, 0.06, K3, { b: 1.2, wt: 0.06 }));
+      const nP = floor(n * 0.6), nT = floor(n * 0.1), nQ = floor(n * 0.06);
+      drawParts(o, nP, r, place(parts, { y: 0.02, s: 1.05 * S, rot: sway }));
+      const c = cos(sway), s = sin(sway);
+      textFill(o, nP, nT, r, p.title, { x: -0.03 * S - 0.38 * s * S, y: 0.38 * S * c - 0.02, size: 0.3 * S, maxW: 0.5 * S, c: K3 });
+      const f = fract(lt * 0.28);
+      textFill(o, nP + nT, nQ, r, '?', { x: 0.72 * S + 0.04 * sin(lt * 1.3), y: 0.15 + f * 0.5, size: 0.3 * S, maxW: 0.3, c: K5, b: sin(PI * f) });
+      sparkles(o, nP + nT + nQ, n - nP - nT - nQ, r, { t, A });
+      soften(o, nP + nT + nQ, n - nP - nT - nQ, 0.6);
+    },
+  },
+
+  bubble: {
+    describe: 'A big comic speech bubble with words in it (text, default "GREAT QUESTION!"; keep it under about 16 letters) coming from the grinning showman in shades, who nods along. thumb:true adds a thumbs up. Talking, answering, bluffing, "Great question!", "Sounds good", jargon.',
+    params: { text: 'GREAT QUESTION!', thumb: false, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size, W = min(0.98, A * 0.72) * S;
+      const bx = 0.18 * S, by = 0.3 + 0.015 * sin(lt * 1.1);
+      const hx = -0.62 * min(A, 1.6) * 0.85, hy = -0.42;
+      const bub = [
+        Ci(bx, by, W, 0.36 * S, K6, { fill: 0.15, b: 0.9 }),
+        Tr(bx - W * 0.55, by - 0.22 * S, bx - W * 0.25, by - 0.3 * S, hx + 0.28, hy + 0.22, K6, { fill: 0.15, b: 0.9 }),
+      ];
+      const nod = 0.5 + 0.5 * sin(lt * 2.2);
+      const head = place(performerHead({ nod, mouth: 'grin', shades: true }, lt), { x: hx, y: hy, s: 2.3 * S, rot: 0.08 * sin(lt * 1.1) });
+      if (p.thumb) head.push(...place(thumbParts(), { x: hx + 0.48, y: hy - 0.1 + 0.02 * sin(lt * 2), s: 0.9 * S, rot: -0.1 }));
+      const nB = floor(n * 0.2), nH = floor(n * 0.27), nT = floor(n * 0.33);
+      drawParts(o, nB, r, bub);
+      drawParts(o, nH, r, head, nB);
+      textFill(o, nB + nH, nT, r, p.text, { x: bx, y: by, size: 0.4 * S, maxW: W * 1.6, c: K3 });
+      stageFill(o, nB + nH + nT, n - nB - nH - nT, r, { t, lt, A, floor: -0.85, beam: hx, spot: 0.7 });
+    },
+  },
+
+  brain: {
+    describe: 'A cartoon brain wobbling and blinking with a spinner turning above it and a loading bar under it that fills over boot seconds, with the word "REBOOTING..." (text) below. Thinking, confusion, "my brain went beep... reboot", loading, figuring it out.',
+    params: { text: 'REBOOTING...', boot: 6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, wob = 0.04 * sin(lt * 1.6);
+      const parts = [Ci(-0.2, 0, 0.24, 0.22, K4, { fill: 1, b: 0.5, wt: 0.25 }), Ci(0.2, 0, 0.24, 0.22, K4, { fill: 1, b: 0.5, wt: 0.25 }), Ln(0, 0.21, 0, -0.17, 0.014, K3, { b: 1 }),
+        Ln(0.02, -0.2, 0.06, -0.34, 0.07, K4, { b: 0.8 })];
+      for (const sd of [-1, 1]) for (let k = 0; k < 9; k++) { // bumpy outline: little bulges all round each half
+        const a = -0.55 * PI + k * (1.1 * PI) / 8, cx = sd * (0.2 + 0.22 * cos(a)), cy = 0.2 * sin(a);
+        parts.push(Ac(cx, cy, 0.075, 0.07, (sd > 0 ? a : PI - a) - 1.5, (sd > 0 ? a : PI - a) + 1.5, 0.018, K4, { b: 1.1, wt: 0.14 }));
+      }
+      const folds = [[-0.3, 0.1, 0.4], [-0.16, -0.08, 2.1], [-0.28, -0.12, 1.2], [-0.12, 0.13, 3.3], [0.3, 0.1, 2.6], [0.16, -0.08, 0.9], [0.28, -0.12, 4.1], [0.12, 0.13, 5.0]];
+      for (const [x, y, a] of folds) parts.push(Ac(x, y, 0.07, 0.045, a, a + PI * 1.2, 0.014, K3, { b: 0.95, wt: 0.12 }));
+      // two dizzy little eyes that blink slowly
+      const bl = 0.25 + 0.75 * smooth(0.0, 0.25, abs(sin(lt * 0.9)));
+      parts.push(Ci(-0.09, -0.04, 0.03, 0.035 * bl, K6, { fill: 0.15, b: 1.8, wt: 0.06 }), Ci(0.09, -0.04, 0.03, 0.035 * bl, K6, { fill: 0.15, b: 1.8, wt: 0.06 }));
+      parts.push(Ac(0, -0.12, 0.05, 0.02, PI * 1.1, PI * 1.9, 0.012, K6, { b: 1.2, wt: 0.04 }));
+      const nP = floor(n * 0.42), nS = floor(n * 0.1), nBar = floor(n * 0.16), nT = floor(n * 0.12);
+      drawParts(o, nP, r, place(parts, { x: 0, y: 0.12, s: 1.35 * S, rot: wob }));
+      // spinner above
+      for (let i = nP; i < nP + nS; i++) {
+        const k = floor(r1[i] * 10), a = PI / 2 - k * TAU / 10 - lt * 3.2, R = 0.03 * S;
+        const fade = fract(-k / 10 + 1), th = r2[i] * TAU, rho = sqrt(r3[i]);
+        o.x[i] = 0.14 * S * cos(a) + R * rho * cos(th); o.y[i] = 0.72 * S + 0.07 * S * sin(a) + R * rho * sin(th);
+        o.c[i] = K5; o.b[i] = 0.2 + 0.9 * (1 - fade); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      // loading bar: outline, then the fill growing from the left
+      const prog = 0.04 + 0.96 * smooth(0, p.boot, lt), BW = 1.0 * S, BH = 0.08 * S, by = -0.47;
+      for (let i = nP + nS; i < nP + nS + nBar; i++) {
+        let x, y, b;
+        if (r0[i] < 0.35) {
+          const d = r1[i] * 2 * (BW + BH);
+          if (d < BW) { x = -BW / 2 + d; y = by + BH / 2; } else if (d < BW + BH) { x = BW / 2; y = by + BH / 2 - (d - BW); }
+          else if (d < 2 * BW + BH) { x = BW / 2 - (d - BW - BH); y = by - BH / 2; } else { x = -BW / 2; y = by - BH / 2 + (d - 2 * BW - BH); }
+          b = 0.8; o.c[i] = K6;
+        } else { x = -BW / 2 + 0.02 + r1[i] * (BW - 0.04) * prog; y = by + (r3[i] - 0.5) * (BH - 0.03); b = 0.55; o.c[i] = K3 + (K5 - K3) * (x + BW / 2) / BW; }
+        o.x[i] = x; o.y[i] = y; o.b[i] = b; o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      textFill(o, nP + nS + nBar, nT, r, p.text, { x: 0, y: -0.68, size: 0.2 * S, maxW: 1.2 * S, c: K6, b: 0.6 + 0.3 * sin(lt * 1.5) });
+      const i0 = nP + nS + nBar + nT;
+      sparkles(o, i0, n - i0, r, { t, A }); soften(o, i0, n - i0, 0.6);
+    },
+  },
+
+  suit: {
+    describe: 'A sharp tailored suit jacket on a gold hanger, gently swinging, with a hot pink tie, gold buttons and pocket square, and sparkles twinkling round it. text puts a little label above it (like "I GOT THIS"). Suits, dressing up, looking the part, confidence, business.',
+    params: { text: '', size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size;
+      const parts = [
+        Ac(0, 0.62, 0.05, 0.06, -0.3, PI, 0.02, K5, { b: 1.1, wt: 0.1 }), Ln(0, 0.56, -0.38, 0.4, 0.02, K5, { b: 1 }), Ln(0, 0.56, 0.38, 0.4, 0.02, K5, { b: 1 }),
+        // body panels: shoulders down to the hem
+        Tr(-0.36, 0.42, -0.02, 0.42, -0.02, -0.5, K2, { fill: 0.6 }), Tr(-0.36, 0.42, -0.02, -0.5, -0.32, -0.46, K2, { fill: 0.6 }),
+        Tr(0.36, 0.42, 0.02, 0.42, 0.02, -0.5, K2, { fill: 0.6 }), Tr(0.36, 0.42, 0.02, -0.5, 0.32, -0.46, K2, { fill: 0.6 }),
+        // sleeves
+        Tr(-0.36, 0.42, -0.46, -0.4, -0.34, -0.4, K2, { fill: 0.5, b: 0.85 }), Tr(0.36, 0.42, 0.46, -0.4, 0.34, -0.4, K2, { fill: 0.5, b: 0.85 }),
+        Ln(-0.46, -0.38, -0.34, -0.38, 0.02, K5, { b: 0.8, wt: 0.05 }), Ln(0.46, -0.38, 0.34, -0.38, 0.02, K5, { b: 0.8, wt: 0.05 }),
+        // shirt, lapels, tie
+        Tr(-0.12, 0.42, 0.12, 0.42, 0, 0.0, K6, { fill: 0.7, b: 0.7 }),
+        Tr(-0.12, 0.42, -0.02, -0.02, -0.18, 0.18, K3, { fill: 0.4, b: 0.8 }), Tr(0.12, 0.42, 0.02, -0.02, 0.18, 0.18, K3, { fill: 0.4, b: 0.8 }),
+        Tr(-0.035, 0.4, 0.035, 0.4, 0, 0.35, K3, { fill: 0.8, b: 1.3 }), Tr(-0.03, 0.35, 0.03, 0.35, 0, 0.02, K3, { fill: 0.7, b: 1.3 }),
+        Ci(0, -0.1, 0.022, 0.022, K5, { fill: 0.8, b: 1.4, wt: 0.05 }), Ci(0, -0.24, 0.022, 0.022, K5, { fill: 0.8, b: 1.4, wt: 0.05 }),
+        Tr(-0.3, 0.2, -0.2, 0.2, -0.25, 0.27, K5, { fill: 0.7, b: 1.2 }), Ln(-0.31, 0.2, -0.19, 0.2, 0.012, K5, { b: 0.9, wt: 0.04 }),
+      ];
+      const nP = floor(n * (p.text ? 0.6 : 0.68)), nT = p.text ? floor(n * 0.1) : 0, nS = floor(n * 0.08);
+      drawParts(o, nP, r, place(parts, { x: 0, y: -0.06, s: 1.2 * S, rot: 0.05 * sin(lt * 0.8) }));
+      if (nT) textFill(o, nP, nT, r, p.text, { x: 0, y: 0.86, size: 0.17 * S, maxW: 1.2, c: K5 });
+      starBursts(o, nP + nT, nS, r, { lt, A, count: 7, c: K5 });
+      const i0 = nP + nT + nS;
+      stageFill(o, i0, n - i0, r, { t, lt, A, floor: -0.85, beam: 0, spot: 0.8 });
+    },
+  },
+
+  stage: {
+    describe: 'An empty stage under a big spotlight: red-pink curtains at the sides, a shining floor with a gold star on it, a microphone on a stand in the middle and two coloured beams sweeping slowly across. mic:false hides the microphone. Owning the stage, the show, performing, improv, intros, endings.',
+    params: { mic: true, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const F = -0.58;
+      const parts = [];
+      if (p.mic) parts.push(Ln(0, F, 0, F + 0.72, 0.022, K6, { b: 0.7 }), Ci(0, F + 0.01, 0.16, 0.03, K6, { fill: 0.5, b: 0.6 }),
+        Ln(0, F + 0.72, 0.05, F + 0.82, 0.04, K6, { b: 0.7 }), Ci(0.06, F + 0.86, 0.05, 0.06, K5, { fill: 0.6, b: 1.3, rot: -0.4 }));
+      const pts = [];
+      for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([0.28 * cos(a), F - 0.17 + 0.07 * sin(a)]); }
+      [0, 2, 4, 1, 3].forEach((k, j, arr) => { const a = pts[k], b = pts[arr[(j + 1) % 5]]; parts.push(Ln(a[0], a[1], b[0], b[1], 0.012, K5, { b: 0.9, wt: 0.12 })); });
+      const nP = p.mic ? floor(n * 0.14) : floor(n * 0.06), nB = floor(n * 0.2);
+      drawParts(o, nP, r, place(parts, { s: p.size }));
+      for (let i = nP; i < nP + nB; i++) { // two beams sweeping from the top corners
+        const sd = r0[i] < 0.5 ? -1 : 1, a = -PI / 2 + sd * (0.45 + 0.3 * sin(lt * 0.35 + (sd > 0 ? 1.5 : 0)));
+        const ox = sd * A * 0.95, oy = 1.05, u = r3[i], L = 2.4 * u, wdt = 0.03 + 0.22 * u;
+        const ca = cos(a), sa = sin(a);
+        o.x[i] = ox + ca * L - sa * (r1[i] - 0.5) * wdt; o.y[i] = oy + sa * L + ca * (r1[i] - 0.5) * wdt;
+        o.c[i] = sd < 0 ? K3 : K5; o.b[i] = 0.12 * (1 - u * 0.6) * (o.y[i] > F ? 1 : 0.2); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+      stageFill(o, nP + nB, n - nP - nB, r, { t, lt, A, floor: F, beam: 0, spot: 1.2 });
+    },
+  },
+
+  crowd: {
+    describe: 'A cheering crowd seen from the stage: rows of heads and raised fists pumping slowly in the stage lights, with a shouted word above them (text, default "WE ARE!"; keep it short). Crowd, audience, call and response, "We are!", everybody together.',
+    params: { text: 'WE ARE!', size: 1 },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const parts = [];
+      const rows = [[13, -0.38, 0.55, K2, 0.6], [10, -0.6, 0.75, K2, 0.8], [7, -0.88, 1, K4, 0.75]];
+      rows.forEach(([cnt, y, s, c, b], ri) => {
+        for (let k = 0; k < cnt; k++) {
+          const x = ((k + 0.5) / cnt - 0.5) * 2 * A * 1.0 + (ri % 2) * 0.05;
+          const sway = 0.02 * sin(lt * 1.3 + k * 1.7 + ri);
+          const hx = x + sway, hy = y + 0.12 * s;
+          parts.push(Ci(hx, hy, 0.065 * s, 0.075 * s, c, { fill: 0.4, b }), Ac(x, y - 0.03 * s, 0.13 * s, 0.09 * s, 0.1, PI - 0.1, 0.03 * s, c, { b }));
+          if ((k + ri) % 2 === 0 || ri === 2) { // a raised fist, pumping gently
+            const sd = (k % 3 === 0) ? -1 : 1, pump = 0.5 + 0.5 * sin(lt * 2.4 * (0.9 + 0.1 * intensity) + k * 0.9 + ri * 2);
+            const sx = x + sd * 0.09 * s, sy = y + 0.02 * s, ex = sx + sd * 0.04 * s, ey = sy + (0.15 + 0.06 * pump) * s, fx = ex - sd * 0.01 * s, fy = ey + (0.1 + 0.06 * pump) * s;
+            parts.push(Ln(sx, sy, ex, ey, 0.035 * s, K4, { b: 0.9 * b }), Ln(ex, ey, fx, fy, 0.03 * s, K4, { b: 0.9 * b }), Ci(fx, fy + 0.02 * s, 0.035 * s, 0.035 * s, K4, { fill: 0.6, b: b * 1.1 }));
+          }
+        }
+      });
+      const nC = floor(n * 0.46), nT = floor(n * 0.3);
+      drawParts(o, nC, r, parts);
+      textFill(o, nC, nT, r, p.text, { x: 0, y: 0.48 + 0.02 * sin(lt * 1.2), size: 0.62 * p.size, maxW: A * 1.6, c: K5 });
+      for (let i = nC + nT; i < n; i++) { // stage lights fanning over the crowd
+        const k = floor(r0[i] * 5), a = -PI / 2 + (k - 2) * 0.32 + 0.18 * sin(lt * 0.5 + k * 1.3);
+        const u = r3[i], L = 2.2 * u, wdt = 0.02 + 0.16 * u;
+        o.x[i] = (k - 2) * 0.3 + cos(a) * L - sin(a) * (r1[i] - 0.5) * wdt; o.y[i] = 1.08 + sin(a) * L + cos(a) * (r1[i] - 0.5) * wdt;
+        o.c[i] = k % 2 ? K3 : K5; o.b[i] = 0.1 * (1 - 0.7 * u); o.s[i] = 0.6 + 0.6 * r4[i];
+      }
+    },
+  },
+
+  steps: {
+    describe: 'Three glowing stage steps numbered 1, 2 and 3, and the showman hopping up one step every `every` seconds, the first hop start seconds in (each step lights up as he lands). Step one, two, three, a plan, climbing, levelling up.',
+    params: { every: 2.5, start: 0.4, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const F = -0.72, SW = 0.46, SH = 0.2, xs = [-0.46, 0, 0.46];
+      const land = (k) => p.start + k * p.every + 0.55;
+      const lit = (k) => smooth(land(k) - 0.15, land(k) + 0.3, lt);
+      const parts = [];
+      xs.forEach((x, k) => {
+        const top = F + SH * (k + 1), h = top - F;
+        parts.push(Rb(x, F, SW, h, K2, { fill: 0.35, b: 0.55 + 0.6 * lit(k) }), Ln(x - SW / 2, top, x + SW / 2, top, 0.015, K5, { b: 0.4 + 0.9 * lit(k), wt: 0.25 }));
+      });
+      // where the showman stands: floor at the left, then each step in turn, with a little hop between
+      let fx = -0.86, fy = F, air = 0;
+      for (let k = 0; k < 3; k++) {
+        const t0 = p.start + k * p.every, e = smooth(t0, t0 + 0.55, lt);
+        if (lt > t0) {
+          const px = k === 0 ? -0.86 : xs[k - 1], py = k === 0 ? F : F + SH * k;
+          fx = px + (xs[k] - px) * e; fy = py + (F + SH * (k + 1) - py) * e + 0.18 * sin(PI * e); air = sin(PI * e);
+        }
+      }
+      const q = lerpPose(performerPose('pose', lt, {}), { ...POSE_STAND, arms: [[PI / 2 + 0.6, PI / 2 + 0.3], [PI / 2 - 0.6, PI / 2 - 0.3]], legs: [[-PI / 2 - 0.5, -PI / 2 + 0.3], [-PI / 2 + 0.5, -PI / 2 - 0.3]] }, air);
+      const nS = floor(n * 0.2), nF = floor(n * 0.36), nN = floor(n * 0.06);
+      drawParts(o, nS, r, parts);
+      drawParts(o, nF, r, place(performerParts(q, lt, 'none'), { x: fx, y: fy, s: 0.6 * p.size }), nS);
+      let i0 = nS + nF;
+      xs.forEach((x, k) => { textFill(o, i0, nN, r, String(k + 1), { x, y: F + SH * (k + 1) / 2, size: 0.15, maxW: 0.3, c: lit(k) > 0.5 ? K5 : K6, b: 0.45 + 0.7 * lit(k) }); i0 += nN; });
+      stageFill(o, i0, n - i0, r, { t, lt, A, floor: F, beam: fx, spot: 0.8 });
+    },
+  },
+
+  jazzhands: {
+    describe: 'Jazz hands! The grinning showman in shades with two big open hands spread wide beside his face, fingers shimmering, and sparkles bursting out around them. Jazz hands, showbiz, ta-da, "if all else fails".',
+    params: { size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const S = p.size;
+      let parts = place(performerHead({ nod: 0.2 * sin(lt * 1.4), mouth: 'grin', shades: true }, lt), { x: 0, y: 0.05, s: 3.2 * S, rot: 0.06 * sin(lt * 1.2) });
+      for (const sd of [-1, 1]) {
+        const shim = 0.06 * sin(lt * 5 + (sd > 0 ? 1 : 0));
+        parts = parts.concat(place(jazzHandParts(lt), { x: sd * 0.8 * S, y: 0.02 + 0.03 * sin(lt * 1.5), s: 1.35 * S, fx: sd, rot: -sd * 0.25 + shim }));
+      }
+      const nP = floor(n * 0.62), nS = floor(n * 0.14);
+      drawParts(o, nP, r, parts);
+      starBursts(o, nP, nS, r, { lt, A, count: 10, c: K5 });
+      stageFill(o, nP + nS, n - nP - nS, r, { t, lt, A, floor: -0.85, beam: 0, spot: 0.9 });
+    },
+  },
+
+  trophy: {
+    describe: 'A shining gold trophy cup with a star on it rising up into a spotlight, a glint sweeping across it and pink and gold confetti falling all around. text puts a word on its base (like "WINNER"). Winning, success, champions, "actually winning", "how the greats were made".',
+    params: { text: '', rise: 1.6, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const S = p.size, up = smooth(0, p.rise, lt);
+      const cup = [
+        Ac(0, 0.25, 0.3, 0.42, PI, TAU, 0.03, K5, { b: 1.2 }), Ci(0, 0.25, 0.3, 0.05, K5, { fill: 0.3, b: 1.1 }),
+        Ci(0, 0.05, 0.27, 0.2, K5, { fill: 1, b: 0.45, wt: 0.4 }),
+        Ac(-0.3, 0.12, 0.13, 0.1, PI * 0.5, PI * 1.5, 0.03, K5, { b: 1.1 }), Ac(0.3, 0.12, 0.13, 0.1, -PI * 0.5, PI * 0.5, 0.03, K5, { b: 1.1 }),
+        Ln(0, -0.17, 0, -0.33, 0.06, K5, { b: 1 }), Rb(0, -0.42, 0.34, 0.09, K5, { b: 0.9 }), Rb(0, -0.6, 0.6, 0.2, K2, { b: 0.9 }),
+      ];
+      const pts = [];
+      for (let k = 0; k < 5; k++) { const a = PI / 2 + k * TAU / 5; pts.push([0.09 * cos(a), 0.06 + 0.09 * sin(a)]); }
+      [0, 2, 4, 1, 3].forEach((k, j, arr) => { const a = pts[k], b = pts[arr[(j + 1) % 5]]; cup.push(Ln(a[0], a[1], b[0], b[1], 0.018, K6, { b: 1.3, wt: 0.07 })); });
+      const g = fract(lt * 0.3) * 1.4 - 0.7; // glint
+      cup.push(Ln(g - 0.05, -0.1, g + 0.07, 0.22, 0.025, K6, { b: 1.5 * smooth(-0.7, -0.3, g) * (1 - smooth(0.3, 0.7, g)), wt: 0.06 }));
+      const nP = floor(n * 0.46), nT = p.text ? floor(n * 0.07) : 0, nC = floor(n * 0.2);
+      const cy = -0.25 + 0.3 * up;
+      drawParts(o, nP, r, place(cup, { y: cy, s: 1.15 * S, rot: 0.03 * sin(lt * 0.8) }));
+      if (nT) textFill(o, nP, nT, r, p.text, { x: 0, y: cy - 0.6 * 1.15 * S, size: 0.13 * S, maxW: 0.6 * S, c: K6 });
+      for (let i = nP + nT; i < nP + nT + nC; i++) { // confetti
+        const f = fract(r3[i] + lt * (0.1 + 0.08 * r2[i]));
+        const k = floor(r0[i] * 120), cx = (hash(k + 1) * 2 - 1) * A * 1.05 + 0.06 * sin(lt * (1 + hash(k)) + k);
+        const spin = lt * (2 + 3 * hash(k + 7)) + k, L = 0.02 * cos(spin);
+        o.x[i] = cx + (r1[i] - 0.5) * 2 * L; o.y[i] = 1.1 - f * 2.25 + (r1[i] - 0.5) * 0.012;
+        o.c[i] = [K3, K5, K6, K4][k % 4]; o.b[i] = 0.75 * smooth(0, 0.3, up) * (0.5 + 0.5 * abs(cos(spin))); o.s[i] = 0.7 + 0.5 * r4[i];
+      }
+      const i0 = nP + nT + nC;
+      stageFill(o, i0, n - i0, r, { t, lt, A, floor: -0.85, beam: 0, spot: 1.1 });
+    },
+  },
 };
 
 // ---------- helpers for the resilience scenes ----------
@@ -4576,3 +4855,234 @@ function riserParts({ arms, legs, lean = 0, c = 0.83, b = 1 }) {
   return parts;
 }
 
+// ---------- helpers for the stage show scenes ----------
+
+// Words drawn with pixels i0 .. i0+cnt-1, centred on x,y. size is about the letter height;
+// the words shrink to fit maxW wide. b scales the brightness (0 hides them).
+function textFill(o, i0, cnt, r, str, { x = 0, y = 0, size = 0.5, maxW = 1.6, c = K5, b = 1 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const T = sampleText(str || ' ');
+  const f = min(size / 0.7, (maxW / 2) / max(0.01, T.half));
+  for (let i = i0; i < i0 + cnt; i++) {
+    const j = floor(r1[i] * T.count);
+    o.x[i] = x + T.pts[j * 2] * f + (r2[i] - 0.5) * 0.004;
+    o.y[i] = y + T.pts[j * 2 + 1] * f + (r3[i] - 0.5) * 0.004;
+    o.c[i] = c; o.b[i] = (r0[i] < 0.85 ? 0.9 : 0.3) * b; o.s[i] = 0.55 + 0.6 * r4[i];
+  }
+}
+
+// The stage behind a scene: curtains at both sides with a scalloped top, a floor with boards
+// below y = floor, a soft spotlight cone falling on x = beam (spot scales it, 0 = off) and
+// dust glittering in the light. Fills pixels i0 .. i0+cnt-1.
+function stageFill(o, i0, cnt, r, { t, lt, A, floor: F = -0.58, beam = 0, spot = 1 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  const W = A * 1.05;
+  for (let i = i0; i < i0 + cnt; i++) {
+    let x, y, c, b, s = 0.5 + 0.6 * r4[i];
+    const v = r0[i];
+    if (v < 0.3) { // curtains, gathered towards the top corners
+      const sd = r1[i] < 0.5 ? -1 : 1, u = (r1[i] < 0.5 ? r1[i] : r1[i] - 0.5) * 2;
+      y = r3[i] * 2.1 - 1.05;
+      const wdt = 0.2 + 0.2 * (1 - (y + 1.05) / 2.1) + 0.01 * sin(lt * 0.6);
+      x = sd * (W - u * wdt);
+      const fold = 0.5 + 0.5 * cos(u * TAU * 2.5 + 0.4 * sin(lt * 0.5 + y * 2));
+      c = K3; b = 0.2 + 0.6 * fold * fold; s *= 1.3;
+    } else if (v < 0.36) { // scalloped valance along the top
+      x = (r1[i] * 2 - 1) * W; const sc = abs(sin(x * 5));
+      y = 1.05 - r3[i] * (0.06 + 0.06 * sc);
+      c = K3; b = r3[i] > 0.85 ? 0.7 : 0.25;
+    } else if (v < 0.58) { // floor boards
+      const d = pow(r3[i], 1.2) * (F + 1.06);
+      x = (r1[i] * 2 - 1) * W; y = F - d;
+      const line = fract(d * 9) < 0.12;
+      c = K2; b = d < 0.012 ? 0.7 : line ? 0.28 : 0.08;
+      if (d < 0.012) c = K5;
+    } else if (v < 0.86) { // spotlight cone and its pool on the floor
+      if (r2[i] < 0.3) {
+        const th = r1[i] * TAU, rho = sqrt(r3[i]);
+        x = beam + 0.5 * rho * cos(th); y = F - 0.02 + 0.07 * rho * sin(th);
+        c = K6; b = (0.1 + 0.2 * (1 - rho)) * spot;
+      } else {
+        const u = r3[i], topx = beam * 0.3;
+        const half = 0.06 + 0.42 * u;
+        x = topx + (beam - topx) * u + (r1[i] * 2 - 1) * half; y = 1.05 + (F - 1.05) * u;
+        c = K5 + 0.17 * r4[i]; b = (0.05 + 0.07 * u) * spot;
+      }
+    } else { // dust and glitter twinkling in the air
+      const tw = 0.5 + 0.5 * sin(t * (0.6 + r2[i] * 1.6) + r1[i] * 50);
+      x = (r1[i] * 2 - 1) * W * 0.9 + 0.03 * sin(t * 0.2 + r3[i] * 20); y = F + r3[i] * (1 - F) + 0.04 * sin(t * 0.15 + r1[i] * 30);
+      c = r4[i] < 0.6 ? K6 : K5; b = 0.04 + 0.35 * tw * tw; s *= 0.8;
+    }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
+}
+
+// Four-pointed sparkles popping out and fading around the middle of the screen (count of them).
+function starBursts(o, i0, cnt, r, { lt, A, count, c = K5 }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < i0 + cnt; i++) {
+    const k = floor(r0[i] * count), f = fract(lt * 0.4 + hash(k + 2));
+    const cx = (hash(k + 5) * 2 - 1) * min(A, 1.6) * 0.85, cy = (hash(k + 9) * 2 - 1) * 0.8;
+    const R = (0.03 + 0.05 * hash(k + 4)) * sin(PI * f), arm = floor(r1[i] * 4), u = r2[i] * R;
+    const a = arm * PI / 2 + 0.3 * lt;
+    o.x[i] = cx + cos(a) * u; o.y[i] = cy + sin(a) * u;
+    o.c[i] = r4[i] < 0.3 ? K6 : c; o.b[i] = (1 - r2[i] * 0.7) * sin(PI * f) * 0.9; o.s[i] = 0.6 + 0.6 * r4[i];
+  }
+}
+
+// Narrows parts sideways around x = cx (k = 1 normal, 0 edge-on, -1 mirrored): a figure spinning.
+// Each part keeps its pixel share, so pixels do not jump between parts while it turns.
+function squashX(parts, k, cx = 0) {
+  const X = (x) => cx + (x - cx) * k, ak = max(0.06, abs(k));
+  return parts.map((q) => {
+    const p = { ...q, wt: partWeight(q) };
+    if (q.k === 'line') { p.x1 = X(q.x1); p.x2 = X(q.x2); }
+    else if (q.k === 'tri') { p.x1 = X(q.x1); p.x2 = X(q.x2); p.x3 = X(q.x3); }
+    else { p.x = X(q.x); if (q.rx !== undefined) p.rx = q.rx * ak; if (q.k === 'rect') p.w = q.w * ak; }
+    return p;
+  });
+}
+
+// The showman's head, centred on 0,0, about 0.13 across: quiff of gold hair, shades or eyes,
+// a grin or a surprised "o". nod 0..1 tips the face down.
+function performerHead({ nod = 0, mouth = 'grin', shades = true }, lt) {
+  const fy = -0.025 * nod;
+  const parts = [
+    Ci(0, 0, 0.12, 0.13, K4, { fill: 0.3 }),
+    Ac(0, 0.015, 0.125, 0.125, 0.08 * PI, 0.92 * PI, 0.045, K5, { b: 1.05 }),
+    Ci(-0.035, 0.125, 0.075, 0.035, K5, { fill: 0.7, rot: 0.35, b: 1.1 }),
+  ];
+  if (shades) {
+    parts.push(Ci(-0.052, 0.02 + fy, 0.045, 0.03, K2, { fill: 0.85, b: 1.7 }), Ci(0.052, 0.02 + fy, 0.045, 0.03, K2, { fill: 0.85, b: 1.7 }),
+      Ln(-0.01, 0.028 + fy, 0.01, 0.028 + fy, 0.01, K2, { b: 1.5, wt: 0.01 }),
+      Ln(-0.07, 0.03 + fy, -0.045, 0.04 + fy, 0.008, K6, { b: 1.4, wt: 0.015 }), Ln(0.035, 0.03 + fy, 0.06, 0.04 + fy, 0.008, K6, { b: 1.4, wt: 0.015 }));
+  } else {
+    parts.push(Ci(-0.045, 0.02 + fy, 0.016, 0.022, K6, { fill: 0.15, b: 1.8, wt: 0.04 }), Ci(0.045, 0.02 + fy, 0.016, 0.022, K6, { fill: 0.15, b: 1.8, wt: 0.04 }));
+  }
+  if (mouth === 'o') parts.push(Ci(0, -0.06 + fy, 0.022, 0.028, K3, { fill: 0.3, b: 1.3, wt: 0.04 }));
+  else parts.push(Ac(0, -0.03 + fy, 0.065, 0.045, PI * 1.12, PI * 1.88, 0.016, K3, { b: 1.4, wt: 0.06 }), Ln(-0.05, -0.058 + fy, 0.05, -0.058 + fy, 0.008, K6, { b: 0.9, wt: 0.02 }));
+  return parts;
+}
+
+// Standing pose of the showman. Angles in radians: -PI/2 hangs straight down, 0 points right.
+// arms/legs: [[upper, lower] of his left (our left, -x), [upper, lower] of the other].
+const POSE_STAND = {
+  x: 0, rot: 0, hip: [0, 0], lean: 0, nod: 0, sq: 1, mouth: 'grin',
+  arms: [[-PI / 2 - 0.18, -PI / 2 - 0.05], [-PI / 2 + 0.18, -PI / 2 + 0.05]],
+  legs: [[-PI / 2 - 0.1, -PI / 2 - 0.04], [-PI / 2 + 0.1, -PI / 2 + 0.04]],
+};
+// The disco pose: one hand on the hip, the other pointing up to the sky.
+const POSE_DISCO = {
+  ...POSE_STAND, hip: [0.03, 0], lean: -0.08,
+  arms: [[-PI + 0.55, -0.35], [PI / 2 - 0.6, PI / 2 - 0.35]],
+  legs: [[-PI / 2 - 0.28, -PI / 2 - 0.1], [-PI / 2 + 0.06, -PI / 2 + 0.02]],
+};
+
+function lerpPose(a, b, e) {
+  const L = (u, v) => u + (v - u) * e;
+  return {
+    x: L(a.x, b.x), rot: L(a.rot, b.rot), lean: L(a.lean, b.lean), nod: L(a.nod, b.nod), sq: L(a.sq, b.sq),
+    hip: [L(a.hip[0], b.hip[0]), L(a.hip[1], b.hip[1])], mouth: e < 0.5 ? a.mouth : b.mouth,
+    arms: a.arms.map((ar, k) => [L(ar[0], b.arms[k][0]), L(ar[1], b.arms[k][1])]),
+    legs: a.legs.map((lg, k) => [L(lg[0], b.legs[k][0]), L(lg[1], b.legs[k][1])]),
+  };
+}
+
+// The pose at lt seconds for a move ("strut", "nod", "pose", "spin", "trip"); p: moveAt, speed.
+function performerPose(move, lt, p) {
+  const at = p.moveAt ?? 1.5, sp = p.speed ?? 1;
+  const strut = (u) => {
+    const ph = u * TAU * 0.77 * sp, sw = sin(ph), lL = max(0, sw), lR = max(0, -sw);
+    return {
+      ...POSE_STAND, x: 0.12 * sin(u * 0.3), rot: 0.03 * sin(ph), hip: [0.025 * sw, -0.025 * (lL + lR)], lean: -0.07, nod: 0.5 + 0.5 * sin(ph * 2),
+      arms: [[-PI / 2 - 0.3 - 0.3 * sw, -PI / 2 + 0.25 - 0.3 * sw], [-PI / 2 + 0.3 - 0.3 * sw, -PI / 2 - 0.25 - 0.3 * sw]],
+      legs: [[-PI / 2 - 0.1 - 0.75 * lL, -PI / 2 - 0.04 + 0.3 * lL], [-PI / 2 + 0.1 + 0.75 * lR, -PI / 2 + 0.04 - 0.3 * lR]],
+    };
+  };
+  const sway = (u) => ({ ...POSE_DISCO, hip: [0.03 + 0.025 * sin(u * 1.6), 0], rot: 0.02 * sin(u * 1.6), arms: [POSE_DISCO.arms[0], [PI / 2 - 0.6 + 0.08 * sin(u * 1.6), PI / 2 - 0.35 + 0.1 * sin(u * 1.6)]] });
+  if (move === 'pose') return sway(lt);
+  if (move === 'nod') {
+    return { ...POSE_STAND, hip: [0.02 * sin(lt * 0.8), 0], rot: 0.015 * sin(lt * 0.8), nod: 0.5 + 0.5 * sin(lt * 1.8),
+      arms: [[-PI / 2 - 0.18, -PI / 2 - 0.05], [-PI / 2 + 0.35, PI / 2 + 0.3]] };
+  }
+  if (move === 'spin') {
+    const out = { ...POSE_STAND, arms: [[PI - 0.15, PI - 0.05], [0.15, 0.05]], legs: [[-PI / 2 - 0.05, -PI / 2], [-PI / 2 + 0.05, -PI / 2]] };
+    const e1 = smooth(at - 0.5, at, lt), e2 = smooth(at + 1.3, at + 1.9, lt);
+    const q = lerpPose(lerpPose(sway(lt), out, e1), sway(lt), e2);
+    q.sq = cos(TAU * smooth(at, at + 1.4, lt));
+    return q;
+  }
+  if (move === 'trip') {
+    if (lt < at) return strut(lt);
+    const w = sin(lt * 6);
+    const fall = { ...POSE_STAND, x: strut(at).x + 0.08, rot: -0.45, lean: 0.1, mouth: 'o', nod: 0,
+      arms: [[PI / 2 + 0.55 + 0.3 * w, PI / 2 + 0.9 + 0.3 * w], [PI / 2 - 0.55 - 0.3 * w, PI / 2 - 0.9 - 0.3 * w]],
+      legs: [[-PI / 2 - 0.05, -PI / 2], [-PI / 2 + 0.75, -PI / 2 + 0.2]] };
+    const e1 = smooth(at, at + 0.45, lt), e2 = smooth(at + 0.9, at + 1.8, lt);
+    const d = sway(lt); d.x = fall.x;
+    return lerpPose(lerpPose(strut(at), fall, e1), d, e2);
+  }
+  return strut(lt);
+}
+
+// The showman in a sharp suit standing on y = 0, about 1.05 tall (pose from performerPose).
+// prop: "clipboard" or "mic" held in his right hand (our right, +x).
+function performerParts(q, lt, prop = 'none') {
+  const lean = q.lean, hx = q.hip[0], hy = 0.47 + q.hip[1];
+  const tx = sin(lean), ty = cos(lean), nx = cos(lean), ny = -sin(lean);
+  const neck = [hx + 0.33 * tx, hy + 0.33 * ty];
+  const sh = (s) => [neck[0] + s * 0.12 * nx - 0.03 * tx, neck[1] + s * 0.12 * ny - 0.03 * ty];
+  const hp = (s) => [hx + s * 0.09 * nx, hy + s * 0.09 * ny];
+  const along = (d) => [neck[0] - d * tx, neck[1] - d * ty];
+  const parts = [];
+  [-1, 1].forEach((s, k) => {
+    const [a1, a2] = q.legs[k];
+    const h = hp(s * 0.55), kn = [h[0] + 0.23 * cos(a1), h[1] + 0.23 * sin(a1)], ft = [kn[0] + 0.23 * cos(a2), kn[1] + 0.23 * sin(a2)];
+    parts.push(Ln(h[0], h[1], kn[0], kn[1], 0.075, K2), Ln(kn[0], kn[1], ft[0], ft[1], 0.07, K2),
+      Ci(ft[0] + s * 0.035, ft[1] - 0.005, 0.065, 0.03, K3, { fill: 0.6, b: 1.1 }));
+  });
+  const [sl, sr, hl, hr] = [sh(-1), sh(1), hp(-1.15), hp(1.15)];
+  parts.push(Tr(sl[0], sl[1], sr[0], sr[1], hr[0], hr[1], K2, { fill: 0.6 }), Tr(sl[0], sl[1], hr[0], hr[1], hl[0], hl[1], K2, { fill: 0.6 }));
+  const vb = along(0.17), ne = (s, d = 0) => [neck[0] + s * 0.055 * nx - d * tx, neck[1] + s * 0.055 * ny - d * ty];
+  parts.push(Tr(...ne(-1), ...ne(1), ...vb, K6, { fill: 0.7, b: 0.65 }));
+  parts.push(Ln(...along(0.01), ...along(0.21), 0.035, K3, { b: 1.4 }));
+  parts.push(Ln(...ne(-1.2), ...along(0.2), 0.014, K5, { b: 1.1 }), Ln(...ne(1.2), ...along(0.2), 0.014, K5, { b: 1.1 }));
+  const bt = along(0.26);
+  parts.push(Ci(bt[0], bt[1], 0.016, 0.016, K5, { fill: 0.8, b: 1.4, wt: 0.03 }));
+  const pq = [neck[0] - 0.08 * nx - 0.1 * tx, neck[1] - 0.08 * ny - 0.1 * ty];
+  parts.push(Tr(pq[0] - 0.03, pq[1], pq[0] + 0.03, pq[1], pq[0], pq[1] + 0.035, K3, { fill: 0.8, b: 1.3, wt: 0.03 }));
+  let hand = [0, 0];
+  [-1, 1].forEach((s, k) => {
+    const [a1, a2] = q.arms[k];
+    const S2 = sh(s), el = [S2[0] + 0.2 * cos(a1), S2[1] + 0.2 * sin(a1)], hd = [el[0] + 0.19 * cos(a2), el[1] + 0.19 * sin(a2)];
+    parts.push(Ln(S2[0], S2[1], el[0], el[1], 0.065, K2), Ln(el[0], el[1], hd[0], hd[1], 0.06, K2), Ci(hd[0], hd[1], 0.042, 0.042, K4, { fill: 0.6 }));
+    if (s > 0) hand = hd;
+  });
+  if (prop === 'clipboard') {
+    parts.push(Rb(hand[0] + 0.03, hand[1] - 0.06, 0.16, 0.21, K6, { b: 0.7, fill: 0.3 }), Rb(hand[0] + 0.03, hand[1] + 0.15, 0.06, 0.025, K5, { b: 1.2, wt: 0.04 }));
+  } else if (prop === 'mic') {
+    parts.push(Ln(hand[0], hand[1] - 0.03, hand[0], hand[1] + 0.09, 0.025, K6, { b: 0.8 }), Ci(hand[0], hand[1] + 0.12, 0.035, 0.04, K5, { fill: 0.6, b: 1.3 }));
+  }
+  const hc = [neck[0] + 0.14 * tx, neck[1] + 0.14 * ty];
+  parts.push(...place(performerHead({ nod: q.nod, mouth: q.mouth, shades: true }, lt), { x: hc[0], y: hc[1], rot: -lean * 0.6 }));
+  return q.sq === 1 ? parts : squashX(parts, q.sq, hx);
+}
+
+// A thumbs up: a fist with the thumb pointing up, centred on 0,0.
+function thumbParts() {
+  return [Ci(0, 0, 0.09, 0.075, K4, { fill: 0.5 }), Ln(-0.03, 0.05, -0.03, 0.16, 0.05, K4), Ci(-0.03, 0.165, 0.025, 0.025, K4, { fill: 0.6, wt: 0.04 }),
+    Ac(0.03, 0, 0.05, 0.02, -PI / 2, PI / 2, 0.01, K3, { b: 0.9, wt: 0.03 }), Ac(0.03, -0.04, 0.05, 0.02, -PI / 2, PI / 2, 0.01, K3, { b: 0.9, wt: 0.03 })];
+}
+
+// A big open jazz hand, palm facing us, fingers fanned wide, wrist at the bottom, centred on 0,0.
+function jazzHandParts(lt) {
+  const parts = [Ci(0, 0, 0.12, 0.11, K4, { fill: 0.35 }), Ln(0, -0.1, 0, -0.32, 0.08, K2, { b: 0.9 }), Ln(-0.05, -0.27, 0.05, -0.27, 0.02, K6, { b: 0.9, wt: 0.05 })];
+  for (let k = 0; k < 4; k++) {
+    const a = PI / 2 - (k - 1.5) * 0.48 + 0.04 * sin(lt * 5 + k * 1.3);
+    const bx = (k - 1.5) * 0.06, by = 0.08;
+    const L = k === 3 ? 0.17 : 0.22;
+    parts.push(Ln(bx, by, bx + cos(a) * L, by + sin(a) * L, 0.038, K4, { b: 1.1 }), Ci(bx + cos(a) * L, by + sin(a) * L, 0.02, 0.02, K4, { fill: 0.5, b: 1.2, wt: 0.03 }));
+  }
+  parts.push(Ln(-0.1, -0.02, -0.26, 0.06 + 0.02 * sin(lt * 5 + 5), 0.042, K4, { b: 1.1 }));
+  return parts;
+}

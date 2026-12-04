@@ -48,6 +48,11 @@ The worked examples are the songs already on the site. Open their
   voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
   chest, a compass and a lantern, with a palette that runs from deep blue to
   gold and a `warm` option that climbs from verse to final chorus.
+- `public/songs/fake-it-till-you-make-it/`: comedic duet, office comedy meets
+  stage show (navy, hot pink and spotlight gold). A cartoon showman in a suit
+  struts, spins, trips and poses on a stage (`strut`), with a blank clipboard,
+  speech bubbles, a rebooting brain, a cheering crowd shouting back, steps 1-2-3,
+  jazz hands and a trophy. Spoken intro and outro, crowd call-and-response.
 
 ---
 
@@ -154,6 +159,16 @@ brackets. Put square brackets around every such line (`[Verse 1]`,
 `[Bridge (world rhythm builds, layered vocals)]`), or `align.py` treats it as a
 sung line and looks for it in the audio.
 
+**Voice labels and stage directions in round brackets.** Duets and call-and-response
+songs often look like `(Male) Who here's winging it?` / `(Crowd) WE ARE!`, with
+notes like `(Spoken, playful)`, `(Whispered)` or `(Pause)` on their own line.
+`align.py` only skips **square** brackets, so a round-bracket label would be
+looked for in the audio as the sung word "male". Put each label or note on its
+own line in square brackets (`[(Male)]`, `[(Whispered)]`) and keep the sung words
+on the next line. A response the crowd sings, like `(No!)` or `(It was blank but
+I nodded...)`, *is* sung: drop the round brackets and keep it as a normal line.
+Also delete emoji (😏 🎉) and `---` divider lines.
+
 **Production tags without brackets.** Some songs come with tags like
 `voice:male_rap`, `voice:female_hook` or `instrumental:pop_rap_bounce` on
 lines of their own. They are not sung: bracket them too (`[voice:male_rap]`).
@@ -223,7 +238,9 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    a chorus line on its own; do not copy the gaps from the first chorus.
 6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
    Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
-   give them a matching scene in Step 5.
+   give them a matching scene in Step 5. This is very common at the very end too:
+   a song can keep going for 10 to 15 seconds of ad-libs after the last written
+   line (shouts, often heard garbled). Give that tail its own scenes up to the ending.
    The same goes for **extra lines at the end of a chorus**: a hook line
    sung two or three more times with "Oh, oh, oh" between them. Add them to
    `lyrics.txt` as a section like `[Chorus tag: sung in the audio]` so they
@@ -265,6 +282,11 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    heard phrases show the first line starting at, say, `[ 10.39] you can wash a
    dish...`, use that time. Check the first line of the song against the heard
    phrases every time.
+11. **Spoken lines with a pause or a laugh.** A spoken outro like `(Pause)
+   …ehhh, kinda` is often heard as "I... ha ha ha... yeah, kind of". The
+   aligner times the line from "kind", which is after the laugh. Use the
+   heard time of the first sound of the line (here the "I..." before the
+   laugh) so the picture arrives with the pause, not after it.
 
 To see the heard words with their exact times, run:
 
@@ -338,6 +360,7 @@ Fill it in like this:
    | Introspective, blue warming to gold (Trust Your Gut) | `#0b0e16 #141f3a #1f4a85 #5d8fcf #c98a3c #f2c46d #fff3da` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
+   | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -417,6 +440,23 @@ Go through `lyrics.lrc` line by line and make a scene list:
    word like "Zing!", "Go!" or "Yum!" → `zing` with `"text"` set to it,
    "to the stars"/"higher"/"lift off" → `launch`. These scenes all have a
    starry space background, so they suit any song set in space.
+   Stage show and office comedy words: "strut"/"walked in"/"stride"/"the man"/
+   "boss" → `strut` (a showman in a suit and shades; `"prop": "clipboard"` for "a
+   plan in my hand", `"prop": "mic"` for "own the stage"); "nodded"/"understood" →
+   `strut` with `"move": "nod"`; "pivot"/"spin"/"turn" → `strut` with
+   `"move": "spin"` (set `moveAt` to the seconds from the scene start to the
+   word); "trip"/"stumble"/"choreography" → `strut` with `"move": "trip"` (same
+   `moveAt`); "look like you do"/"look amazing"/"pose" → `strut` with
+   `"move": "pose"`; "plan"/"page"/"paperwork"/"blank" → `clipboard` (`title`
+   sets the heading, like `"LIFE:"`); a question or a phrase someone says ("Great
+   question!", "Sounds good") → `bubble` with `"text"` (`"thumb": true` for a
+   thumbs up); "brain"/"reboot"/"thinking"/"confused" → `brain` (set `boot` to
+   the scene length so the bar fills in time); "suit"/"dressed"/"tailored" →
+   `suit`; "stage"/"show"/"spotlight"/"improv" → `stage`; a crowd shout ("WE
+   ARE!", "YES!") → `crowd` with `"text"`; "step one, two, three" → `steps` (set
+   `every` to the gap between the counted words and `start` so the first hop
+   lands on "one": `start` = word time − scene `at` − 0.55); "jazz hands"/"ta-da"
+   → `jazzhands`; "winning"/"champion"/"greats" → `trophy` (`"text"` on its base).
    Gentle kids words: a koala or a teddy-like animal character → `koala`
    (`"wake": true` for "woke up", `"mouth": "o"` for a worried "what if"),
    "princess"/"baby"/"little girl" → `princess`, two friends together,
