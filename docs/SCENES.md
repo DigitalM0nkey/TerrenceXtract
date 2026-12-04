@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 47 scenes
+## The 60 scenes
 
 ### `dust`
 
@@ -389,4 +389,108 @@ A little sailboat with white sails drifting away across a calm sea, bobbing gent
 Options: `night` (default false), `drift` (default 1), `size` (default 1)
 
 Example: `{ "at": 12.0, "scene": "sailboat", "night": false }`
+
+### `dishes`
+
+Washing up. joy:false: a plate scrubbed slowly round and round in a dim sink under a dripping tap (a chore, punishment). joy:true: the sponge becomes a little pirate ship with a mast, a sail and a skull flag, rocking on foamy waves with soap bubbles rising. Dishes, sponge, pirates, chores turned into play.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "dishes", "joy": false }`
+
+### `walk`
+
+A person walking a dog on a lead. joy:false: head down, slow steps on grey pavement slabs sliding past. joy:true: marching with high knees like an explorer, in a pith helmet with a flag held high, the dog marching too, mountains and a big sun on the horizon. Walking the dog, expeditions, adventures, marching.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "walk", "joy": false }`
+
+### `laundry`
+
+Folding laundry. joy:false: a tired person folding a shirt at a table, a pile of folded shirts and a slow wall clock ticking (clocking in, chores). joy:true: the same person in a hero pose with a flapping cape, holding a folded shirt high, the pile glowing with sparkles. Laundry, shirts, chores, heroes.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "laundry", "joy": false }`
+
+### `pancakes`
+
+Making pancakes. joy:false: a pancake jiggling in a pan like a sleepy machine, a flat stack on a plate and little Zzz floating up. joy:true: a pancake flipped sky high and spinning back into the pan, under a string of carnival bunting, with a tall stack dripping syrup. Pancakes, breakfast, flipping, carnival.
+
+Options: `joy` (default false), `size` (default 1), `every` (default 2.6)
+
+Example: `{ "at": 12.0, "scene": "pancakes", "joy": false }`
+
+### `lawn`
+
+Mowing the lawn. joy:false: a person trudging behind a mower in a dark rut on a dull flat lawn. joy:true: bright racing stripes in the grass, the mower zooming, the person cheering with a checkered flag waving. Lawn, mowing, garden, racing, "first one cut".
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "lawn", "joy": false }`
+
+### `raincoat`
+
+A person in a raincoat and hood out in the rain. joy:false: hunched under a grey cloud, head down, splashing through a puddle (a gloomy day). joy:true: drumming on their raincoat chest, raindrops bouncing off in little splashes, a big smile and sparkles. Rain, rainy days, raincoats, drums, drum solos.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "raincoat", "joy": false }`
+
+### `grocery`
+
+A grocery queue. joy:false: four tired shoppers with carts standing still in a line at the checkout under a slow clock. joy:true: the queue on a stage between red curtains under a spotlight, bouncing and laughing, with a front row of audience heads bobbing with laughter. Shopping, waiting in line, comedy shows, audiences.
+
+Options: `joy` (default false), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "grocery", "joy": false }`
+
+### `astronaut`
+
+A smiling astronaut floating gently over a little planet, planting a flag, with a ringed planet and twinkling stars behind. Space, exploring, discovering, dreams, adventure.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "astronaut", "size": 1 }`
+
+### `chef`
+
+A cheerful chef in a tall puffy hat tossing food high out of a flaming pan with a flourish, sparkles flying. Chefs, cooking with flair, kitchens, secret sauce.
+
+Options: `size` (default 1), `every` (default 2.2)
+
+Example: `{ "at": 12.0, "scene": "chef", "size": 1 }`
+
+### `teacher`
+
+A teacher pointing at a chalkboard whose drawings come alive: a rocket lifting off the board, a star, a heart and 1+1=2, with sparkles floating out into the room. Teachers, school, lessons, learning, bringing ideas to life.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "teacher", "size": 1 }`
+
+### `bedtime`
+
+Bedtime as a quest: a child tucked into bed waving a toy sword, a parent beside them reading from a storybook with the other hand raised like a knight, the shadow of a castle with flags on the wall and a moon in the window. Bedtime, parents, stories, quests, adventures at night.
+
+Options: `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bedtime", "size": 1 }`
+
+### `moonwalk`
+
+A person in a hat moonwalking smoothly backwards across the stage, holding a bulging trash bag, sliding away from a trash can, with a big full moon and stars behind. Taking out the trash, moonwalking, dancing, a big finish.
+
+Options: `size` (default 1), `slide` (default 12)
+
+Example: `{ "at": 12.0, "scene": "moonwalk", "size": 1 }`
+
+### `notes`
+
+Little music notes drifting and swaying across the screen like whistled tunes, around a whistling cartoon face (face:false for notes only). Whistling, humming, snaps, intros and outros, a happy tune.
+
+Options: `face` (default true), `count` (default 14), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "notes", "face": true }`
 

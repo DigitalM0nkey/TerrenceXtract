@@ -21,6 +21,10 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/coconova/`: bright, jingle-like song about a drink (coconut,
   glass with a sip, splash, floating ring), a shouted hook spelled out with
   `text`, and a dreamy bridge by the water.
+- `public/songs/its-not-what-you-do-its-how-you-do-it/`: playful acoustic song
+  where every line pair is "the boring way / the joyful way" to do a chore: the
+  same scene twice, first `"joy": false` then `"joy": true` (dishes, walk,
+  pancakes, lawn, raincoat, grocery, laundry), and a whistling `notes` intro.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 
@@ -51,7 +55,10 @@ installed browser, and every picture or video then fails with
 
 The first lyrics run downloads two models (from huggingface.co and
 dl.fbaipublicfiles.com). If the network blocks those sites, Step 3 fails with a
-connection error: ask the person to allow them.
+connection error: ask the person to allow them. If it fails with
+`We had to rate limit your IP`, Hugging Face is busy (often because other
+sessions are downloading at the same time): wait a minute or two and run the
+same command again; it is safe to repeat.
 
 `ffmpeg` must be installed for transcription and video rendering.
 
@@ -176,6 +183,13 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    heard word of the section before it, and that the gap to the next line is
    normal (2 to 5 seconds). If not, use the next heard copy of its first word.
 
+8. **The first line can be far too early.** A stray word heard in the intro
+   (a lone `you` at 1.93 s over the snaps and whistling) can be matched to the
+   first lyric line even though the line itself is heard much later. If the
+   heard phrases show the first line starting at, say, `[ 10.39] you can wash a
+   dish...`, use that time. Check the first line of the song against the heard
+   phrases every time.
+
 To see the heard words with their exact times, run:
 
 ```bash
@@ -240,6 +254,7 @@ Fill it in like this:
    | Nature, forest, growing | `#03140a #0b4d2a #1f8f4e #7ed957 #d8f5a2 #fffbe0` |
    | Funny, cartoon, kids (I Didn't Fart) | `#14061f #4a1d78 #e0338f #ff8a2b #ffd93d #8cf25a #f6fff0` |
    | Warm travel, sunset lounge (Back to the Coconut Lounge) | `#140b22 #3a2160 #1d9a96 #e8507a #ff8f3f #ffc85c #fff3dc` |
+   | Sunny, warm, whimsical (It's Not What You Do) | `#1a0d1f #3b2a6b #2a9d8f #e8603c #ff9f43 #ffd166 #fff6e0` |
    | Calypso, sunset to velvet night (Coconova Calypso) | `#0a0620 #2b1d63 #0e7c86 #e0663a #f7b733 #ffe29a #fff8ec` |
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
 
@@ -312,6 +327,20 @@ Go through `lyrics.lrc` line by line and make a scene list:
    "generic"`, or add it (see `docs/NEW-SCENE.md`).
    A song that keeps returning home (like Back to the Coconut Lounge) should
    come back to the same home scene at the end of every chorus.
+   Everyday chores, boring versus joyful: these scenes take `"joy": false` (a
+   dim, tired version) or `"joy": true` (a bright, playful version). When a
+   lyric says "you can do it the dull way / or the fun way", use the same scene
+   twice in a row, `false` on the first line and `true` on the second, and the
+   pixels swirl from one into the other. "dish"/"sponge"/"washing up"/"pirate"
+   → `dishes`, "walk the dog"/"march"/"expedition" → `walk`, "laundry"/
+   "folding shirts"/"clocking in"/"hero" → `laundry`, "pancakes"/"flip"/
+   "breakfast" → `pancakes`, "mow the lawn"/"racing stripes" → `lawn`,
+   "rain"/"raincoat"/"drum solo" → `raincoat`, "grocery line"/"queue"/
+   "comedy show" → `grocery`. Other everyday scenes: "space"/"explorer"/
+   "astronaut" → `astronaut`, "chef"/"cooking"/"secret sauce" → `chef`,
+   "teacher"/"lesson"/"school" → `teacher`, "bedtime"/"parent"/"quest" →
+   `bedtime`, "trash"/"moonwalk" → `moonwalk`, "whistle"/"hum"/a whistled
+   intro → `notes` (`"face": false` for notes only).
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
