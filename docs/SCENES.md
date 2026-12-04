@@ -1432,7 +1432,7 @@ Example: `{ "at": 12.0, "scene": "campchair", "size": 1 }`
 
 ### `town`
 
-A little outback town at golden hour: a two-storey pub with a wide verandah, a water tank on stilts, and in front an old wooden sign on two posts with a crack running through it, reading text (default "WELCOME"). Little towns, "a cracked old sign", arriving somewhere, country pubs.
+A little outback town at golden hour: a two-storey pub with a wide verandah, and in front an old wooden sign on two posts with a crack running through it, reading text (default "WELCOME"). Little towns, "a cracked old sign", arriving somewhere, country pubs.
 
 Options: `size` (default 1), `text` (default "WELCOME")
 
