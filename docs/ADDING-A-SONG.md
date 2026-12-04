@@ -83,6 +83,11 @@ The worked examples are the songs already on the site. Open their
   sprouting, a parade, a hill climb, a hat tip, a handshake, a door swinging
   open, clouds painted bright, a toast, a sunset turning to dawn), the `horn`
   on every "Oom pa pa!", and a `bandstand` tuba and clarinet for the dance break.
+- `public/songs/escape-to-the-coconut-lounge/`: a story that changes place
+  halfway: hectic neon city pictures first (`traffic`, an `alarmclock`, a
+  buzzing `phone`), then the lounge at night (`bamboo` with lanterns, `velvet`
+  stars, a `tide` pulling out to an island). Every chorus starts and ends at the
+  `lounge` (`"sun": false` for "tonight") and melts the clock for "no clocks".
 
 ---
 
@@ -270,6 +275,8 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    "Un papa", "Ooh, Papa" and even "boom!". Check the first line of every
    chorus that starts with a chant, and use the heard time of the misheard
    chant word.
+   The same happens when one word is heard as two ("Inbox" heard as "In box"):
+   the line starts at the first of the two heard words.
 2. **A section is sung more times than the lyrics say.** Very common for
    choruses. If the heard words show a chorus twice in a row but the lyrics
    have it once, the aligner splits the lines between the two copies. Add the
@@ -450,6 +457,7 @@ Fill it in like this:
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
    | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
    | Sunny brass parade, gold, cherry red, sky blue (Oom Pa Pa the Bright Side Way) | `#0b1026 #1d3f8a #3fa7e6 #d62839 #e8a317 #ffd34d #fff6dc` |
+   | Neon city blues into a warm lantern-lit night (Escape to the Coconut Lounge) | `#0a0a1e #1f2266 #1f9fb8 #e04f86 #ff9a4a #ffcf6a #fff4de` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -626,6 +634,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    "let come close"/"together"/"us" → `people` (`"mode": "close"`), "let go"/
    "drift apart" → `people` (`"mode": "away"`), "come back home"/"the way back"
    → `pathhome`, "steady light"/"never lied"/"always there"/"truth" → `lantern`.
+   City stress and escape words: "city lights"/"racing"/"rush"/"traffic"/
+   "the fast world" → `traffic` (`"speed": 0.2` for "leave the race", when
+   it should slow right down), "deadlines"/"no time"/"rushing" → `alarmclock` with
+   `"fast": true`, "no clocks ticking"/"timeless" → `alarmclock` with
+   `"melt": 1` (or `clock`, which stops and dissolves), "buzzing phone"/"messages"/"notifications" → `phone` (`every`
+   is the seconds between notifications), "inbox waits"/"switch off" → `phone`
+   with `"quiet": true`, "bamboo"/"lantern light"/"tiki bar"/"beach hut" →
+   `bamboo`, "velvet night"/"stars lean close"/"starry night" → `velvet`,
+   "feel the tide"/"pull you to the other side"/"drift out" → `tide` (`drift`
+   2 to 3 for a short scene so the ring reaches the island in time).
+   A song that starts somewhere stressful and escapes somewhere calm reads best
+   when the first half uses only the stressful scenes and the second half never
+   goes back to them (except once, slowed down, for "leave the race").
    All of these take `warm` (0 to 1): 0 uses the blues in the middle of the
    palette, 1 its golds. To make a song warm up as it builds, use a palette
    that goes dark blue → gold and raise `warm` section by section (verse 0.1 to
