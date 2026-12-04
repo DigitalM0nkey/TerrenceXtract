@@ -62,6 +62,11 @@ The worked examples are the songs already on the site. Open their
   struts, spins, trips and poses on a stage (`strut`), with a blank clipboard,
   speech bubbles, a rebooting brain, a cheering crowd shouting back, steps 1-2-3,
   jazz hands and a trophy. Spoken intro and outro, crowd call-and-response.
+- `public/songs/oom-pa-pa-the-bright-side-way/`: upbeat oompah brass band
+  parade in gold, cherry red and sky blue: one picture per line (boots, a seed
+  sprouting, a parade, a hill climb, a hat tip, a handshake, a door swinging
+  open, clouds painted bright, a toast, a sunset turning to dawn), the `horn`
+  on every "Oom pa pa!", and a `bandstand` tuba and clarinet for the dance break.
 
 ---
 
@@ -235,6 +240,10 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
    ("Ready you" for "Radio"), the line gets the time of the first word that
    matched, which is too late. Use the heard time of the misheard word instead
    (here `[00:58.63]`, not `[00:59.25]`).
+   Made-up chant words are misheard the most: "Oom pa pa" came out as
+   "Un papa", "Ooh, Papa" and even "boom!". Check the first line of every
+   chorus that starts with a chant, and use the heard time of the misheard
+   chant word.
 2. **A section is sung more times than the lyrics say.** Very common for
    choruses. If the heard words show a chorus twice in a row but the lyrics
    have it once, the aligner splits the lines between the two copies. Add the
@@ -387,6 +396,7 @@ Fill it in like this:
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
    | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
+   | Sunny brass parade, gold, cherry red, sky blue (Oom Pa Pa the Bright Side Way) | `#0b1026 #1d3f8a #3fa7e6 #d62839 #e8a317 #ffd34d #fff6dc` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -583,6 +593,21 @@ Go through `lyrics.lrc` line by line and make a scene list:
    "teacher"/"lesson"/"school" → `teacher`, "bedtime"/"parent"/"quest" →
    `bedtime`, "trash"/"moonwalk" → `moonwalk`, "whistle"/"hum"/a whistled
    intro → `notes` (`"face": false` for notes only).
+   Brass parade and bright-side words: "boots"/"step right up"/"stomp your
+   feet" → `boots`, "seed"/"plant"/"hope"/"new beginnings" → `sprout` (`grow`
+   is how many seconds it takes to flower; make it shorter than the scene),
+   "parade"/"marching"/"band" → `parade`, "climb"/"hill"/"steep road" →
+   `climb` (`climb` is the seconds to reach the flag), "tip your hat"/"laugh
+   it away"/"trouble" → `tiphat` (`every` seconds between tips), "shake
+   hands"/"meet new friends"/"stranger" → `handshake`, "door"/"hello"/"world
+   of wonders" → `opendoor` (`open` seconds), "clouds roll in"/"paint"/"colour"/
+   "hue" → `paintclouds` (set `start` to the seconds from the scene start to
+   the word "paint", and `paint` to how long the brush takes), "raise a
+   toast"/"cheers" → `toast` (`every` seconds between clinks), "sunset"/
+   "dawn"/"new day" → `dawn` (`period` seconds for the sun to set and rise
+   again), "hop"/"skip"/"dance through life" → `hopskip`, and a brass or
+   clarinet `[Dance Break]` → `bandstand`. `clap your hands` → `hands` with
+   `"count": 5`.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
