@@ -73,14 +73,12 @@ The worked examples are the songs already on the site. Open their
   voice. Simple glowing figures (crossroads, leap, people, path home), a glowing
   chest, a compass and a lantern, with a palette that runs from deep blue to
   gold and a `warm` option that climbs from verse to final chorus.
-<<<<<<< HEAD
 - `public/songs/still-in-the-coconut-lounge/`: tropical EDM / dance track with a
   build and a drop. A beach rave at night in electric blue, magenta and gold:
   a golden street with palm shadows (`goldstreet`), a phone going silent
   (`silentphone`), a striped neon sun over a glowing grid for every chorus
   (`neonsunset`), glow sticks on the shore, a moonlit dance, and a big neon
   `rave` scene with the words COCONUT LOUNGE for the drop. It ends on a sunrise.
-=======
 - `public/songs/fake-it-till-you-make-it/`: comedic duet, office comedy meets
   stage show (navy, hot pink and spotlight gold). A cartoon showman in a suit
   struts, spins, trips and poses on a stage (`strut`), with a blank clipboard,
@@ -96,7 +94,6 @@ The worked examples are the songs already on the site. Open their
   buzzing `phone`), then the lounge at night (`bamboo` with lanterns, `velvet`
   stars, a `tide` pulling out to an island). Every chorus starts and ends at the
   `lounge` (`"sun": false` for "tonight") and melts the clock for "no clocks".
->>>>>>> origin/main
 
 ---
 
@@ -463,14 +460,11 @@ Fill it in like this:
    | Oompah beer hall, Bavarian blue and white, golden biscuits (Risk It for the Biscuit) | `#0a0f1e #143f7a #2e7cd6 #8a4a18 #d98d2b #f5c158 #fff8ea` |
    | Swagger, pop-rap, street and arena neon (Six Seven Swagger) | `#0c0618 #2b0f57 #6a1fd6 #b14cff #ff6a1f #c6ff3d #f6ffe6` |
    | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
-<<<<<<< HEAD
    | Beach rave, neon sunset, dance (Still in the Coconut Lounge) | `#06021a #24105e #1450ff #00c8ff #ff2fa0 #ffb21e #fff3d0` |
-=======
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
    | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
    | Sunny brass parade, gold, cherry red, sky blue (Oom Pa Pa the Bright Side Way) | `#0b1026 #1d3f8a #3fa7e6 #d62839 #e8a317 #ffd34d #fff6dc` |
    | Neon city blues into a warm lantern-lit night (Escape to the Coconut Lounge) | `#0a0a1e #1f2266 #1f9fb8 #e04f86 #ff9a4a #ffcf6a #fff4de` |
->>>>>>> origin/main
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -677,7 +671,6 @@ Go through `lyrics.lrc` line by line and make a scene list:
    → `bounce`, "bend, don't break"/"strong wind" → `tree` with `"bend": 1`,
    "climb"/"higher"/"every step" → `stairs`, "empire"/"build it big"/"level up"
    /"victory" → `empire` (`rise` is seconds to finish rising).
-<<<<<<< HEAD
    Dance, EDM and beach rave words (these scenes look best with a night palette
    of electric blue, cyan, magenta and gold, like Still in the Coconut Lounge):
    "street"/"town"/"palm shadows"/"golden" → `goldstreet`, "phone"/"silent"/
@@ -691,7 +684,6 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"count": 5`. In a dance song, keep the chorus on one or two scenes
    (`neonsunset`, then `rave`) and raise `intensity` and `speed` instead of
    cutting faster: the drop is where `intensity` 1.7 to 1.8 belongs.
-=======
    Theatre and storybook words (all on a candlelit stage with curtains):
    "gather round"/an opening/"once upon a time" → `theatre` with
    `"curtain": "reveal"`, "the curtain falls"/"the end" → `theatre` with
@@ -709,7 +701,6 @@ Go through `lyrics.lrc` line by line and make a scene list:
    one line), "redraw the map"/"clue"/"rewrite" → `oldmap`, "crash the door"/
    "burst in" → `crashdoor` (`crashAt` on the word "door"), "raise a glass"/
    "cheers"/"toast" → `cheers`.
->>>>>>> origin/main
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
