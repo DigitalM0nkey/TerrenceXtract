@@ -10,6 +10,21 @@ lines and arcs) handed to `drawParts`; the comment above `place()` in
 with the middle of the screen at 0,0 and the object about 1 unit wide, then
 type the parts in. Add `gasPuff(x, y, size, lt)` parts for a little smelly cloud.
 Check it with `node tools/snapshot.js <slug> <time>`.
+Besides circles, boxes, lines and arcs there is a filled triangle
+`{ k: 'tri', x1, y1, x2, y2, x3, y3, c }` for roofs, spires, sails and
+mountains, and `half: true` on a circle keeps only its top half (a dome, or a
+hill standing on the ground). `drawParts(o, n, r, parts, i0)` can fill just
+pixels `i0` to `i0 + n - 1`, so one scene can draw some pixels as parts and the
+rest its own way; `skyFill(o, i0, n, r, {t, lt, A, kind, floor})` fills the
+rest with stars, a sun, rain, snow or haze above `floor`.
+
+**Adding a city to `skyline`:** add an entry to `CITIES` in `scenes.js`, next
+to the others. Draw the landmark standing on y = 0, about 1 unit tall and 1.3
+wide, using the short helpers there (`Rb` box from the ground up, `Ln` line,
+`Tr` triangle, `Ci` circle, `Ac` arc). Give it its own palette spots (`K1` to
+`K6`) so the colours change from city to city, a default `sky`, and
+`water: true` if it stands on a river or the sea. Then add its name to the
+`skyline` description so it shows up in `docs/SCENES.md`.
 
 For anything else:
 

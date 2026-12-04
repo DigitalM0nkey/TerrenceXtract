@@ -65,11 +65,13 @@ function sampleText(str) {
 //   { k: 'rect', x, y, w, h, c }                 box centred on x,y
 //   { k: 'line', x1, y1, x2, y2, w, c }          thick line from (x1,y1) to (x2,y2)
 //   { k: 'arc',  x, y, rx, ry, a0, a1, w, c }    piece of an ellipse outline, angles in radians
+//   { k: 'tri',  x1, y1, x2, y2, x3, y3, c }     filled triangle (roofs, spires, mountains, sails)
+// circ also takes half: true to keep only its top half (a dome or a hill standing on the ground).
 // Optional on every part: b (brightness, default 1), fill (0..1 share of its pixels spread
 // inside instead of on the outline, default 0.45), rot (turn, radians), wt (how many pixels it
 // gets compared with the others; default from its size).
 // place(parts, {x, y, s, rot, fx}) moves/scales/turns/mirrors (fx: -1) a whole group.
-// drawParts(o, n, r, parts) puts every pixel on one part. Parts should keep the same sizes over
+// drawParts(o, n, r, parts, i0) puts pixels i0 .. i0+n-1 (i0 defaults to 0) on the parts. Parts should keep the same sizes over
 // time (move or turn them freely) so pixels do not jump between parts.
 function place(parts, g) {
   const s = g.s ?? 1, R = g.rot ?? 0, fx = g.fx ?? 1, gx = g.x ?? 0, gy = g.y ?? 0;
@@ -79,6 +81,8 @@ function place(parts, g) {
     const p = { ...q };
     if (q.k === 'line') {
       [p.x1, p.y1] = pt(q.x1, q.y1); [p.x2, p.y2] = pt(q.x2, q.y2); p.w = q.w * s;
+    } else if (q.k === 'tri') {
+      [p.x1, p.y1] = pt(q.x1, q.y1); [p.x2, p.y2] = pt(q.x2, q.y2); [p.x3, p.y3] = pt(q.x3, q.y3);
     } else {
       [p.x, p.y] = pt(q.x, q.y);
       p.rot = R + fx * (q.rot || 0); p.fx = fx * (q.fx || 1);
@@ -94,20 +98,26 @@ function partWeight(q) {
   if (q.k === 'circ') { const ry = q.ry ?? q.rx; return PI * (q.rx + ry) + 2.5 * PI * q.rx * ry; }
   if (q.k === 'rect') return 2 * (q.w + q.h) + 2.5 * q.w * q.h;
   if (q.k === 'line') return Math.hypot(q.x2 - q.x1, q.y2 - q.y1) * (1 + q.w * 6);
+  if (q.k === 'tri') {
+    const area = abs((q.x2 - q.x1) * (q.y3 - q.y1) - (q.x3 - q.x1) * (q.y2 - q.y1)) / 2;
+    return Math.hypot(q.x2 - q.x1, q.y2 - q.y1) + Math.hypot(q.x3 - q.x2, q.y3 - q.y2) + Math.hypot(q.x1 - q.x3, q.y1 - q.y3) + 2.5 * area;
+  }
+  if (q.k === 'circ' && q.half) { const ry = q.ry ?? q.rx; return (PI * (q.rx + ry) + 2.5 * PI * q.rx * ry) / 2; }
   const ry = q.ry ?? q.rx;
   return abs(q.a1 - q.a0) * (q.rx + ry) * 0.5 * (1 + q.w * 6);
 }
 
-function drawParts(o, n, r, parts) {
+function drawParts(o, n, r, parts, i0 = 0) {
   const [r0, r1, r2, r3, r4] = r;
   const m = parts.length;
   const cum = new Float32Array(m);
   let tot = 0;
   for (let j = 0; j < m; j++) { tot += partWeight(parts[j]); cum[j] = tot; }
-  for (let i = 0; i < n; i++) {
+  for (let i = i0; i < i0 + n; i++) {
     const v = r0[i] * tot;
-    let j = 0;
-    while (j < m - 1 && cum[j] < v) j++;
+    let lo = 0, hi = m - 1; // first part whose running total reaches v
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < v) lo = mid + 1; else hi = mid; }
+    const j = lo;
     const q = parts[j];
     const fill = q.fill ?? 0.45;
     const edge = r2[i] >= fill;
@@ -118,9 +128,22 @@ function drawParts(o, n, r, parts) {
       const dx = q.x2 - q.x1, dy = q.y2 - q.y1, L = Math.hypot(dx, dy) || 1;
       x = q.x1 + dx * u - (dy / L) * w; y = q.y1 + dy * u + (dx / L) * w;
       b = B * (0.75 + 0.25 * r4[i]);
+    } else if (q.k === 'tri') {
+      if (edge) {
+        const e = r1[i] * 3, k = floor(e), u = e - k;
+        const ax = k === 0 ? q.x1 : k === 1 ? q.x2 : q.x3, ay = k === 0 ? q.y1 : k === 1 ? q.y2 : q.y3;
+        const bx = k === 0 ? q.x2 : k === 1 ? q.x3 : q.x1, by = k === 0 ? q.y2 : k === 1 ? q.y3 : q.y1;
+        x = ax + (bx - ax) * u + (r3[i] - 0.5) * 0.008; y = ay + (by - ay) * u + (r4[i] - 0.5) * 0.008;
+        b = B;
+      } else {
+        let u = r1[i], w = r3[i];
+        if (u + w > 1) { u = 1 - u; w = 1 - w; }
+        x = q.x1 + (q.x2 - q.x1) * u + (q.x3 - q.x1) * w; y = q.y1 + (q.y2 - q.y1) * u + (q.y3 - q.y1) * w;
+        b = B * 0.3;
+      }
     } else {
       if (q.k === 'circ') {
-        const ry = q.ry ?? q.rx, th = r1[i] * TAU;
+        const ry = q.ry ?? q.rx, th = r1[i] * (q.half ? PI : TAU);
         const rho = edge ? 1 + (r3[i] - 0.5) * 0.04 : sqrt(r3[i]);
         lx = q.rx * rho * cos(th); ly = ry * rho * sin(th);
         b = edge ? B : B * (0.18 + 0.3 * rho);
@@ -234,6 +257,367 @@ function pointParts() {
   ];
   for (let k = 0; k < 3; k++) parts.push({ k: 'arc', x: 0.0, y: -0.04 - k * 0.055, rx: 0.06, ry: 0.025, a0: -PI / 2, a1: PI / 2, w: 0.015, c: 0.5, wt: 0.08 });
   return parts;
+}
+
+// ---------- world cities (used by the skyline scene) ----------
+// Each city draws its landmark as cartoon parts standing on the ground at y = 0, about 1 unit
+// tall and 1.3 wide, centred on x = 0. Colours are spots on the palette (0 darkest .. 1 brightest),
+// and each city leans on different spots so the colours shift from city to city.
+// sky: what fills the sky when the song does not choose ('stars', 'sun', 'moon', 'rain', 'snow',
+// 'haze' or 'none'); water: true puts the city on a river or sea with a reflection; bg: faint
+// tower blocks behind it.
+const K1 = 1 / 6, K2 = 1 / 3, K3 = 0.5, K4 = 2 / 3, K5 = 5 / 6, K6 = 1;
+const Rb = (x, y0, w, h, c, o) => ({ k: 'rect', x, y: y0 + h / 2, w, h, c, fill: 0.5, ...o });
+const Ln = (x1, y1, x2, y2, w, c, o) => ({ k: 'line', x1, y1, x2, y2, w, c, ...o });
+const Tr = (x1, y1, x2, y2, x3, y3, c, o) => ({ k: 'tri', x1, y1, x2, y2, x3, y3, c, fill: 0.5, ...o });
+const Ci = (x, y, rx, ry, c, o) => ({ k: 'circ', x, y, rx, ry, c, ...o });
+const Ac = (x, y, rx, ry, a0, a1, w, c, o) => ({ k: 'arc', x, y, rx, ry, a0, a1, w, c, ...o });
+
+function palmParts(x, h, lt, c1, c2, ph = 0) {
+  const sw = 0.03 * sin(lt * 1.1 + ph);
+  const tx = x + 0.06 + sw, ty = h;
+  const parts = [Ln(x, 0, x + 0.02, h * 0.5, 0.03, c1), Ln(x + 0.02, h * 0.5, tx, ty, 0.025, c1)];
+  for (let k = 0; k < 7; k++) {
+    const a = PI * (0.05 + k * 0.15) + 0.08 * sin(lt * 1.4 + k + ph);
+    const mx = tx + cos(a) * 0.12, my = ty + sin(a) * 0.07;
+    parts.push(Ln(tx, ty, mx, my, 0.02, c2), Ln(mx, my, mx + cos(a) * 0.08, my - 0.06, 0.016, c2, { b: 0.8 }));
+  }
+  return parts;
+}
+
+function prangParts(x, s, c) {
+  const parts = [];
+  let y = 0;
+  for (let k = 0; k < 7; k++) {
+    const w = (0.36 - k * 0.045) * s, h = (0.11 - k * 0.005) * s;
+    parts.push(Rb(x, y, w, h, c, { fill: 0.4, b: 0.9 - k * 0.03 }));
+    y += h;
+  }
+  parts.push(Ci(x, y + 0.08 * s, 0.05 * s, 0.11 * s, c, { fill: 0.5 }), Ln(x, y + 0.18 * s, x, y + 0.36 * s, 0.012 * s, K6));
+  return parts;
+}
+
+const CITIES = {
+  generic: { sky: 'stars', water: false, bg: true, draw: () => [Rb(0, 0, 0.2, 0.7, K3), Rb(-0.3, 0, 0.18, 0.5, K4), Rb(0.3, 0, 0.16, 0.6, K5)] },
+
+  tokyo: { sky: 'stars', water: false, bg: true, draw: () => [
+    Ln(-0.22, 0, -0.05, 0.55, 0.035, K4), Ln(0.22, 0, 0.05, 0.55, 0.035, K4),
+    Ln(-0.05, 0.55, -0.012, 0.95, 0.025, K4), Ln(0.05, 0.55, 0.012, 0.95, 0.025, K4),
+    Ln(0, 0.95, 0, 1.15, 0.012, K6), Ac(0, 0, 0.12, 0.14, 0, PI, 0.02, K4),
+    Rb(0, 0.33, 0.26, 0.06, K5, { fill: 0.6, b: 1.2 }), Rb(0, 0.76, 0.1, 0.04, K5, { b: 1.2 }),
+    Ln(-0.17, 0.12, 0.13, 0.3, 0.008, K4, { b: 0.6 }), Ln(0.17, 0.12, -0.13, 0.3, 0.008, K4, { b: 0.6 }),
+    Ln(-0.09, 0.42, 0.07, 0.54, 0.007, K4, { b: 0.6 }), Ln(0.09, 0.42, -0.07, 0.54, 0.007, K4, { b: 0.6 }),
+    Rb(-0.58, 0, 0.22, 0.72, K1, { fill: 0.65, b: 0.7 }), Rb(-0.36, 0, 0.14, 0.5, K1, { fill: 0.65, b: 0.7 }),
+    Rb(0.42, 0, 0.2, 0.62, K1, { fill: 0.65, b: 0.7 }), Rb(0.64, 0, 0.16, 0.85, K1, { fill: 0.65, b: 0.7 }),
+    Rb(-0.5, 0.22, 0.035, 0.34, K3, { fill: 0.9, b: 1.3 }), Rb(0.5, 0.25, 0.035, 0.28, K2, { fill: 0.9, b: 1.3 }),
+    Rb(-0.6, 0.56, 0.13, 0.035, K2, { fill: 0.9, b: 1.3 }), Rb(0.64, 0.62, 0.11, 0.035, K3, { fill: 0.9, b: 1.3 }),
+    Rb(-0.36, 0.38, 0.09, 0.03, K3, { fill: 0.9, b: 1.2 }), Rb(0.66, 0.35, 0.03, 0.2, K5, { fill: 0.9, b: 1.2 }),
+  ] },
+
+  paris: { sky: 'sun', water: true, bg: false, draw: () => {
+    const parts = [Ln(0, 1.0, 0, 1.16, 0.012, K6), Ac(0, 0.0, 0.17, 0.2, 0.12, PI - 0.12, 0.022, K5)];
+    for (const s of [-1, 1]) {
+      parts.push(Ln(s * 0.3, 0, s * 0.13, 0.32, 0.05, K5), Ln(s * 0.13, 0.32, s * 0.05, 0.68, 0.034, K5), Ln(s * 0.05, 0.68, s * 0.012, 1.02, 0.02, K5));
+      parts.push(Ln(s * 0.12, 0.35, -s * 0.07, 0.62, 0.008, K5, { b: 0.55 }), Ln(s * 0.045, 0.71, -s * 0.025, 0.96, 0.006, K5, { b: 0.55 }));
+      parts.push(Ln(s * 0.26, 0.04, s * 0.16, 0.22, 0.008, K5, { b: 0.5 }));
+    }
+    parts.push(Ln(-0.2, 0.32, 0.2, 0.32, 0.03, K6), Ln(-0.09, 0.66, 0.09, 0.66, 0.025, K6), Ci(0, 1.02, 0.02, 0.02, K6, { b: 1.3 }));
+    for (const x of [-0.6, -0.48, 0.5, 0.62]) parts.push(Ci(x, 0.06, 0.07, 0.06, K2, { fill: 0.6, b: 0.6, half: true }));
+    return parts;
+  } },
+
+  rome: { sky: 'sun', water: false, bg: false, draw: () => {
+    const parts = [];
+    const top = (x) => (x < 0.25 ? 0.56 : 0.56 - (x - 0.25) * 0.4);
+    for (let k = 0; k < 4; k++) parts.push(Ln(-0.63, k * 0.15, k === 3 ? 0.25 : 0.63, k * 0.15, 0.018, K5, { b: 0.9 }));
+    parts.push(Ln(-0.63, 0.56, 0.25, 0.56, 0.02, K5), Ln(0.25, 0.56, 0.63, 0.4, 0.02, K4));
+    for (let j = 0; j <= 9; j++) {
+      const x = -0.63 + j * 0.14;
+      parts.push(Ln(x, 0, x, min(top(x), 0.56), 0.02, K4));
+      if (j < 9) for (let k = 0; k < 3; k++) {
+        const ax = x + 0.07;
+        if (k === 2 && ax > 0.45) continue;
+        parts.push(Ac(ax, k * 0.15 + 0.06, 0.045, 0.06, 0, PI, 0.014, K4, { b: 0.85 }));
+        parts.push(Ln(ax - 0.045, k * 0.15 + 0.06, ax - 0.045, k * 0.15 + 0.01, 0.01, K4, { b: 0.6, wt: 0.03 }), Ln(ax + 0.045, k * 0.15 + 0.06, ax + 0.045, k * 0.15 + 0.01, 0.01, K4, { b: 0.6, wt: 0.03 }));
+      }
+    }
+    parts.push(Rb(-0.19, 0.45, 0.88, 0.1, K4, { fill: 0.55, b: 0.6 }));
+    return parts;
+  } },
+
+  rio: { sky: 'sun', water: true, bg: false, draw: (lt) => {
+    const u = 0.5 - 0.5 * cos(lt * 0.35);
+    return [
+      Tr(-0.85, 0, -0.38, 0.6, 0.05, 0, K1, { fill: 0.6 }),
+      Ln(-0.38, 0.6, -0.38, 0.95, 0.05, K6), Ln(-0.56, 0.87, -0.2, 0.87, 0.035, K6), Ci(-0.38, 0.99, 0.032, 0.035, K6, { fill: 0.6 }),
+      Tr(-0.44, 0.62, -0.38, 0.72, -0.32, 0.62, K6, { b: 0.8 }),
+      Ci(0.5, 0, 0.2, 0.6, K1, { fill: 0.6, half: true }),
+      Tr(0.1, 0, 0.25, 0.26, 0.42, 0, K1, { fill: 0.6 }),
+      Ln(0.25, 0.26, 0.5, 0.6, 0.006, K5, { b: 0.7 }),
+      Rb(0.25 + 0.25 * u, 0.26 + 0.34 * u - 0.06, 0.05, 0.04, K3, { fill: 0.8, b: 1.2 }),
+    ];
+  } },
+
+  marrakech: { sky: 'haze', water: false, bg: false, draw: (lt) => {
+    const parts = [
+      Rb(0, 0, 0.2, 0.8, K4, { fill: 0.55 }), Rb(0, 0.8, 0.23, 0.035, K5), Rb(0, 0.835, 0.09, 0.16, K4),
+      Ci(0, 1.0, 0.035, 0.03, K5, { half: true }), Ln(0, 1.02, 0, 1.12, 0.008, K5),
+      Ci(0, 1.06, 0.014, 0.014, K6, { fill: 0.8 }), Ci(0, 1.09, 0.011, 0.011, K6, { fill: 0.8 }),
+      Ac(0, 0.6, 0.04, 0.05, -0.3, PI + 0.3, 0.012, K5), Ac(0, 0.36, 0.04, 0.05, -0.3, PI + 0.3, 0.012, K5),
+      Rb(-0.55, 0, 0.5, 0.32, K1, { fill: 0.6 }), Rb(0.55, 0, 0.5, 0.32, K1, { fill: 0.6 }),
+    ];
+    for (const x of [-0.72, -0.55, -0.38, 0.38, 0.55, 0.72]) parts.push(Ac(x, 0.14, 0.06, 0.08, -0.45, PI + 0.45, 0.02, K4));
+    [-0.62, -0.3, 0.3, 0.62].forEach((x, k) => {
+      const sw = 0.025 * sin(lt * 1.1 + k * 1.7);
+      parts.push(Ln(x, 0.62, x + sw, 0.48, 0.005, K5, { b: 0.6 }), Ci(x + sw, 0.44, 0.028, 0.04, k % 2 ? K5 : K3, { fill: 0.8, b: 1.3 }));
+    });
+    return parts;
+  } },
+
+  newyork: { sky: 'stars', water: true, bg: true, draw: () => [
+    Rb(0, 0, 0.34, 0.3, K4), Rb(0, 0.3, 0.25, 0.26, K4), Rb(0, 0.56, 0.17, 0.24, K4), Rb(0, 0.8, 0.1, 0.08, K5), Rb(0, 0.88, 0.05, 0.06, K5),
+    Ln(0, 0.94, 0, 1.15, 0.012, K6),
+    Rb(0.4, 0, 0.16, 0.62, K3), Ac(0.4, 0.62, 0.08, 0.1, 0, PI, 0.015, K5), Ac(0.4, 0.62, 0.06, 0.14, 0, PI, 0.015, K5), Ac(0.4, 0.62, 0.04, 0.18, 0, PI, 0.015, K5),
+    Ln(0.4, 0.8, 0.4, 0.95, 0.01, K6),
+    Rb(-0.38, 0, 0.18, 0.66, K2), Rb(-0.6, 0, 0.14, 0.45, K3), Rb(0.62, 0, 0.16, 0.5, K2), Rb(-0.2, 0, 0.1, 0.4, K3),
+  ] },
+
+  london: { sky: 'stars', water: true, bg: false, draw: (lt) => {
+    const parts = [
+      Rb(-0.25, 0, 0.14, 0.62, K3), Rb(-0.25, 0.62, 0.17, 0.17, K3, { fill: 0.3 }), Ci(-0.25, 0.705, 0.065, 0.065, K6, { fill: 0.25 }),
+      Ln(-0.25, 0.705, -0.25 + 0.04 * sin(lt * 0.2), 0.705 + 0.04 * cos(lt * 0.2), 0.008, K6), Ln(-0.25, 0.705, -0.25 + 0.025 * sin(lt * 0.02 + 2), 0.705 + 0.025 * cos(lt * 0.02 + 2), 0.01, K6),
+      Rb(-0.25, 0.79, 0.12, 0.06, K3), Tr(-0.31, 0.85, -0.25, 1.05, -0.19, 0.85, K3), Ln(-0.25, 1.05, -0.25, 1.13, 0.008, K5),
+      Rb(-0.55, 0, 0.45, 0.22, K3, { fill: 0.6, b: 0.7 }), Ln(0.35, 0.42, 0.2, 0, 0.02, K5), Ln(0.35, 0.42, 0.5, 0, 0.02, K5),
+      Ci(0.35, 0.42, 0.38, 0.38, K5, { fill: 0.04 }),
+    ];
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * TAU + lt * 0.07;
+      if (k % 2 === 0) parts.push(Ln(0.35, 0.42, 0.35 + 0.38 * cos(a), 0.42 + 0.38 * sin(a), 0.004, K5, { b: 0.5 }));
+      parts.push(Ci(0.35 + 0.38 * cos(a), 0.42 + 0.38 * sin(a) - 0.02, 0.018, 0.02, K6, { fill: 0.7, wt: 0.05 }));
+    }
+    return parts;
+  } },
+
+  sydney: { sky: 'sun', water: true, bg: false, draw: () => {
+    const parts = [Rb(-0.12, 0, 0.92, 0.08, K6, { fill: 0.4 })];
+    for (const [x0, w, h] of [[-0.55, 0.3, 0.42], [-0.38, 0.26, 0.34], [-0.23, 0.2, 0.24], [-0.05, 0.27, 0.36], [0.1, 0.22, 0.27], [0.22, 0.16, 0.18]]) {
+      parts.push(Tr(x0, 0.08, x0 + w * 0.3, 0.08 + h, x0 + w, 0.08, K6, { fill: 0.45 }));
+      parts.push(Ln(x0 + w * 0.3, 0.08 + h, x0 + w * 0.55, 0.08, 0.006, K5, { b: 0.6 }));
+    }
+    parts.push(Ln(0.35, 0.22, 1.0, 0.22, 0.02, K2), Ac(0.67, 0.08, 0.3, 0.36, 0.08, PI - 0.08, 0.025, K2), Ac(0.67, 0.08, 0.27, 0.3, 0.12, PI - 0.12, 0.012, K2, { b: 0.6 }));
+    parts.push(Rb(0.38, 0, 0.06, 0.3, K2), Rb(0.96, 0, 0.06, 0.3, K2));
+    for (let k = 1; k < 7; k++) { const x = 0.4 + k * 0.077, yy = 0.08 + 0.36 * sqrt(max(0, 1 - pow((x - 0.67) / 0.3, 2))); if (yy > 0.24) parts.push(Ln(x, 0.22, x, yy, 0.004, K2, { b: 0.5 })); }
+    return parts;
+  } },
+
+  capetown: { sky: 'sun', water: true, bg: true, draw: (lt) => {
+    const parts = [
+      Tr(-0.95, 0, -0.62, 0.47, -0.62, 0, K4, { fill: 0.6 }), Rb(-0.09, 0, 1.06, 0.47, K4, { fill: 0.6 }), Tr(0.44, 0, 0.44, 0.47, 0.75, 0, K4, { fill: 0.6 }),
+      Tr(0.55, 0, 0.8, 0.44, 1.02, 0, K3, { fill: 0.6 }), Ln(-0.62, 0.47, 0.44, 0.48, 0.018, K5),
+    ];
+    for (let k = 0; k < 10; k++) parts.push(Ln(-0.55 + k * 0.1, 0.44, -0.56 + k * 0.1, 0.18, 0.006, K5, { b: 0.35, wt: 0.05 }));
+    for (let k = 0; k < 6; k++) parts.push(Ci(-0.55 + k * 0.18 + 0.04 * sin(lt * 0.3 + k), 0.51, 0.08, 0.035, K6, { fill: 0.7, b: 0.5 }));
+    return parts;
+  } },
+
+  berlin: { sky: 'stars', water: false, bg: true, draw: () => {
+    const parts = [
+      Ln(0.25, 0, 0.25, 0.64, 0.05, K2), Ci(0.25, 0.73, 0.09, 0.09, K2, { fill: 0.5 }), Ln(0.16, 0.73, 0.34, 0.73, 0.012, K5, { b: 1.2 }),
+      Ln(0.25, 0.82, 0.25, 0.92, 0.025, K2), Ln(0.25, 0.92, 0.25, 1.15, 0.012, K3),
+      Rb(-0.35, 0.3, 0.62, 0.07, K5), Rb(-0.35, 0.37, 0.3, 0.06, K5), Ci(-0.35, 0.45, 0.05, 0.04, K5, { fill: 0.6 }),
+    ];
+    for (let k = 0; k < 6; k++) parts.push(Ln(-0.6 + k * 0.1, 0, -0.6 + k * 0.1, 0.3, 0.028, K5));
+    return parts;
+  } },
+
+  bangkok: { sky: 'stars', water: true, bg: false, draw: () => {
+    const parts = [...prangParts(0, 1, K5), ...prangParts(-0.5, 0.55, K5), ...prangParts(0.5, 0.55, K5)];
+    for (let k = 0; k <= 24; k++) {
+      const u = k / 24, x = -0.95 + 1.9 * u, y = 0.52 - 0.18 * sin(PI * u) + 0.12 * abs(x);
+      parts.push(Ci(x, y, 0.014, 0.014, k % 2 ? K3 : K2, { fill: 0.8, b: 1.3, wt: 0.03 }));
+    }
+    return parts;
+  } },
+
+  barcelona: { sky: 'sun', water: true, bg: false, draw: () => {
+    const parts = [Rb(0, 0, 0.62, 0.3, K5, { fill: 0.5 }), Ac(0, 0, 0.09, 0.22, 0, PI, 0.02, K6), Tr(-0.07, 0.3, 0, 1.1, 0.07, 0.3, K5), Ln(-0.03, 1.1, 0.03, 1.1, 0.008, K6), Ln(0, 1.08, 0, 1.14, 0.008, K6)];
+    for (const [x, h] of [[-0.25, 0.75], [-0.13, 0.92], [0.13, 0.92], [0.25, 0.75]]) {
+      parts.push(Tr(x - 0.045, 0.28, x, h, x + 0.045, 0.28, K5), Ci(x, h + 0.025, 0.02, 0.02, K6, { fill: 0.7 }));
+      for (let k = 1; k < 4; k++) parts.push(Ln(x - 0.03 + k * 0.004, 0.28 + k * 0.12, x + 0.03 - k * 0.004, 0.28 + k * 0.12, 0.006, K6, { b: 0.5, wt: 0.03 }));
+    }
+    return parts;
+  } },
+
+  lisbon: { sky: 'sun', water: true, bg: false, draw: (lt) => {
+    const hill = (x, h) => h * sqrt(max(0, 1 - pow((x + 0.1) / 0.85, 2)));
+    const parts = [Ci(-0.1, 0, 0.85, 0.45, K1, { half: true, fill: 0.6 }), Ac(-0.1, 0, 0.85, 0.2, 0.25, PI - 0.1, 0.008, K5, { b: 0.6 })];
+    for (let k = 0; k < 12; k++) {
+      const x = -0.8 + k * 0.125, y = hill(x, 0.45) - 0.03 - 0.06 * (k % 2);
+      parts.push(Rb(x, y - 0.1, 0.1, 0.1, k % 3 === 0 ? K6 : k % 3 === 1 ? K4 : K5, { fill: 0.45 }), Tr(x - 0.06, y, x, y + 0.05, x + 0.06, y, K3, { fill: 0.6 }));
+    }
+    const x = -0.8 + 0.4 * smooth(0, 12, lt), y = hill(x, 0.2);
+    const ang = Math.atan2(hill(x + 0.05, 0.2) - hill(x - 0.05, 0.2), 0.1);
+    parts.push(...place([Rb(0, 0.0, 0.24, 0.1, K5, { fill: 0.55, b: 1.2 }), Rb(0, 0.04, 0.19, 0.03, K6, { fill: 0.9 }), Ln(0, 0.1, 0.05, 0.18, 0.005, K6)], { x, y, rot: ang }));
+    return parts;
+  } },
+
+  vancouver: { sky: 'rain', water: true, bg: false, draw: () => [
+    Tr(-0.95, 0, -0.5, 0.7, -0.05, 0, K1, { fill: 0.6 }), Tr(-0.3, 0, 0.15, 0.82, 0.6, 0, K1, { fill: 0.6 }), Tr(0.3, 0, 0.7, 0.6, 1.0, 0, K1, { fill: 0.6 }),
+    Tr(-0.6, 0.55, -0.5, 0.7, -0.4, 0.55, K6, { b: 0.8 }), Tr(0.04, 0.62, 0.15, 0.82, 0.26, 0.62, K6, { b: 0.8 }), Tr(0.62, 0.48, 0.7, 0.6, 0.78, 0.48, K6, { b: 0.8 }),
+    Rb(-0.3, 0, 0.12, 0.45, K2), Rb(-0.13, 0, 0.1, 0.56, K2), Rb(0.04, 0, 0.14, 0.4, K2), Rb(0.24, 0, 0.1, 0.5, K2), Rb(0.42, 0, 0.12, 0.32, K2),
+  ] },
+
+  toronto: { sky: 'snow', water: true, bg: true, draw: () => [
+    Ln(0.1, 0, 0.1, 0.72, 0.045, K6), Tr(0.02, 0, 0.1, 0.28, 0.18, 0, K6), Ci(0.1, 0.74, 0.085, 0.045, K6, { fill: 0.5 }),
+    Ci(0.1, 0.92, 0.03, 0.02, K6, { fill: 0.6 }), Ln(0.1, 0.76, 0.1, 1.15, 0.015, K6),
+    Ac(-0.42, 0, 0.25, 0.16, 0, PI, 0.02, K2), Rb(-0.42, 0, 0.5, 0.05, K2), Rb(0.45, 0, 0.12, 0.4, K2), Rb(0.62, 0, 0.1, 0.52, K2), Rb(0.3, 0, 0.1, 0.3, K2),
+  ] },
+
+  mexico: { sky: 'sun', water: false, bg: false, draw: () => {
+    const parts = [];
+    for (let k = 0; k < 9; k++) parts.push(Rb(0, k * 0.065, 0.95 - k * 0.09, 0.065, K4, { fill: 0.45 }));
+    parts.push(Rb(0, 0.585, 0.17, 0.13, K4, { fill: 0.5 }), Ln(-0.05, 0, -0.025, 0.585, 0.012, K5), Ln(0.05, 0, 0.025, 0.585, 0.012, K5));
+    for (const x of [-0.75, 0.72]) parts.push(Ln(x, 0, x, 0.3, 0.035, K2), Ln(x, 0.12, x - 0.07, 0.14, 0.025, K2), Ln(x - 0.07, 0.14, x - 0.07, 0.22, 0.025, K2), Ln(x, 0.16, x + 0.06, 0.18, 0.025, K2), Ln(x + 0.06, 0.18, x + 0.06, 0.26, 0.025, K2));
+    return parts;
+  } },
+
+  dubai: { sky: 'haze', water: false, bg: true, draw: () => {
+    const parts = [];
+    let y = 0;
+    for (let k = 0; k < 7; k++) { const w = 0.17 - k * 0.022, h = 0.16 - k * 0.008; parts.push(Rb(0, y, w, h, K5, { fill: 0.45 })); y += h; }
+    parts.push(Ln(0, y, 0, y + 0.22, 0.008, K6));
+    parts.push(Rb(-0.32, 0, 0.12, 0.45, K4), Rb(-0.5, 0, 0.1, 0.34, K4), Rb(-0.2, 0, 0.08, 0.3, K4));
+    parts.push(Ac(0.35, 0, 0.25, 0.62, 0, PI / 2, 0.02, K4), Ln(0.35, 0, 0.35, 0.68, 0.02, K4), Ln(0.35, 0.3, 0.55, 0.3, 0.006, K4, { b: 0.5 }));
+    parts.push(Ci(-0.6, 0, 0.4, 0.08, K5, { half: true, fill: 0.7, b: 0.6 }), Ci(0.6, 0, 0.45, 0.06, K5, { half: true, fill: 0.7, b: 0.6 }));
+    return parts;
+  } },
+
+  havana: { sky: 'sun', water: false, bg: false, draw: (lt) => {
+    const cx = -0.35 + 0.05 * min(lt, 12);
+    const parts = [
+      Rb(-0.4, 0.04, 0.6, 0.22, K3, { fill: 0.45 }), Rb(-0.4, 0.26, 0.16, 0.1, K3), Ci(-0.4, 0.36, 0.09, 0.12, K3, { half: true, fill: 0.5 }), Ln(-0.4, 0.48, -0.4, 0.6, 0.012, K5),
+      Rb(0.25, 0, 0.2, 0.34, K4), Rb(0.47, 0, 0.2, 0.28, K2), Rb(0.69, 0, 0.2, 0.36, K5),
+    ];
+    for (let k = 0; k < 6; k++) parts.push(Ln(-0.65 + k * 0.1, 0.04, -0.65 + k * 0.1, 0.26, 0.015, K6, { b: 0.7 }));
+    for (const [x, h] of [[0.25, 0.34], [0.47, 0.28], [0.69, 0.36]]) parts.push(Ac(x, h * 0.55, 0.04, 0.06, 0, PI, 0.01, K6, { b: 0.7 }), Ln(x - 0.1, h * 0.55, x + 0.1, h * 0.55, 0.008, K6, { b: 0.5 }));
+    parts.push(...place([Ci(0, 0.08, 0.22, 0.045, K2, { fill: 0.6 }), Ci(-0.02, 0.12, 0.1, 0.055, K2, { fill: 0.4, half: true }), Ln(0.2, 0.07, 0.24, 0.09, 0.02, K6),
+      Ci(-0.13, 0.035, 0.035, 0.035, K6, { fill: 0.4 }), Ci(0.13, 0.035, 0.035, 0.035, K6, { fill: 0.4 }), Tr(-0.22, 0.09, -0.24, 0.14, -0.16, 0.1, K2)], { x: cx, y: 0, s: 1.4 }));
+    return parts;
+  } },
+
+  santorini: { sky: 'sun', water: true, bg: false, draw: () => {
+    const parts = [Rb(-0.65, 0, 0.6, 0.5, K1, { fill: 0.6 }), Tr(-0.35, 0, -0.35, 0.5, 0.55, 0, K1, { fill: 0.6 })];
+    const houses = [[-0.85, 0.5], [-0.7, 0.52], [-0.55, 0.5], [-0.4, 0.5], [-0.25, 0.38], [-0.1, 0.3], [0.05, 0.21], [0.2, 0.13], [-0.78, 0.38], [-0.6, 0.36], [-0.45, 0.34], [-0.3, 0.22]];
+    houses.forEach(([x, y], k) => {
+      parts.push(Rb(x, y - 0.1, 0.11, 0.1, K6, { fill: 0.5 }));
+      if (k % 3 === 0) parts.push(Ci(x, y, 0.045, 0.05, K2, { half: true, fill: 0.7, b: 1.2 }), Ln(x, y + 0.05, x, y + 0.08, 0.006, K6));
+    });
+    parts.push(Rb(-0.2, 0.38, 0.06, 0.18, K6), Ci(-0.2, 0.56, 0.035, 0.04, K2, { half: true, fill: 0.7, b: 1.2 }));
+    return parts;
+  } },
+
+  mumbai: { sky: 'stars', water: true, bg: false, draw: () => {
+    const parts = [Rb(0, 0, 0.5, 0.55, K5, { fill: 0.45 }), Ac(0, 0, 0.11, 0.38, 0, PI, 0.025, K6), Rb(0, 0.55, 0.5, 0.03, K6)];
+    for (const s of [-1, 1]) {
+      parts.push(Rb(s * 0.2, 0.58, 0.07, 0.13, K5), Ci(s * 0.2, 0.71, 0.04, 0.05, K5, { half: true }), Rb(s * 0.06, 0.58, 0.05, 0.08, K5), Ci(s * 0.06, 0.66, 0.028, 0.035, K5, { half: true }));
+      parts.push(Rb(s * 0.38, 0, 0.24, 0.36, K4, { fill: 0.45 }), Ac(s * 0.38, 0.06, 0.05, 0.16, 0, PI, 0.015, K6, { b: 0.8 }), Rb(s * 0.38, 0.36, 0.05, 0.08, K4), Ci(s * 0.38, 0.44, 0.03, 0.04, K4, { half: true }));
+    }
+    return parts;
+  } },
+
+  la: { sky: 'haze', water: false, bg: false, draw: (lt) => {
+    const parts = [Tr(-1.0, 0, -0.4, 0.42, 0.2, 0, K1, { fill: 0.6 }), Tr(-0.15, 0, 0.45, 0.55, 1.05, 0, K1, { fill: 0.6 })];
+    for (let k = 0; k < 9; k++) parts.push(Rb(0.08 + k * 0.05, 0.3 + k * 0.012, 0.035, 0.065, K6, { fill: 0.6, b: 1.1 }));
+    [[-0.78, 0.72], [-0.52, 0.85], [0.62, 0.8], [0.86, 0.66]].forEach(([x, h], k) => parts.push(...palmParts(x, h, lt, K4, K3, k * 1.3)));
+    return parts;
+  } },
+
+  dublin: { sky: 'stars', water: true, bg: false, draw: (lt) => {
+    const parts = [Ac(0, -0.32, 0.75, 0.52, 1.02, PI - 1.02, 0.022, K5), Ac(0, -0.26, 0.75, 0.52, 1.02, PI - 1.02, 0.012, K5, { b: 0.7 })];
+    for (let k = -5; k <= 5; k++) { const x = k * 0.07, y = -0.32 + 0.52 * sqrt(max(0, 1 - pow(x / 0.75, 2))); parts.push(Ln(x, y, x, y + 0.06, 0.006, K5, { b: 0.6, wt: 0.03 })); }
+    for (const x of [-0.25, 0, 0.25]) { const y = -0.26 + 0.52 * sqrt(1 - pow(x / 0.75, 2)); parts.push(Ln(x, y, x, y + 0.14, 0.008, K5), Ci(x, y + 0.16, 0.025, 0.025, K6, { fill: 0.8, b: 1.3 })); }
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) parts.push(Rb(s * (0.6 + k * 0.14), 0, 0.13, 0.42 - k * 0.04, k % 2 ? K3 : K4, { fill: 0.5 }), Ac(s * (0.6 + k * 0.14), 0.08, 0.025, 0.04, 0, PI, 0.008, K6));
+    for (let k = 0; k < 4; k++) {
+      const f = fract(lt * 0.12 + k / 4), x = -0.3 + k * 0.2 + 0.05 * sin(lt + k), y = 0.35 + f * 0.6, bb = sin(PI * f);
+      parts.push(Ci(x, y, 0.025, 0.02, K6, { fill: 0.8, b: bb, wt: 0.05 }), Ln(x + 0.022, y, x + 0.022, y + 0.08, 0.008, K6, { b: bb, wt: 0.04 }));
+    }
+    return parts;
+  } },
+
+  singapore: { sky: 'stars', water: true, bg: true, draw: () => {
+    const parts = [];
+    for (const x of [-0.05, 0.17, 0.39]) parts.push(Rb(x, 0, 0.1, 0.55, K2, { fill: 0.45 }), Tr(x + 0.05, 0, x + 0.05, 0.55, x + 0.09, 0, K2, { fill: 0.4, b: 0.6 }));
+    parts.push(Rb(0.2, 0.55, 0.78, 0.035, K6, { fill: 0.6, b: 1.1 }), Ln(0.59, 0.57, 0.66, 0.53, 0.02, K6));
+    for (const [x, h] of [[-0.75, 0.32], [-0.6, 0.42], [-0.45, 0.28]]) parts.push(Ln(x, 0, x, h, 0.02, K4), Ac(x, h + 0.06, 0.09, 0.07, PI + 0.2, TAU - 0.2, 0.015, K3, { b: 1.2 }), Ln(x - 0.07, h + 0.03, x, h, 0.006, K3), Ln(x + 0.07, h + 0.03, x, h, 0.006, K3));
+    return parts;
+  } },
+
+  prague: { sky: 'stars', water: true, bg: false, draw: () => {
+    const parts = [Rb(0, 0.12, 0.18, 0.32, K4)];
+    for (const x of [-0.13, 0.13]) {
+      parts.push(Rb(x, 0.12, 0.11, 0.46, K4), Tr(x - 0.075, 0.58, x, 1.0, x + 0.075, 0.58, K4));
+      for (const s of [-1, 1]) parts.push(Ln(x + s * 0.065, 0.58, x + s * 0.065, 0.72, 0.01, K4), Ci(x + s * 0.065, 0.73, 0.012, 0.012, K5, { fill: 0.8 }));
+      parts.push(Ci(x, 1.01, 0.015, 0.015, K5, { fill: 0.8 }));
+    }
+    parts.push(Ln(-1.0, 0.12, 1.0, 0.12, 0.022, K5));
+    for (let k = -4; k <= 4; k++) parts.push(Ac(k * 0.24, 0, 0.1, 0.1, 0, PI, 0.02, K5, { b: 0.8 }));
+    parts.push(Rb(-0.85, 0.12, 0.12, 0.3, K5), Tr(-0.92, 0.42, -0.85, 0.55, -0.78, 0.42, K5));
+    return parts;
+  } },
+
+  seoul: { sky: 'stars', water: true, bg: true, draw: () => [
+    Ci(0, 0, 0.6, 0.32, K1, { half: true, fill: 0.6 }), Ln(0, 0.3, 0, 0.7, 0.03, K3), Ci(0, 0.72, 0.065, 0.04, K3, { fill: 0.5 }),
+    Ln(0, 0.76, 0, 1.05, 0.01, K3), Ci(0, 0.62, 0.035, 0.02, K6, { b: 1.2 }),
+    Rb(-0.62, 0, 0.1, 0.32, K2), Rb(-0.5, 0, 0.08, 0.42, K2), Rb(0.52, 0, 0.1, 0.38, K2), Rb(0.66, 0, 0.09, 0.28, K2),
+  ] },
+
+  kyoto: { sky: 'rain', water: false, bg: false, draw: () => {
+    const parts = [];
+    let y = 0;
+    for (let k = 0; k < 5; k++) {
+      const w = 0.42 - k * 0.055, h = 0.11 - k * 0.006;
+      parts.push(Rb(0, y, w * 0.55, h, K3, { fill: 0.45 }));
+      y += h;
+      parts.push(Tr(-w / 2, y, 0, y + 0.06, w / 2, y, K3, { fill: 0.55 }), Ln(-w / 2, y, -w / 2 - 0.03, y + 0.035, 0.012, K3), Ln(w / 2, y, w / 2 + 0.03, y + 0.035, 0.012, K3));
+      y += 0.02;
+    }
+    parts.push(Ln(0, y + 0.03, 0, y + 0.25, 0.01, K5));
+    for (let k = 0; k < 5; k++) parts.push(Ln(-0.025, y + 0.07 + k * 0.03, 0.025, y + 0.07 + k * 0.03, 0.006, K5, { wt: 0.02 }));
+    parts.push(Ln(0.5, 0, 0.5, 0.42, 0.035, K4), Ln(0.82, 0, 0.82, 0.42, 0.035, K4), Ln(0.43, 0.45, 0.89, 0.45, 0.04, K4), Ln(0.46, 0.35, 0.86, 0.35, 0.02, K4));
+    return parts;
+  } },
+};
+
+// Fill pixels i0 .. n-1 with a sky above y = floor (used by skyline, dunes, mountains).
+// kind: 'stars', 'sun', 'moon', 'rain', 'snow', 'haze' or 'none'.
+function skyFill(o, i0, n, r, { t, lt, A, kind, floor: F }) {
+  const [r0, r1, r2, r3, r4] = r;
+  for (let i = i0; i < n; i++) {
+    let x = (r1[i] * 2 - 1) * A * 1.05, y = F + r3[i] * (1.05 - F), c = 1, b, s = 0.5 + 0.6 * r4[i];
+    const tw = 0.5 + 0.5 * sin(t * (0.6 + r2[i] * 1.5) + r0[i] * 40);
+    if (kind === 'rain') {
+      const f = fract(r3[i] + lt * (0.55 + 0.25 * r2[i]));
+      y = 1.1 - f * 2.3 + r0[i] * 0.05; x += (1 - f) * 0.15;
+      c = K6; b = 0.1 + 0.25 * r2[i]; s *= 0.7;
+    } else if (kind === 'snow') {
+      const f = fract(r3[i] + lt * (0.05 + 0.05 * r2[i]));
+      y = 1.1 - f * 2.3; x += 0.05 * sin(lt * 0.8 + r0[i] * 20);
+      c = K6; b = 0.25 + 0.4 * r2[i]; s *= 1.2;
+    } else if (kind === 'sun' || kind === 'moon') {
+      const disc = r0[i] < 0.7, sun = kind === 'sun';
+      if (disc) {
+        const rho = sqrt(r2[i]), th = r1[i] * TAU, R = sun ? 0.22 : 0.12;
+        x = (sun ? 0.62 : 0.6) * min(A, 1.4) + R * rho * cos(th); y = (sun ? F + 0.28 : 0.68) + R * rho * sin(th);
+        if (y < F) y = F + (F - y) * 0.05;
+        c = sun ? 0.7 + 0.2 * (1 - rho) : 1; b = (sun ? 0.4 : 0.45) + 0.4 * (1 - rho) + (rho > 0.95 ? 0.4 : 0);
+      } else { b = 0.06 + 0.3 * tw * tw * (y > 0.3 ? 1 : 0.3); s *= 0.8; c = 0.9; }
+    } else if (kind === 'haze') {
+      x += 0.08 * sin(lt * 0.15 + r0[i] * 30); y = F + pow(r3[i], 1.5) * (1 - F) + 0.04 * sin(lt * 0.2 + r2[i] * 20);
+      c = K5; b = 0.06 + 0.22 * tw * (1 - (y - F) / (1.05 - F)); s *= 1.1;
+    } else if (kind === 'none') { b = 0; }
+    else { b = 0.06 + 0.45 * tw * tw * smooth(F, F + 0.5, y); s *= 0.8; c = 0.92 + 0.08 * r2[i]; }
+    o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+  }
 }
 
 export const SCENES = {
@@ -1153,6 +1537,295 @@ export const SCENES = {
           c = 0.4; b = 0.55 * (1 - f) * smooth(0, 0.1, f);
         }
         o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b; o.s[i] = s;
+      }
+    },
+  },
+
+  skyline: {
+    describe: 'A city skyline with its famous landmark, standing on the ground or on a river with a reflection. city picks the place: tokyo, paris, rome, rio, marrakech, newyork, london, sydney, capetown, berlin, bangkok, barcelona, lisbon, vancouver, toronto, mexico, dubai, havana, santorini, mumbai, la, dublin, singapore, prague, seoul, kyoto (or a list of two or three, like ["newyork","london"], side by side). Each city has its own colours and sky; sky ("stars", "sun", "moon", "rain", "snow", "haze", "none") and water (true/false) override them. train:true runs an elevated train across.',
+    params: { city: 'tokyo', sky: 'auto', water: 'auto', train: false, size: 1 },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const names = (Array.isArray(p.city) ? p.city : [p.city]).slice(0, 3);
+      const list = names.map((k) => CITIES[k] || CITIES.generic);
+      const N = list.length;
+      const sky = p.sky === 'auto' ? list[0].sky : p.sky;
+      const water = p.water === 'auto' ? list[0].water : !!p.water;
+      const G = water ? -0.45 : -0.55;
+      const sc = (N === 1 ? 1.2 : N === 2 ? 0.85 : 0.62) * p.size;
+      const d = N === 2 ? min(A * 0.42, 0.8) : min(A * 0.62, 1.15);
+      const xs = N === 1 ? [0] : N === 2 ? [-d, d] : [-d, 0, d];
+      const parts = [];
+      if (list.some((c) => c.bg)) {
+        const K = 14;
+        for (let k = 0; k < K; k++) {
+          const w = (2 * A / K), h = 0.12 + 0.38 * hash(k * 3.1 + 7);
+          parts.push(Rb(-A + (k + 0.5) * w, G, w * 0.8, h, K1, { b: 0.45, fill: 0.6, wt: 0.12 }));
+        }
+      }
+      list.forEach((c, j) => parts.push(...place(c.draw(lt), { x: xs[j], y: G, s: sc })));
+      parts.push(Ln(-A * 1.05, G, A * 1.05, G, 0.008, K5, { b: 0.5, wt: 0.3 }));
+      if (p.train) {
+        const ty = G + 0.13, span = 2 * A + 1.4, cx = -span / 2 + fract(lt * 0.045 + 0.3) * span;
+        parts.push(Ln(-A * 1.05, ty - 0.01, A * 1.05, ty - 0.01, 0.012, K5, { b: 0.6, wt: 0.25 }));
+        for (let k = -4; k <= 4; k++) parts.push(Ln(k * A / 4, G, k * A / 4, ty - 0.01, 0.014, K1, { b: 0.6, wt: 0.04 }));
+        parts.push(Rb(cx, ty, 0.95, 0.075, K6, { fill: 0.55, b: 1.1 }), Rb(cx, ty + 0.03, 0.88, 0.022, K5, { fill: 0.95, b: 1.3 }), Ci(cx + 0.47, ty + 0.035, 0.03, 0.038, K6, { fill: 0.6 }));
+      }
+      const nP = floor(n * (water ? 0.64 : 0.8)), nR = water ? floor(n * 0.16) : 0;
+      drawParts(o, nP, r, parts);
+      for (let i = nP; i < nP + nR; i++) { // reflection in the water
+        const j = floor(r1[i] * nP);
+        let x = o.x[j], y = o.y[j], b = o.b[j];
+        if (y >= G) { y = G - (y - G) * 0.5; b *= 0.3 * (1 - min(1, (G - y) * 1.4)); }
+        else { y = G - r3[i] * 0.4; b = 0.1; }
+        x += 0.012 * sin(y * 60 + t * 2.2) * (1 + (G - y) * 2);
+        o.x[i] = x; o.y[i] = y; o.b[i] = max(0.03, b); o.c[i] = o.c[j]; o.s[i] = o.s[j];
+      }
+      skyFill(o, nP + nR, n, r, { t, lt, A, kind: sky, floor: G });
+    },
+  },
+
+  dunes: {
+    describe: 'Golden desert dunes rolling to the horizon under a big low sun (moon:true for a night desert), with a camel caravan walking slowly along a ridge and gold spice haze drifting in the air. Desert, sand, dunes, heat, Marrakech, Dubai.',
+    params: { camels: 3, moon: false },
+    fill(o, n, { t, lt, A, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const ridge = (k, x) => 0.05 - 0.19 * k + 0.07 * sin(x * (1.5 + 0.4 * k) + k * 1.7 + 0.02 * lt) + 0.035 * sin(x * 3.1 + k * 2.3);
+      const nC = floor(n * 0.14), nS = floor(n * 0.12), nD = floor(n * 0.62);
+      const parts = [];
+      const C = max(0, min(5, floor(p.camels)));
+      for (let k = 0; k < C; k++) {
+        const cx = -0.55 + k * 0.24 + 0.025 * lt, cy = ridge(1, cx) + 0.005, ph = lt * 2.4 + k * 1.3;
+        const cam = [
+          Ci(0, 0.13, 0.1, 0.055, K6, { fill: 0.6 }), Ci(-0.01, 0.19, 0.05, 0.04, K6, { half: true, fill: 0.6 }),
+          Ln(0.08, 0.15, 0.13, 0.24, 0.025, K6), Ci(0.15, 0.24, 0.03, 0.018, K6, { fill: 0.6 }),
+          Ln(-0.09, 0.12, -0.12, 0.07, 0.01, K6, { wt: 0.02 }),
+        ];
+        for (const [lx, o2] of [[-0.06, 0], [-0.03, PI], [0.04, PI], [0.07, 0]]) cam.push(Ln(lx, 0.1, lx + 0.02 * sin(ph + o2), 0, 0.016, K6));
+        parts.push(...place(cam, { x: cx, y: cy, s: 0.6 }));
+      }
+      if (C) drawParts(o, nC, r, parts);
+      const i1 = C ? nC : 0;
+      for (let i = i1; i < i1 + nS; i++) { // sun or moon
+        const rho = sqrt(r2[i]), th = r1[i] * TAU;
+        const R = p.moon ? 0.13 : 0.34, cx = p.moon ? 0.55 : 0.3, cy = p.moon ? 0.62 : 0.02;
+        o.x[i] = cx + R * rho * cos(th); o.y[i] = cy + R * rho * sin(th);
+        o.c[i] = p.moon ? 1 : 0.72 + 0.2 * (1 - rho); o.b[i] = (p.moon ? 0.7 : 0.45) + 0.3 * (1 - rho) + (rho > 0.97 ? 0.3 : 0); o.s[i] = 0.7 + 0.6 * r4[i];
+      }
+      for (let i = i1 + nS; i < i1 + nS + nD; i++) { // dunes, far to near
+        const k = floor(pow(r0[i], 0.8) * 4.999), x = (r1[i] * 2 - 1) * A * 1.05;
+        const top = ridge(k, x), dep = pow(r3[i], 1.6) * 0.3;
+        const slope = ridge(k, x + 0.02) - ridge(k, x - 0.02);
+        o.x[i] = x; o.y[i] = top - dep;
+        o.c[i] = p.moon ? 0.25 + 0.1 * k : 0.6 + 0.06 * k + (slope < 0 ? 0.08 : 0);
+        o.b[i] = (dep < 0.01 ? 0.85 : 0.18 + 0.25 * (1 - dep / 0.3)) * (slope < 0 ? 1.1 : 0.75) * (0.75 + 0.07 * k);
+        o.s[i] = 0.55 + 0.6 * r4[i];
+      }
+      skyFill(o, i1 + nS + nD, n, r, { t, lt, A, kind: p.moon ? 'stars' : 'haze', floor: -0.2 });
+    },
+  },
+
+  mountains: {
+    describe: 'Snowy mountain peaks under a starry night sky. aurora:true fills the sky with slowly waving green-blue northern lights; train:true sends a little train across a stone viaduct in front; snow:true adds falling snow. Mountains, northern lights, Reykjavík, Switzerland, "mountains high".',
+    params: { aurora: false, train: false, snow: false },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const G = p.train ? -0.5 : -0.62;
+      const far = [[-1.5, 0.75, 0.6], [-0.75, 1.0, 0.55], [0.05, 0.82, 0.5], [0.8, 1.1, 0.6], [1.55, 0.8, 0.55]];
+      const near = [[-1.1, 0.42, 0.7], [-0.2, 0.36, 0.6], [0.6, 0.45, 0.7], [1.4, 0.38, 0.6]];
+      const ridge = (list, x) => {
+        let y = 0;
+        for (const [px, h, w] of list) y = max(y, h * (1 - abs(x - px) / w));
+        return G + y + 0.012 * sin(x * 23) + 0.008 * sin(x * 47);
+      };
+      let i0 = 0;
+      if (p.train) {
+        const dy = G - 0.1, parts = [Ln(-A * 1.05, dy, A * 1.05, dy, 0.025, K4, { wt: 0.5 })];
+        for (let k = -6; k <= 6; k++) parts.push(Ac(k * 0.3, dy - 0.4, 0.11, 0.34, 0, PI, 0.022, K4, { b: 0.7, wt: 0.12 }));
+        const span = 2 * A + 1.2, cx = -span / 2 + fract(lt * 0.05 + 0.4) * span;
+        for (let k = 0; k < 4; k++) parts.push(Rb(cx - k * 0.2, dy + 0.015, 0.18, 0.08, K3, { fill: 0.6, b: 1.1 }), Rb(cx - k * 0.2, dy + 0.06, 0.13, 0.02, K6, { fill: 0.9 }));
+        i0 = floor(n * 0.16);
+        drawParts(o, i0, r, parts);
+      }
+      const nM = floor(n * (p.aurora ? 0.42 : 0.62));
+      for (let i = i0; i < i0 + nM; i++) {
+        const isNear = r0[i] < 0.35, list = isNear ? near : far;
+        const x = (r1[i] * 2 - 1) * A * 1.05, top = ridge(list, x), dep = pow(r3[i], 2.4) * (top - G + 0.02);
+        const y = top - dep, hgt = top - G;
+        const snow = !isNear && hgt > 0.45 && dep < 0.06 + 0.25 * (hgt - 0.45);
+        o.x[i] = x; o.y[i] = y;
+        o.c[i] = snow ? K6 : isNear ? K2 : K1 + 0.04;
+        o.b[i] = snow ? 0.6 + 0.4 * (1 - dep / 0.3) : dep < 0.01 ? 0.8 : (isNear ? 0.2 : 0.38) + 0.15 * r2[i];
+        o.s[i] = 0.55 + 0.6 * r4[i];
+      }
+      i0 += nM;
+      if (p.aurora) {
+        const nA = floor(n * 0.4);
+        for (let i = i0; i < i0 + nA; i++) {
+          const k = floor(r0[i] * 3), x = (r1[i] * 2 - 1) * A * 1.05;
+          const base = 0.12 + 0.12 * k + 0.16 * sin(x * 1.1 + lt * 0.2 + k * 2) + 0.06 * sin(x * 2.9 - lt * 0.3 + k);
+          const h = pow(r3[i], 1.4) * (0.5 + 0.15 * sin(x * 2 + lt * 0.3 + k));
+          const ray = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(x * 16 + k * 5 + lt * 0.35 + 0.8 * sin(x * 3 + lt * 0.2)), 2);
+          o.x[i] = x + 0.02 * sin(lt * 0.5 + h * 6); o.y[i] = base + h;
+          o.c[i] = h > 0.3 && r2[i] < 0.6 ? K3 : K2; o.b[i] = (0.2 + 0.8 * (1 - h / 0.65)) * ray * (0.85 + 0.15 * intensity);
+          o.s[i] = 0.6 + 0.8 * r4[i];
+        }
+        i0 += nA;
+      }
+      skyFill(o, i0, n, r, { t, lt, A, kind: p.snow ? 'snow' : 'stars', floor: G + 0.2 });
+    },
+  },
+
+  lounge: {
+    describe: 'The Coconut Lounge: a hammock swinging gently between two palm trees, a deck chair with a coconut drink beside it, and a warm sunset sun sinking into a calm sea. Home, relaxing, island, the end of every journey.',
+    params: { size: 1, sun: true },
+    fill(o, n, { t, lt, A, r, p, intensity }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const H = -0.18; // horizon
+      const S = p.size;
+      const parts = [];
+      const p1 = [-0.95, -0.62], p2 = [-0.1, -0.62];
+      const lean = [[-0.12, 1.12], [0.12, 1.0]];
+      const tops = [];
+      [p1, p2].forEach(([bx, by], k) => {
+        const sw = 0.025 * sin(lt * 0.9 + k * 2);
+        const tx = bx + lean[k][0] + sw, ty = by + lean[k][1];
+        const mx = bx + lean[k][0] * 0.3, my = by + lean[k][1] * 0.5;
+        parts.push(Ln(bx, by, mx, my, 0.045, K4, { b: 0.85 }), Ln(mx, my, tx, ty, 0.035, K4, { b: 0.85 }));
+        for (let f = 0; f < 8; f++) {
+          const a = PI * (-0.12 + f * 0.17) + 0.07 * sin(lt * 1.2 + f + k);
+          const ex = tx + cos(a) * 0.2, ey = ty + sin(a) * 0.1;
+          parts.push(Ln(tx, ty, ex, ey, 0.028, K2), Ln(ex, ey, ex + cos(a) * 0.13, ey - 0.1, 0.022, K2, { b: 0.85 }));
+        }
+        for (let c = 0; c < 3; c++) parts.push(Ci(tx + (c - 1) * 0.035, ty - 0.04, 0.025, 0.025, K4, { fill: 0.7 }));
+        tops.push([bx + lean[k][0] * 0.22, by + lean[k][1] * 0.42]);
+      });
+      // hammock
+      const [h1, h2] = tops, sway = 0.03 * sin(lt * 0.8);
+      const hx = (h1[0] + h2[0]) / 2 + sway, hw = (h2[0] - h1[0]) / 2 - 0.08, hy = (h1[1] + h2[1]) / 2;
+      parts.push(Ln(h1[0], h1[1], hx - hw, hy - 0.02, 0.008, K5, { b: 0.7 }), Ln(h2[0], h2[1], hx + hw, hy - 0.02, 0.008, K5, { b: 0.7 }));
+      parts.push(Ac(hx, hy - 0.02, hw, 0.13, PI, TAU, 0.03, K3, { b: 1.1 }), Ac(hx, hy - 0.02, hw, 0.08, PI, TAU, 0.012, K3, { b: 0.7 }));
+      for (let k = 1; k < 8; k++) { const a = PI + k / 8 * PI; parts.push(Ln(hx + hw * cos(a), hy - 0.02 + 0.13 * sin(a), hx + hw * cos(a), hy - 0.06 + 0.13 * sin(a), 0.006, K5, { b: 0.6, wt: 0.02 })); }
+      // deck chair and drink
+      const cx = 0.3, cy = -0.62;
+      parts.push(Ln(cx - 0.06, cy + 0.09, cx + 0.2, cy + 0.09, 0.022, K6), Ln(cx - 0.06, cy + 0.09, cx - 0.2, cy + 0.32, 0.022, K6), // seat and back
+        Ln(cx - 0.06, cy + 0.09, cx + 0.01, cy, 0.018, K6), Ln(cx + 0.19, cy + 0.09, cx + 0.21, cy, 0.018, K6), Ln(cx - 0.16, cy + 0.25, cx - 0.12, cy, 0.016, K6), // legs
+        Ln(cx - 0.05, cy + 0.11, cx + 0.19, cy + 0.11, 0.035, K3, { b: 0.7 }), Ln(cx - 0.07, cy + 0.11, cx - 0.19, cy + 0.31, 0.035, K3, { b: 0.7 })); // striped cloth
+      const dx = 0.56;
+      parts.push(Ln(dx - 0.06, cy + 0.12, dx + 0.06, cy + 0.12, 0.015, K6), Ln(dx, cy, dx, cy + 0.12, 0.012, K6),
+        Ci(dx, cy + 0.17, 0.045, 0.045, K4, { fill: 0.6 }), Ln(dx + 0.01, cy + 0.2, dx + 0.05, cy + 0.29, 0.007, K6), Tr(dx - 0.06, cy + 0.27, dx - 0.01, cy + 0.32, dx + 0.04, cy + 0.27, K3, { fill: 0.6 }));
+      const nP = floor(n * 0.58);
+      drawParts(o, nP, r, place(parts, { s: S, y: 0 }));
+      const sx = 0.85, sR = 0.3, sy = H + 0.1;
+      for (let i = nP; i < n; i++) {
+        const v = r0[i];
+        let x, y, c, b, s = 0.6 + 0.7 * r4[i];
+        if (v < 0.3 && p.sun) { // sun above the horizon
+          const rho = sqrt(r2[i]), th = r1[i] * TAU;
+          x = sx + sR * rho * cos(th); y = sy + sR * rho * sin(th);
+          c = 0.7 + 0.2 * (1 - rho); b = 0.55 + 0.5 * (1 - rho) + (rho > 0.95 ? 0.4 : 0);
+          if (y < H) { // its reflection: shimmering stripes on the sea
+            const d = (H - y) * 1.2, row = floor(d / 0.035);
+            y = H - 0.01 - row * 0.035; x = sx + (x - sx) * (0.9 - d * 0.8) + 0.03 * sin(row * 3 + t * 1.2); b *= 0.45 * (1 - d * 1.5);
+          }
+        } else if (v < 0.72) { // sea with a gold path
+          const yy = H - pow(r3[i], 1.3) * 0.45;
+          const path = r2[i] < 0.45 && p.sun;
+          const row = floor((H - yy) / 0.035);
+          x = path ? sx + (r1[i] - 0.5) * 0.5 * (0.5 + 0.5 * sin(row * 2.3 + t * 0.9)) : (r1[i] * 2 - 1) * A * 1.05;
+          y = path ? H - 0.01 - row * 0.035 : yy + 0.006 * sin(x * 30 + t * 1.6);
+          const sh = 0.5 + 0.5 * sin(x * 22 - t * 1.3 + yy * 40);
+          c = path ? 0.8 : 0.33; b = path ? 0.25 + 0.6 * sh * sh : 0.16 + 0.3 * sh;
+        } else if (v < 0.9) { // sand
+          x = (r1[i] * 2 - 1) * A * 1.05; const top = -0.6 + 0.04 * sin(x * 2.5);
+          y = top - pow(r3[i], 1.4) * 0.45;
+          c = 0.83; b = 0.12 + 0.18 * r2[i] + (y > top - 0.01 ? 0.3 : 0);
+        } else { // first stars and warm sky glow
+          x = (r1[i] * 2 - 1) * A; y = H + 0.1 + r3[i] * 0.9;
+          const tw = 0.5 + 0.5 * sin(t * (0.7 + r2[i]) + r4[i] * 30);
+          c = y > 0.5 ? 1 : 0.5; b = y > 0.5 ? 0.15 + 0.4 * tw * tw : 0.06 + 0.05 * tw; s *= 0.8;
+        }
+        o.x[i] = x; o.y[i] = y; o.c[i] = c; o.b[i] = b * (0.9 + 0.1 * intensity); o.s[i] = s;
+      }
+    },
+  },
+
+  passport: {
+    describe: 'An open passport seen from above. Travel stamps (rings, boxes and little planes) press down one after another in different colours, and every few seconds a page turns slowly. Passports, stamps, travel, "passport pages turning", "stamped".',
+    params: { every: 0.9, turn: 6 },
+    fill(o, n, { lt, r, p }) {
+      const PW = 0.62, PH = 0.82;
+      const parts = [
+        Rb(-PW / 2 - 0.01, -PH / 2, PW, PH, K6, { fill: 0.25, b: 0.45 }), Rb(PW / 2 + 0.01, -PH / 2, PW, PH, K6, { fill: 0.25, b: 0.45 }),
+        Ln(0, -PH / 2, 0, PH / 2, 0.012, K5, { b: 0.6 }),
+      ];
+      for (let k = 0; k < 4; k++) parts.push(Ln(-PW + 0.06, -0.33 + k * 0.03, -PW + 0.3, -0.33 + k * 0.03, 0.006, K6, { b: 0.3, wt: 0.03 }));
+      const stamps = [[-0.36, 0.2, 0, K3], [0.3, 0.22, 1, K2], [-0.2, -0.12, 2, K4], [0.36, -0.15, 0, K5], [-0.42, -0.2, 1, K2], [0.15, 0.02, 2, K3], [-0.12, 0.26, 1, K5], [0.45, 0.28, 2, K4]];
+      stamps.forEach(([x, y, type, c], k) => {
+        const age = lt - 0.3 - k * p.every, on = smooth(0, 0.35, age), sc = 1 + 0.35 * (1 - on);
+        const bb = 1.1 * on, rot = (hash(k + 3) - 0.5) * 0.6;
+        const g = { x, y, s: sc * 0.85, rot };
+        if (type === 0) parts.push(...place([Ci(0, 0, 0.11, 0.11, c, { fill: 0.05, b: bb, wt: 0.3 }), Ci(0, 0, 0.085, 0.085, c, { fill: 0.02, b: bb * 0.8, wt: 0.2 }), Ln(-0.05, 0.015, 0.05, 0.015, 0.012, c, { b: bb, wt: 0.05 }), Ln(-0.04, -0.02, 0.04, -0.02, 0.01, c, { b: bb, wt: 0.04 })], g));
+        else if (type === 1) parts.push(...place([Rb(0, -0.06, 0.24, 0.12, c, { fill: 0.05, b: bb, wt: 0.3 }), Ln(-0.08, 0.02, 0.08, 0.02, 0.012, c, { b: bb, wt: 0.05 }), Ln(-0.06, -0.02, 0.06, -0.02, 0.01, c, { b: bb, wt: 0.04 })], g));
+        else parts.push(...place([Ci(0, 0, 0.1, 0.1, c, { fill: 0.05, b: bb, wt: 0.25 }), Ln(-0.06, -0.01, 0.06, 0.01, 0.018, c, { b: bb, wt: 0.06 }), Ln(-0.01, -0.045, 0.02, 0.045, 0.014, c, { b: bb, wt: 0.05 }), Ln(-0.055, -0.02, -0.04, 0.015, 0.01, c, { b: bb, wt: 0.03 })], g));
+      });
+      const ph = fract(lt / p.turn), flip = smooth(0.55, 0.85, ph) * PI;
+      const w = PW * cos(flip), cxp = w / 2 + 0.01 * Math.sign(w);
+      parts.push(Rb(cxp, -PH / 2 + 0.01 * sin(flip), abs(w), PH, K6, { fill: 0.12, b: 0.25 + 0.35 * sin(flip), wt: 0.5 }));
+      drawParts(o, n, r, place(parts, { s: 1.05, rot: -0.04 }));
+    },
+  },
+
+  route: {
+    describe: 'A spinning dotted globe with glowing flight paths arcing from city to city, a little plane gliding along each path in turn and pins where it lands. Travel, flight routes, "across the globe", "everywhere I roam", journeys.',
+    params: { size: 1, spin: 0.15, leg: 2.2 },
+    fill(o, n, { lt, r, p }) {
+      const [r0, r1, r2, r3, r4] = r;
+      const R = 0.58 * p.size, tilt = 0.35, ct = cos(tilt), st = sin(tilt), rot = lt * p.spin;
+      const proj = (X, Y, Z) => { // turn around the pole, tilt, return screen x, y and depth
+        const c = cos(rot), s = sin(rot);
+        const x1 = X * c + Z * s, z1 = -X * s + Z * c;
+        return [x1 * R, (Y * ct - z1 * st) * R, Y * st + z1 * ct];
+      };
+      const ll = (la, lo) => [cos(la) * cos(lo), sin(la), cos(la) * sin(lo)];
+      const cities = [[0.62, 2.4], [0.85, -0.1], [0.73, 0.2], [-0.4, 0.75], [-0.6, -2.6], [0.4, 1.4], [0.35, 0.4], [-0.1, -1.4], [0.62, 2.4]];
+      const legs = cities.length - 1, cur = lt / p.leg;
+      const land = (la, lo) => sin(lo * 2.2 + 1) * cos(la * 2.6) + 0.5 * sin(lo * 4.1 + la * 3.3) > 0.35;
+      for (let i = 0; i < n; i++) {
+        const v = r0[i];
+        let x, y, z, c, b, s = 0.55 + 0.7 * r4[i];
+        if (v < 0.62) {
+          const Y = r1[i] * 2 - 1, lo = r2[i] * TAU, la = Math.asin(Y);
+          [x, y, z] = proj(...ll(la, lo));
+          const L = land(la, lo);
+          c = L ? K5 : K2; b = z > 0 ? (L ? 0.35 + 0.55 * z : 0.12 + 0.3 * z) : 0.05;
+        } else if (v < 0.92) {
+          const k = floor(r1[i] * legs), u = r2[i];
+          const a = ll(...cities[k]), bb = ll(...cities[k + 1]);
+          let X = a[0] + (bb[0] - a[0]) * u, Y = a[1] + (bb[1] - a[1]) * u, Z = a[2] + (bb[2] - a[2]) * u;
+          const m = Math.hypot(X, Y, Z) || 1, lift = (1 + 0.22 * sin(PI * u)) / m;
+          [x, y, z] = proj(X * lift, Y * lift, Z * lift);
+          const shown = cur - k >= u;
+          const dash = fract(u * 14) < 0.55 ? 1 : 0.3;
+          c = K3 + (k % 2) * (K4 - K3); b = shown ? (z > -0.2 ? 0.95 : 0.2) * dash : 0;
+        } else if (v < 0.97) { // pins at the cities reached
+          const k = min(legs, floor(r1[i] * (legs + 1)));
+          const [X, Y, Z] = ll(...cities[k]);
+          [x, y, z] = proj(X * 1.02, Y * 1.02, Z * 1.02);
+          const th = r2[i] * TAU, rr = 0.025 * sqrt(r3[i]);
+          x += rr * cos(th); y += rr * sin(th);
+          c = K6; b = z > 0 ? 1.1 * smooth(k, k + 0.3, cur) : 0;
+        } else { // the plane at the head of the current path
+          const k = min(legs - 1, floor(cur)), u = min(1, cur - k);
+          const a = ll(...cities[k]), bb = ll(...cities[k + 1]);
+          let X = a[0] + (bb[0] - a[0]) * u, Y = a[1] + (bb[1] - a[1]) * u, Z = a[2] + (bb[2] - a[2]) * u;
+          const m = Math.hypot(X, Y, Z) || 1, lift = (1 + 0.22 * sin(PI * u)) / m;
+          [x, y, z] = proj(X * lift, Y * lift, Z * lift);
+          const th = r2[i] * TAU, rr = 0.03 * sqrt(r3[i]);
+          x += rr * cos(th); y += rr * sin(th) * 0.6;
+          c = K6; b = 1.3;
+        }
+        o.x[i] = x; o.y[i] = y + 0.02; o.c[i] = c; o.b[i] = b; o.s[i] = s;
       }
     },
   },
