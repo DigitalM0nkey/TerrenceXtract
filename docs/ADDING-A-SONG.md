@@ -65,6 +65,12 @@ The worked examples are the songs already on the site. Open their
   biscuit", and tuba and accordion scenes for the instrumental bridge.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
+- `public/songs/to-be-sure-to-be-sure/`: Irish pub oompah singalong made of
+  limericks (short lines 1 to 2 seconds apart). Each limerick is one or two
+  scenes that tell a little story inside the scene (Sean trips over a stool and
+  spills his pint, a lad hesitates at a cliff edge and then leaps), and the
+  shouted "To be sure, to be sure!" always comes back as the same `shamrock`
+  scene with `text`.
 - `public/songs/the-only-constant-is-change/`: reflective folk-pop song about
   change, earthy greens and river blues, lots of morphing (`reshape` turns one
   shape into the next), and a final chorus that warms into fire orange with
@@ -462,6 +468,7 @@ Fill it in like this:
    | Stage show, office comedy (Fake It Till You Make It) | `#050818 #0f1c4d #2c4fa3 #ff2d87 #ff8cc0 #ffc531 #fff4d8` |
    | Theatre, candlelight, velvet curtains (Change Is Constant) | `#120406 #4a0d14 #8e1b22 #c8402a #e0912f #f4c85a #fff1d0` |
    | Sunny brass parade, gold, cherry red, sky blue (Oom Pa Pa the Bright Side Way) | `#0b1026 #1d3f8a #3fa7e6 #d62839 #e8a317 #ffd34d #fff6dc` |
+   | Irish pub, emerald, gold and warm wood (To Be Sure To Be Sure) | `#0b1f14 #5a3418 #0f7a45 #3fbf6a #c8862e #f2c14e #fff4dc` |
    | Neon city blues into a warm lantern-lit night (Escape to the Coconut Lounge) | `#0a0a1e #1f2266 #1f9fb8 #e04f86 #ff9a4a #ffcf6a #fff4de` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
@@ -757,6 +764,26 @@ Go through `lyrics.lrc` line by line and make a scene list:
    again), "hop"/"skip"/"dance through life" → `hopskip`, and a brass or
    clarinet `[Dance Break]` → `bandstand`. `clap your hands` → `hands` with
    `"count": 5`.
+   Irish pub and folk words: "pub"/"gather round"/"pull up a chair"/"kick
+   open the door"/"knock" → `pub` (`"open": true`, `openAt` is the seconds
+   from the scene start to the word "open" or "door"), "pint"/"raise your
+   glass"/"mates"/"here's to" → `pint` (`raiseAt` is when the glasses clink),
+   "jig"/"dance"/"wooden floor" → `jig` (`count` 1 to 3; `"rain": true` for
+   "dance through the rain"; `"stool": true, "pint": true` and `trip` for a
+   tumble that ends in laughter), "baker"/"pies"/"line the street" → `bakery`
+   (`mode` "baker", "pies" or "queue"), "fiddle"/"by the sea"/"fish"/"gulls"/
+   "crabs" → `fiddler` (`fishAt`, `gullsAt`, `crabAt` bring each one in on its
+   word), "the tuba goes boom" → `boomtuba` (`text` is the floating word),
+   "luck"/"Ireland"/"to be sure" → `shamrock` (`text` for the shouted hook),
+   "try"/"take the leap"/"feared"/"wait" → `cliffleap` (`jumpAt` for the
+   jump; `-1` keeps the lad hesitating at the edge).
+   **Limericks and other fast short lines** (1 to 2 seconds each): give a
+   whole limerick one or two scenes and let the story happen inside the scene
+   with its timing options, rather than changing scene on every line.
+   **Options that say "seconds from the scene start"** (`trip`, `jumpAt`,
+   `openAt`, `raiseAt`, `fishAt`, `sipAt`...) are the lyric time of the word
+   minus the scene's `at`. Example: the scene starts at `"at": 21.89` and
+   "tripped" is sung at 22.8, so `"trip": 0.9`.
 3. If nothing fits, use `mandala`, `breeze` or `galaxy` for calm songs, or `face`
    or `gas` for funny ones. Use `text` for a short shouted phrase or something
    hard to draw, like counting `["1","2","3"]` or `"NOT ME!"`. Keep each word
