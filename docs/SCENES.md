@@ -12,7 +12,7 @@ Every scene entry in a song.json can also use these engine options:
 | `intensity` | 1 | Energy of the scene: brighter and faster motion. Use 1.3 to 1.6 for choruses, 0.8 for very quiet parts. |
 | `note` | | Free text for humans, usually the lyric. Ignored by the engine. |
 
-## The 61 scenes
+## The 70 scenes
 
 ### `dust`
 
@@ -312,9 +312,9 @@ Example: `{ "at": 12.0, "scene": "blocks", "every": 0.45 }`
 
 ### `tree`
 
-A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. Trees, strength, roots, swaying, nature, calm.
+A big strong old tree with a round leafy crown, gently swaying in the breeze, with a few leaves blowing past. bend (0..1) adds a strong wind that bends the whole tree far over and lets it spring back, again and again, without breaking. Trees, strength, roots, swaying, nature, calm, "bend, don't break".
 
-Options: `size` (default 1), `wind` (default 1)
+Options: `size` (default 1), `wind` (default 1), `bend` (default 0)
 
 Example: `{ "at": 12.0, "scene": "tree", "size": 1 }`
 
@@ -501,4 +501,76 @@ The meal takes off: a carton of fries rises up with a warm rocket flame under it
 Options: `size` (default 1), `rise` (default 6)
 
 Example: `{ "at": 12.0, "scene": "launch", "size": 1 }`
+
+### `puzzle`
+
+A jigsaw puzzle made of glowing pieces. mode "build" (default) flies scattered pieces into place one by one; "spill" breaks a finished puzzle apart into drifting pieces; "both" spills it, then rebuilds it rebuildAt seconds in. Puzzles, pieces, a mess, plans, fixing things, "reset", rebuilding.
+
+Options: `mode` (default "build"), `build` (default 3), `rebuildAt` (default 3), `cols` (default 4), `rows` (default 3), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "puzzle", "mode": "build" }`
+
+### `map`
+
+A folded paper map seen from above, with roads, a lake and a gold X. A dotted trail walks across it in walk seconds, takes a wrong turn at a crossroads and wanders right off the edge of the map (wrong:false heads to the X instead). Maps, wrong turns, detours, journeys, "off the map", "different road".
+
+Options: `walk` (default 4.5), `wrong` (default true), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "map", "walk": 4.5 }`
+
+### `door`
+
+A plain door in a grey wall slams shut slamAt seconds in (with a little shudder), then window:true builds a bright window beside it from buildAt seconds, its frame drawing itself in and warm light pouring through onto the floor. "A door slammed in my face", closed doors, new openings, "built a window".
+
+Options: `slamAt` (default 0.6), `window` (default true), `buildAt` (default 2.2), `build` (default 2), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "door", "slamAt": 0.6 }`
+
+### `blueprint`
+
+A blueprint: a faint grid on which crisp white lines draw themselves one stroke at a time (every seconds per stroke) into the plan of a house with windows, a door, measurements and a compass, a glowing pen tip leading the way. Plans, design, redesign, "a new blueprint line", building something new.
+
+Options: `every` (default 0.18), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "blueprint", "every": 0.18 }`
+
+### `storm`
+
+A storm: dark rolling clouds, slanting rain and rippling puddles, and in the middle a glowing figure dancing happily in the rain. sun (0..1) lets golden light break through the clouds over the first few seconds. Storms, rain, "dancing in the rain", chaos, keeping your light.
+
+Options: `sun` (default 0), `rain` (default 1), `speed` (default 1)
+
+Example: `{ "at": 12.0, "scene": "storm", "sun": 0 }`
+
+### `surf`
+
+A big curling wave rolling in, its lip spilling foam and spray, with a surfer riding along its face on a board, arms out for balance. Waves, surfing, "learn how to ride", riding the tide, going with the flow.
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "surf", "speed": 1 }`
+
+### `bounce`
+
+A figure tumbles down from the top, lands on a springy line, bounces back up in big slow arcs, then stands tall with arms raised while gold sparks rise. speed scales how fast it all happens (the whole fall-and-bounce takes about 3.5 s at speed 1). Falling, "bounce back", getting up again, resilience.
+
+Options: `speed` (default 1), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "bounce", "speed": 1 }`
+
+### `stairs`
+
+An endless glowing staircase climbing up to the right, steps turning from teal to gold as they rise, with a figure steadily climbing one step every `every` seconds toward a warm sun. Climbing, "aim higher", "climb higher", progress, every step, levelling up.
+
+Options: `every` (default 0.6), `size` (default 1)
+
+Example: `{ "at": 12.0, "scene": "stairs", "every": 0.6 }`
+
+### `empire`
+
+An empire rising: a city of towers grows up out of the ground one building after another over rise seconds, windows lighting up gold as they climb, the tallest one in the middle topped with a spire and a crown, with warm rays fanning out behind. "Build an empire", building something big, success, victory, finales.
+
+Options: `rise` (default 5), `size` (default 1), `crown` (default true)
+
+Example: `{ "at": 12.0, "scene": "empire", "rise": 5 }`
 

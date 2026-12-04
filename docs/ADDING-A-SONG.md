@@ -28,6 +28,12 @@ The worked examples are the songs already on the site. Open their
 - `public/songs/safe-at-home/`: gentle children's song with two named
   characters (a koala and a little princess), a bus, a cosy house and a
   "no, no, no" chorus. Soft pastel palette, slow morphs, nothing scary.
+- `public/songs/adapt-and-move-on/`: anthemic pop song about setbacks and
+  bouncing back. A glowing stick figure in several scenes (dancing in a
+  `storm`, `surf`, `bounce`, climbing `stairs`), story scenes for each verse
+  line (`puzzle`, `map`, `door`, `blueprint`), a shouted hook spelled with
+  `text`, and a city of towers (`empire`) for the big finish. Colours move from
+  stormy grey-blue (low `c`) to teal, orange and gold.
 - `public/songs/coconova-calypso/`: calypso version with a velvet night palette,
   steel drums, a sailboat sailing away, and night scenes for the breakdown.
 
@@ -193,7 +199,32 @@ Compare the two lists and fix these problems by hand in `lyrics.lrc`:
 6. **Sung words that are not in the lyrics** (an intro ad-lib like "I love...
    Coconova" before the first verse) are fine to leave out of `lyrics.lrc`, but
    give them a matching scene in Step 5.
-7. **An `ok` line can still be early.** When a song's hook is also sung just
+7. **A whole section can go unheard.** If a run of lines is marked `~` and
+   the heard words show a long gap (for example 15 seconds with nothing but
+   "You"), Whisper skipped that part. Listen to just that part again: cut it
+   out, separate the vocals and transcribe it with the expected words as a hint.
+   The times printed are song times; copy them into `lyrics.lrc`. Only trust
+   words that land in the gap in the right order; the hint can make Whisper
+   "hear" words that are not there.
+
+   ```bash
+   ffmpeg -y -ss 137 -t 20 -i public/songs/<slug>/audio.mp3 /tmp/part.wav
+   demucs --two-stems=vocals -n htdemucs -d cpu -o /tmp/sep /tmp/part.wav
+   ffmpeg -y -i /tmp/sep/htdemucs/part/vocals.wav -ar 16000 -ac 1 /tmp/v16.wav
+   python -c "
+   import soundfile as sf; from faster_whisper import WhisperModel
+   a, _ = sf.read('/tmp/v16.wav', dtype='float32')
+   segs, _ = WhisperModel('medium', device='cpu', compute_type='int8').transcribe(
+       a, language='en', word_timestamps=True, initial_prompt='PUT THE MISSING LYRIC LINES HERE')
+   [print(round(w.start + 137, 2), w.word) for s in segs for w in s.words]"
+   ```
+
+   Change `137` (both places) to the start of the gap.
+8. **A chant that is not in the lyrics** (a bridge of "whoa-oh" before the
+   written bridge lines) needs no line in `lyrics.lrc`, but give it scenes.
+   Put the written line (here `(Whoa-oh) Bend, don't break!`) at the time
+   its real words are sung, not at the start of the chant.
+9. **An `ok` line can still be early.** When a song's hook is also sung just
    before a section (a breakdown chanting "Coco Nova" right before the final
    chorus "Coconova, take me over"), the aligner may match the chorus line to
    the chant. Check that the first line of every section comes after the last
@@ -268,6 +299,7 @@ Fill it in like this:
    | Fresh, clean, tropical drink (Coconova) | `#03161f #0a4a5e #0f97a3 #3fd6cc #f6c445 #ffeaa6 #fffef6` |
    | Cosmic and spicy, food in space (Cosmic Salt Spice It Up) | `#0b0420 #2b1268 #6a2fb0 #d2324f #ff7a2a #ffc23d #fff1c9` |
    | Gentle kids song, soft pastels (Safe at Home) | `#4a3a8c #8f97e0 #ff8cb8 #6fd6a0 #ffc23d #ffe2b8 #fff8ee` |
+   | Storm to triumph, anthem (Adapt and Move On) | `#0a1220 #2b3a52 #5d7690 #17a6a0 #ff8a3d #ffc84a #fff4dc` |
 
    Where a colour lands: a scene's `c` value 0..1 picks a spot along the
    palette. With 7 colours, 0 is the 1st, 0.17 the 2nd, 0.33 the 3rd, 0.5 the
@@ -356,6 +388,19 @@ Go through `lyrics.lrc` line by line and make a scene list:
    `"away": true` for "driving far"), "home"/"house"/"stay in"/"safe" →
    `house` (`"sky": "moon"` for night, `"sky": "cycle"` for "day and night"),
    "toys"/"books"/"play" → `toys`, "no, no, no" → `koala` (or `face`) with `"shake": 1`.
+   Setback and comeback words: "plot twist"/"pieces"/"puzzle"/"mess"/"reset"
+   → `puzzle` (`"mode": "spill"` to break it apart, `"both"` to spill it and
+   rebuild it `rebuildAt` seconds in, default `"build"`), "wrong turn"/"off the
+   map"/"detour"/"different road" → `map` (`"wrong": false` for a trail that
+   reaches the X), "door slammed"/"built a window"/"new opening" → `door`
+   (set `slamAt` and `buildAt` to the seconds from the scene start to those
+   words), "plans"/"design"/"redesign"/"blueprint" → `blueprint` (`every` is
+   seconds per stroke; about 30 strokes, so `every` ≈ scene length / 30),
+   "storm"/"rain"/"dancing in the rain" → `storm` (`"sun": 1` lets light break
+   through), "waves"/"ride"/"tide" → `surf`, "fall down"/"bounce back"/"get up"
+   → `bounce`, "bend, don't break"/"strong wind" → `tree` with `"bend": 1`,
+   "climb"/"higher"/"every step" → `stairs`, "empire"/"build it big"/"level up"
+   /"victory" → `empire` (`rise` is seconds to finish rising).
    In a song for small children keep everything friendly: show the worried
    lines ("lost", "scary", "what if") with a calm picture of the characters,
    never something frightening.
