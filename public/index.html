@@ -93,8 +93,12 @@
             <p>Every song gets a hand-picked palette that matches its mood: sea blues and sunset pinks for the island songs, soft pastels for the children's songs, bold stage lights for the party songs.</p>
           </article>
           <article>
-            <h3><span>06</span>Same picture every time</h3>
-            <p>Every frame is worked out from the song's time alone. That is why you can drag the slider anywhere and land on exactly the right picture, and why the same code can draw each song frame by frame into a video file.</p>
+            <h3><span>06</span>Scrub anywhere</h3>
+            <p>Every frame is worked out from the song's time alone. That is why you can drag the slider anywhere and land on exactly the right picture, and why the same code can draw each song frame by frame into a video file. Each play here shuffles the dots a little, so no two plays swirl quite alike.</p>
+          </article>
+          <article>
+            <h3><span>07</span>Yours to play with</h3>
+            <p>Because it is live, you can touch it. Move your mouse or finger across a video to make the dots ripple, tap to burst them like fireworks, or press and hold to pull them in. The sparkle button changes the glow, the pixel style, trails and colours, or remixes the whole look.</p>
           </article>
         </div>
       </div>
@@ -104,6 +108,7 @@
   </main>
 
   <section id="player" hidden aria-label="Music video player">
+    <div id="touchlayer" class="touchlayer" aria-hidden="true"></div>
     <div id="titlecard" class="titlecard" aria-live="polite">
       <h2 id="tc-title" class="tc-title"></h2>
       <p class="tc-artist">TerrenceXtract</p>
@@ -137,10 +142,48 @@
       <button id="nextbtn" class="icon" title="Next song (N)" aria-label="Next song">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9-6.5zM18 5.5v13"/></svg>
       </button>
+      <button id="fxbtn" class="icon" title="Play with the pixels (E)" aria-label="Play with the pixels" aria-expanded="false" aria-controls="fxpanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+      </button>
       <button id="lyricsbtn" class="pill" aria-pressed="false" title="Show lyrics (L)">Lyrics</button>
       <button id="fsbtn" class="icon" title="Fullscreen (F)" aria-label="Fullscreen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
       </button>
+    </div>
+    <div id="fxhint" class="fxhint" role="status" aria-live="polite" hidden></div>
+    <div id="fxpanel" class="fxpanel" role="dialog" aria-label="Play with the pixels" hidden>
+      <div class="fx-head">
+        <h2>Play with the pixels</h2>
+        <button id="fx-close" class="icon" type="button" aria-label="Close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="fx-row fx-switch-row">
+        <span class="fx-lab">Touch effects<small>Ripple, tap to burst, hold to pull</small></span>
+        <button id="fx-play" class="fx-switch" type="button" role="switch" aria-checked="true" aria-label="Touch effects"><i></i></button>
+      </div>
+      <div class="fx-row fx-switch-row" id="fx-tilt-row" hidden>
+        <span class="fx-lab">Tilt<small>Tip your phone to drift the pixels</small></span>
+        <button id="fx-tilt" class="fx-switch" type="button" role="switch" aria-checked="false" aria-label="Tilt"><i></i></button>
+      </div>
+      <label class="fx-row"><span class="fx-lab">Glow <output id="fx-glow-v"></output></span>
+        <input id="fx-glow" class="fx-range" type="range" min="0" max="200" step="5" value="100"></label>
+      <label class="fx-row"><span class="fx-lab">Trails <output id="fx-trails-v"></output></span>
+        <input id="fx-trails" class="fx-range" type="range" min="0" max="100" step="5" value="0"></label>
+      <div class="fx-row"><span class="fx-lab">Pixel style</span><div id="fx-style" class="fx-seg fx-styles" role="group" aria-label="Pixel style"></div></div>
+      <div class="fx-row"><span class="fx-lab">Colours</span><div id="fx-palette" class="fx-swatches" role="group" aria-label="Colours"></div></div>
+      <div class="fx-row"><span class="fx-lab">Pixels</span>
+        <div id="fx-density" class="fx-seg" role="group" aria-label="How many pixels">
+          <button type="button" data-v="0.6">Fewer</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.4">More</button>
+        </div>
+      </div>
+      <div class="fx-foot">
+        <button id="fx-remix" class="fx-remix" type="button" title="Random look (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.6 0 2.7-1.6 3.6-3.4M13 10.4C13.9 8.6 15 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></svg>
+          Remix
+        </button>
+        <button id="fx-reset" class="fx-reset" type="button">Reset</button>
+      </div>
     </div>
   </section>
 
