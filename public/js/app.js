@@ -2,6 +2,7 @@
 // You should NOT need to edit this file to add a song (see docs/ADDING-A-SONG.md).
 
 import { Engine } from './engine.js';
+import { setupInteraction } from './interact.js';
 
 const PREROLL = 5; // seconds of title card before the music starts (matches --preroll in style.css)
 const $ = (id) => document.getElementById(id);
@@ -20,6 +21,18 @@ try {
 }
 
 let mode = 'home';          // 'home' | 'player'
+// Visitors can play with the pixels (touch, tap, hold, tilt) and restyle them (js/interact.js).
+// Never in render mode, so the video files stay exactly as designed.
+const ix = RENDER ? null : setupInteraction({
+  engine, glowCanvas: glow,
+  isPlayer: () => mode === 'player' && !!current,
+  onDensity: () => {
+    if (mode === 'player' && current) engine.setCount(particleCountFor(current.song));
+    else engine.setCount(homeCount());
+  },
+  nudge: () => nudgeIdle(),
+});
+const homeCount = () => Math.round(9000 * (innerWidth < 600 ? 0.6 : 1) * (ix ? ix.density() : 1));
 let current = null;         // { song, analysis, lyrics, slug }
 let introTimer = 0, introStart = 0;
 let songsCache = null;
@@ -53,7 +66,7 @@ function particleCountFor(song) {
   const base = song.particles || 16000;
   if (RENDER) return base;
   const small = Math.min(innerWidth, innerHeight) < 600;
-  return Math.round(base * (small ? 0.6 : 1));
+  return Math.round(base * (small ? 0.6 : 1) * (ix ? ix.density() : 1));
 }
 
 // ---------- song list ----------
@@ -77,7 +90,7 @@ async function showHome() {
   const songs = await loadSongs().catch(() => []);
   const pal = songs[0] ? songs[0].palette : undefined;
   engine.setSong({ palette: pal || ['#06223a', '#23a7b8', '#d9c7ff', '#ffc9b0'], background: '#000', particles: 9000,
-    scenes: [{ at: 0, scene: 'galaxy', size: 1.35, spin: 0.05 }] }, null, Math.round(9000 * (innerWidth < 600 ? 0.6 : 1)));
+    scenes: [{ at: 0, scene: 'galaxy', size: 1.35, spin: 0.05 }] }, null, homeCount());
   renderHome(songs);
   hideLoader();
   requestAnimationFrame(() => body.classList.remove('leaving'));
@@ -392,7 +405,11 @@ async function openSong(slug, fromGesture) {
   current = loaded;
   const { song } = current;
   document.title = `${song.title} · TerrenceXtract`;
+  // On the site, each play gets its own random seed, so the pixels swirl a little
+  // differently every time. Videos (render mode) keep the engine's fixed seed.
+  if (!RENDER) engine.seed = (Math.random() * 2147483647) | 0;
   engine.setSong(song, current.analysis, particleCountFor(song));
+  if (ix) ix.setSongColours(song.palette);
   $('home').hidden = true;
   $('player').hidden = false;
   $('tc-title').textContent = song.title;
@@ -429,6 +446,7 @@ function startIntro() {
     audio.currentTime = 0;
     play();
     nudgeIdle();
+    if (ix) ix.songStarted();
   }, PREROLL * 1000 - 300);
 }
 
@@ -537,6 +555,7 @@ $('back').addEventListener('click', goHome);
 function goHome() {
   body.classList.add('leaving');
   audio.pause();
+  if (ix) ix.close();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   setTimeout(() => { history.pushState(null, '', '#/'); showHome(); }, 700);
 }
@@ -554,6 +573,7 @@ function toggleFullscreen() {
   else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)?.call(document.documentElement);
 }
 $('fsbtn').addEventListener('click', toggleFullscreen);
+if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) $('fsbtn').hidden = true; // e.g. iPhone
 
 addEventListener('keydown', (e) => {
   if (mode !== 'player' || e.target.tagName === 'INPUT' && e.key !== ' ') return;
@@ -572,7 +592,7 @@ let idleTimer = 0;
 function nudgeIdle() {
   body.classList.remove('idle');
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if (mode === 'player' && !audio.paused && !dragging) body.classList.add('idle'); }, 2600);
+  idleTimer = setTimeout(() => { if (mode === 'player' && !audio.paused && !dragging && !(ix && ix.isOpen())) body.classList.add('idle'); }, 2600);
 }
 ['pointermove', 'pointerdown', 'touchstart'].forEach((ev) => addEventListener(ev, nudgeIdle, { passive: true }));
 
@@ -591,13 +611,16 @@ function updateLyrics(t) {
 }
 
 // ---------- main loop ----------
-let wakeCheck = 0;
-function frame() {
+let wakeCheck = 0, lastFrame = 0;
+function frame(now) {
+  const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0;
+  lastFrame = now;
+  if (ix) ix.tick(dt);
   if (mode === 'home') {
-    engine.render(performance.now() / 1000, { ambient: true, dim: 0.55 });
+    engine.render(performance.now() / 1000, { ambient: true, dim: 0.55, dt });
   } else if (current) {
     const t = body.classList.contains('intro') ? 0 : songTime();
-    engine.render(t);
+    engine.render(t, { dt });
     if (!dragging) scrub.value = t;
     scrub.style.setProperty('--p', `${(t / (current.song.duration || 1)) * 100}%`);
     $('cur').textContent = fmt(t);
